@@ -21,8 +21,6 @@ async function DashboardGuard({
       user={{
         name: current.user.name,
         email: current.user.email,
-        userType: current.user.userType,
-        role: current.user.role,
       }}
     >
       {children}

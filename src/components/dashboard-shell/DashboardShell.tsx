@@ -1,13 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import {
-  LayoutDashboardIcon,
-  PanelLeftIcon,
-  UserIcon,
-} from "lucide-react";
+import { LayoutDashboardIcon, PanelLeftIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Badge } from "@/components/ui/badge";
+import { UserMenu } from "@/components/global-header/UserMenu";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -17,14 +13,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
-import type { UserRole, UserType } from "@/modules/auth/roles";
 
 interface DashboardShellProps {
   user: {
     name: string;
     email: string;
-    userType: UserType;
-    role: UserRole;
   };
   children: ReactNode;
 }
@@ -33,19 +26,12 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const t = useTranslations("Dashboard");
-  const tTypes = useTranslations("UserTypes");
-  const tRoles = useTranslations("UserRoles");
 
   const navItems = [
     {
       href: "/dashboard",
       label: t("nav.overview"),
       icon: LayoutDashboardIcon,
-    },
-    {
-      href: "/profile",
-      label: t("nav.profile"),
-      icon: UserIcon,
     },
   ] as const;
 
@@ -120,14 +106,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <Badge variant="secondary" className="text-[11px]">
-              {tTypes(user.userType)}
-            </Badge>
-            <Badge variant="outline" className="text-[11px]">
-              {tRoles(user.role)}
-            </Badge>
-          </div>
+          <UserMenu />
         </div>
 
         <div className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">

@@ -22,7 +22,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Link, useRouter } from "@/i18n/navigation";
 import { signOut, useSession } from "@/modules/auth/auth-client";
-import { hasDashboardAccess, type UserRole, type UserType } from "@/modules/auth/roles";
+import {
+  hasDashboardAccess,
+  type UserRole,
+  type UserType,
+} from "@/modules/auth/roles";
 
 function getInitials(name?: string | null, email?: string | null): string {
   const source = name?.trim() || email?.trim() || "";
@@ -91,24 +95,33 @@ export function UserMenu() {
         </Avatar>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" className="w-64 p-1.5">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex flex-col gap-1.5 font-normal">
-            <div className="flex flex-col">
-              <span className="truncate text-sm font-medium text-foreground">
-                {user.name}
-              </span>
-              <span className="truncate text-xs text-muted-foreground">
-                {user.email}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1">
+          <DropdownMenuLabel className="flex flex-col gap-2.5 p-2 font-normal">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <Badge variant="secondary" className="text-[11px]">
                 {tTypes(userType)}
               </Badge>
               <Badge variant="outline" className="text-[11px]">
                 {tRoles(role)}
               </Badge>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <Avatar size="default">
+                {user.image && <AvatarImage src={user.image} alt={user.name} />}
+                <AvatarFallback className="text-xs font-medium">
+                  {initials || <UserIcon className="size-4" />}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate text-sm font-medium text-foreground">
+                  {user.name}
+                </span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {user.email}
+                </span>
+              </div>
             </div>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
