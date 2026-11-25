@@ -1,0 +1,28 @@
+{
+  "Metadata": {
+    "title": "AppTemplate",
+    "description": "Modern reusable Next.js starter template"
+  },
+  "Nav": {
+    "home": "Home",
+    "about": "About",
+    "contact": "Contact",
+    "openMenu": "Open navigation menu",
+    "languageLabel": "Select language"
+  },
+  "Home": {
+    "title": "Home"
+  },
+  "NotFound": {
+    "code": "404",
+    "title": "Page not found",
+    "description": "Sorry, the page you are looking for doesn't exist or has been moved.",
+    "backHome": "Back to Home"
+  },
+  "Theme": {
+    "toggle": "Toggle theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  }
+}
