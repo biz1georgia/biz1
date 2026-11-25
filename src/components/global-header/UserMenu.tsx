@@ -20,13 +20,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { signOut, useSession } from "@/modules/auth/auth-client";
 import {
   hasDashboardAccess,
   type UserRole,
   type UserType,
 } from "@/modules/auth/roles";
+
+interface UserMenuProps {
+  showNavigation?: boolean;
+}
 
 function getInitials(name?: string | null, email?: string | null): string {
   const source = name?.trim() || email?.trim() || "";
@@ -38,8 +42,9 @@ function getInitials(name?: string | null, email?: string | null): string {
   return source.slice(0, 2).toUpperCase();
 }
 
-export function UserMenu() {
+export function UserMenu({ showNavigation = true }: UserMenuProps) {
   const { data: session, isPending } = useSession();
+  const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations("UserMenu");
   const tTypes = useTranslations("UserTypes");
@@ -67,6 +72,14 @@ export function UserMenu() {
   const role = (user.role as UserRole | undefined) ?? "customer";
   const onboardingCompleted = Boolean(user.onboardingCompleted);
   const initials = getInitials(user.name, user.email);
+
+  const showCompleteSetup = !onboardingCompleted;
+  const showDashboardLink =
+    showNavigation &&
+    onboardingCompleted &&
+    hasDashboardAccess(userType) &&
+    !pathname.startsWith("/dashboard");
+  const hasNavItems = showCompleteSetup || showDashboardLink;
 
   const handleSignOut = async () => {
     await signOut();
@@ -126,39 +139,32 @@ export function UserMenu() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
 
-        <DropdownMenuSeparator />
+        {hasNavItems && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              {showCompleteSetup && (
+                <DropdownMenuItem
+                  onClick={() => router.push("/onboarding")}
+                  className="flex items-center gap-2"
+                >
+                  <SparklesIcon className="size-4" />
+                  <span>{t("completeSetup")}</span>
+                </DropdownMenuItem>
+              )}
 
-        <DropdownMenuGroup>
-          {!onboardingCompleted && (
-            <DropdownMenuItem
-              onClick={() => router.push("/onboarding")}
-              className="flex items-center gap-2"
-            >
-              <SparklesIcon className="size-4" />
-              <span>{t("completeSetup")}</span>
-            </DropdownMenuItem>
-          )}
-
-          {onboardingCompleted && hasDashboardAccess(userType) && (
-            <DropdownMenuItem
-              onClick={() => router.push("/dashboard")}
-              className="flex items-center gap-2"
-            >
-              <LayoutDashboardIcon className="size-4" />
-              <span>{t("dashboard")}</span>
-            </DropdownMenuItem>
-          )}
-
-          {onboardingCompleted && (
-            <DropdownMenuItem
-              onClick={() => router.push("/profile")}
-              className="flex items-center gap-2"
-            >
-              <UserIcon className="size-4" />
-              <span>{t("profile")}</span>
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuGroup>
+              {showDashboardLink && (
+                <DropdownMenuItem
+                  onClick={() => router.push("/dashboard")}
+                  className="flex items-center gap-2"
+                >
+                  <LayoutDashboardIcon className="size-4" />
+                  <span>{t("dashboard")}</span>
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuGroup>
+          </>
+        )}
 
         <DropdownMenuSeparator />
 
