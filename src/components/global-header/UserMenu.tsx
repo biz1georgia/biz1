@@ -22,11 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { signOut, useSession } from "@/modules/auth/auth-client";
-import {
-  hasDashboardAccess,
-  type UserRole,
-  type UserType,
-} from "@/modules/auth/roles";
+import { hasDashboardAccess, type UserType } from "@/modules/auth/roles";
 
 interface UserMenuProps {
   showNavigation?: boolean;
@@ -48,7 +44,6 @@ export function UserMenu({ showNavigation = true }: UserMenuProps) {
   const router = useRouter();
   const t = useTranslations("UserMenu");
   const tTypes = useTranslations("UserTypes");
-  const tRoles = useTranslations("UserRoles");
 
   if (isPending) {
     return (
@@ -69,7 +64,6 @@ export function UserMenu({ showNavigation = true }: UserMenuProps) {
 
   const user = session.user;
   const userType = (user.userType as UserType | undefined) ?? "appUser";
-  const role = (user.role as UserRole | undefined) ?? "customer";
   const onboardingCompleted = Boolean(user.onboardingCompleted);
   const initials = getInitials(user.name, user.email);
 
@@ -111,14 +105,9 @@ export function UserMenu({ showNavigation = true }: UserMenuProps) {
       <DropdownMenuContent align="end" className="w-64 p-1.5">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-2.5 p-2 font-normal">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <Badge variant="secondary" className="text-[11px]">
-                {tTypes(userType)}
-              </Badge>
-              <Badge variant="outline" className="text-[11px]">
-                {tRoles(role)}
-              </Badge>
-            </div>
+            <Badge variant="secondary" className="w-fit text-[11px]">
+              {tTypes(userType)}
+            </Badge>
 
             <div className="flex items-center gap-2.5">
               <Avatar size="default">
