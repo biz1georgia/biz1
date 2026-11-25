@@ -4,9 +4,10 @@ import { auth, type AuthSession, type AuthUser } from "./auth";
 import {
   DEFAULT_ROLE_BY_USER_TYPE,
   HOME_PATH_BY_USER_TYPE,
-  USER_ROLES,
   USER_TYPES,
-  type UserRole,
+  hasScopedRole,
+  isRoleAllowedForUserType,
+  type RoleForUserType,
   type UserType,
 } from "./roles";
 
@@ -14,8 +15,8 @@ function normalizeUser(raw: AuthSession["user"]): AuthUser {
   const userType: UserType = USER_TYPES.includes(raw.userType as UserType)
     ? (raw.userType as UserType)
     : "appUser";
-  const role: UserRole = USER_ROLES.includes(raw.role as UserRole)
-    ? (raw.role as UserRole)
+  const role = isRoleAllowedForUserType(userType, raw.role)
+    ? raw.role
     : DEFAULT_ROLE_BY_USER_TYPE[userType];
 
   return {
@@ -79,6 +80,21 @@ export async function requireUserType(
 ) {
   const current = await requireOnboardedUser(locale);
   if (!allowedTypes.includes(current.user.userType)) {
+    redirect({
+      href: HOME_PATH_BY_USER_TYPE[current.user.userType],
+      locale,
+    });
+  }
+  return current;
+}
+
+export async function requireScopedRole<T extends UserType>(
+  locale: string,
+  scope: T,
+  allowedRoles: readonly RoleForUserType<T>[]
+) {
+  const current = await requireOnboardedUser(locale);
+  if (!hasScopedRole(current.user, scope, allowedRoles)) {
     redirect({
       href: HOME_PATH_BY_USER_TYPE[current.user.userType],
       locale,

@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   pgEnum,
   pgTable,
@@ -19,21 +21,36 @@ export const userRoleEnum = pgEnum("user_role", [
   "customer",
 ]);
 
-export const user = pgTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").default(false).notNull(),
-  image: text("image"),
-  userType: userTypeEnum("user_type").default("appUser").notNull(),
-  role: userRoleEnum("role").default("customer").notNull(),
-  onboardingCompleted: boolean("onboarding_completed").default(false).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at")
-    .defaultNow()
-    .$onUpdate(() => new Date())
-    .notNull(),
-});
+export const user = pgTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").default(false).notNull(),
+    image: text("image"),
+    userType: userTypeEnum("user_type").default("appUser").notNull(),
+    role: userRoleEnum("role").default("customer").notNull(),
+    onboardingCompleted: boolean("onboarding_completed")
+      .default(false)
+      .notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "user_type_role_scope_chk",
+      sql`(
+        (${table.userType} = 'platformAdmin' AND ${table.role} IN ('super_admin')) OR
+        (${table.userType} = 'businessOwner' AND ${table.role} IN ('owner')) OR
+        (${table.userType} = 'appUser' AND ${table.role} IN ('customer'))
+      )`
+    ),
+  ]
+);
 
 export const session = pgTable(
   "session",

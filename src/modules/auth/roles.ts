@@ -1,3 +1,9 @@
+export const ROLES_BY_USER_TYPE = {
+  platformAdmin: ["super_admin"],
+  businessOwner: ["owner"],
+  appUser: ["customer"],
+} as const;
+
 export const USER_TYPES = [
   "platformAdmin",
   "businessOwner",
@@ -6,15 +12,22 @@ export const USER_TYPES = [
 
 export type UserType = (typeof USER_TYPES)[number];
 
+export type RoleForUserType<T extends UserType> =
+  (typeof ROLES_BY_USER_TYPE)[T][number];
+
+export type UserRole = RoleForUserType<UserType>;
+
+export type ScopedUserIdentity = {
+  [K in UserType]: { userType: K; role: RoleForUserType<K> };
+}[UserType];
+
 export const SELECTABLE_USER_TYPES = ["businessOwner", "appUser"] as const;
 
 export type SelectableUserType = (typeof SELECTABLE_USER_TYPES)[number];
 
-export const USER_ROLES = ["super_admin", "owner", "customer"] as const;
-
-export type UserRole = (typeof USER_ROLES)[number];
-
-export const DEFAULT_ROLE_BY_USER_TYPE: Record<UserType, UserRole> = {
+export const DEFAULT_ROLE_BY_USER_TYPE: {
+  [K in UserType]: RoleForUserType<K>;
+} = {
   platformAdmin: "super_admin",
   businessOwner: "owner",
   appUser: "customer",
@@ -25,6 +38,24 @@ export const HOME_PATH_BY_USER_TYPE: Record<UserType, string> = {
   businessOwner: "/dashboard",
   appUser: "/dashboard",
 };
+
+export function isRoleAllowedForUserType<T extends UserType>(
+  userType: T,
+  role: unknown
+): role is RoleForUserType<T> {
+  return (ROLES_BY_USER_TYPE[userType] as readonly unknown[]).includes(role);
+}
+
+export function hasScopedRole<T extends UserType>(
+  user: { userType: UserType; role: UserRole },
+  scope: T,
+  allowedRoles: readonly RoleForUserType<T>[]
+): boolean {
+  return (
+    user.userType === scope &&
+    (allowedRoles as readonly UserRole[]).includes(user.role)
+  );
+}
 
 export function hasDashboardAccess(userType: UserType): boolean {
   return USER_TYPES.includes(userType);
