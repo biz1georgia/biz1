@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BriefcaseBusinessIcon, CheckIcon, UserIcon } from "lucide-react";
+import { BriefcaseBusinessIcon, UserIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -14,11 +14,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useRouter } from "@/i18n/navigation";
 import { completeOnboardingAction } from "@/modules/auth/actions";
 import { authClient } from "@/modules/auth/auth-client";
 import {
   DEFAULT_ROLE_BY_USER_TYPE,
+  SELECTABLE_USER_TYPES,
   type SelectableUserType,
 } from "@/modules/auth/roles";
 
@@ -50,6 +53,15 @@ export function OnboardingForm() {
     },
   ];
 
+  const handleValueChange = (value: unknown) => {
+    if (
+      typeof value === "string" &&
+      (SELECTABLE_USER_TYPES as readonly string[]).includes(value)
+    ) {
+      setSelected(value as SelectableUserType);
+    }
+  };
+
   const handleContinue = () => {
     startTransition(async () => {
       const result = await completeOnboardingAction({ userType: selected });
@@ -77,53 +89,61 @@ export function OnboardingForm() {
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
 
-      <CardContent className="grid gap-3 sm:grid-cols-2">
-        {options.map((option) => {
-          const Icon = option.icon;
-          const isSelected = selected === option.type;
-          const defaultRole = DEFAULT_ROLE_BY_USER_TYPE[option.type];
+      <CardContent>
+        <RadioGroup
+          value={selected}
+          onValueChange={handleValueChange}
+          className="grid gap-3 sm:grid-cols-2"
+        >
+          {options.map((option) => {
+            const Icon = option.icon;
+            const isSelected = selected === option.type;
+            const defaultRole = DEFAULT_ROLE_BY_USER_TYPE[option.type];
+            const itemId = `onboarding-${option.type}`;
 
-          return (
-            <button
-              key={option.type}
-              type="button"
-              onClick={() => setSelected(option.type)}
-              aria-pressed={isSelected}
-              className={`flex flex-col items-start gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                isSelected
-                  ? "border-primary bg-primary/5 ring-1 ring-primary"
-                  : "border-border bg-card hover:bg-muted/50"
-              }`}
-            >
-              <div className="flex w-full items-center justify-between">
-                <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground">
-                  <Icon className="size-4" />
-                </div>
-                {isSelected && (
-                  <span className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <CheckIcon className="size-3" />
-                  </span>
-                )}
-              </div>
+            return (
+              <Label
+                key={option.type}
+                htmlFor={itemId}
+                className="block cursor-pointer font-normal"
+              >
+                <Card
+                  size="sm"
+                  className={
+                    isSelected
+                      ? "h-full bg-primary/5 ring-primary"
+                      : "h-full hover:bg-muted/40"
+                  }
+                >
+                  <CardContent className="flex h-full flex-col gap-3">
+                    <div className="flex w-full items-center justify-between">
+                      <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground">
+                        <Icon className="size-4" />
+                      </div>
+                      <RadioGroupItem id={itemId} value={option.type} />
+                    </div>
 
-              <div className="flex flex-col gap-1">
-                <span className="font-medium text-foreground">
-                  {option.title}
-                </span>
-                <span className="text-xs leading-relaxed text-muted-foreground">
-                  {option.description}
-                </span>
-              </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="font-medium text-foreground">
+                        {option.title}
+                      </span>
+                      <span className="text-xs leading-relaxed text-muted-foreground">
+                        {option.description}
+                      </span>
+                    </div>
 
-              <div className="mt-auto flex items-center gap-1.5 pt-1 text-xs text-muted-foreground">
-                <span>{t("defaultRoleLabel")}</span>
-                <Badge variant="outline" className="text-[11px]">
-                  {tRoles(defaultRole)}
-                </Badge>
-              </div>
-            </button>
-          );
-        })}
+                    <div className="mt-auto flex items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+                      <span>{t("defaultRoleLabel")}</span>
+                      <Badge variant="outline" className="text-[11px]">
+                        {tRoles(defaultRole)}
+                      </Badge>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Label>
+            );
+          })}
+        </RadioGroup>
       </CardContent>
 
       <CardFooter className="border-t py-4">

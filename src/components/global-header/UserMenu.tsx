@@ -20,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { signOut, useSession } from "@/modules/auth/auth-client";
 import { hasDashboardAccess, type UserType } from "@/modules/auth/roles";
@@ -46,12 +47,7 @@ export function UserMenu({ showNavigation = true }: UserMenuProps) {
   const tTypes = useTranslations("UserTypes");
 
   if (isPending) {
-    return (
-      <div
-        aria-hidden="true"
-        className="size-7 animate-pulse rounded-full bg-muted"
-      />
-    );
+    return <Skeleton aria-hidden="true" className="size-7 rounded-full" />;
   }
 
   if (!session?.user) {
