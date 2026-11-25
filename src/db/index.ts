@@ -2,9 +2,15 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 
-const connectionString =
-  process.env.DATABASE_URL ??
-  "postgresql://biz1_user:biz1_password@localhost:5432/biz1_db";
+function getDatabaseUrl(): string {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error(
+      "Missing DATABASE_URL environment variable. Define it in .env.local."
+    );
+  }
+  return url;
+}
 
 const globalForDb = globalThis as unknown as {
   postgresClient?: ReturnType<typeof postgres>;
@@ -12,7 +18,7 @@ const globalForDb = globalThis as unknown as {
 
 const client =
   globalForDb.postgresClient ??
-  postgres(connectionString, {
+  postgres(getDatabaseUrl(), {
     prepare: false,
   });
 
