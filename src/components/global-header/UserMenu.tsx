@@ -1,0 +1,163 @@
+"use client";
+
+import {
+  LayoutDashboardIcon,
+  LogOutIcon,
+  SparklesIcon,
+  UserIcon,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Link, useRouter } from "@/i18n/navigation";
+import { signOut, useSession } from "@/modules/auth/auth-client";
+import { hasDashboardAccess, type UserRole, type UserType } from "@/modules/auth/roles";
+
+function getInitials(name?: string | null, email?: string | null): string {
+  const source = name?.trim() || email?.trim() || "";
+  if (!source) return "";
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+export function UserMenu() {
+  const { data: session, isPending } = useSession();
+  const router = useRouter();
+  const t = useTranslations("UserMenu");
+  const tTypes = useTranslations("UserTypes");
+  const tRoles = useTranslations("UserRoles");
+
+  if (isPending) {
+    return (
+      <div
+        aria-hidden="true"
+        className="size-7 animate-pulse rounded-full bg-muted"
+      />
+    );
+  }
+
+  if (!session?.user) {
+    return (
+      <Link href="/signin" className={buttonVariants({ size: "sm" })}>
+        {t("signIn")}
+      </Link>
+    );
+  }
+
+  const user = session.user;
+  const userType = (user.userType as UserType | undefined) ?? "appUser";
+  const role = (user.role as UserRole | undefined) ?? "customer";
+  const onboardingCompleted = Boolean(user.onboardingCompleted);
+  const initials = getInitials(user.name, user.email);
+
+  const handleSignOut = async () => {
+    await signOut();
+    toast.success(t("signedOut"));
+    router.push("/");
+    router.refresh();
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("accountMenu")}
+            className="rounded-full p-0"
+          />
+        }
+      >
+        <Avatar size="sm" className="size-7">
+          {user.image && <AvatarImage src={user.image} alt={user.name} />}
+          <AvatarFallback className="text-xs font-medium">
+            {initials || <UserIcon className="size-3.5" />}
+          </AvatarFallback>
+        </Avatar>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex flex-col gap-1.5 font-normal">
+            <div className="flex flex-col">
+              <span className="truncate text-sm font-medium text-foreground">
+                {user.name}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {user.email}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <Badge variant="secondary" className="text-[11px]">
+                {tTypes(userType)}
+              </Badge>
+              <Badge variant="outline" className="text-[11px]">
+                {tRoles(role)}
+              </Badge>
+            </div>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuGroup>
+          {!onboardingCompleted && (
+            <DropdownMenuItem
+              onClick={() => router.push("/onboarding")}
+              className="flex items-center gap-2"
+            >
+              <SparklesIcon className="size-4" />
+              <span>{t("completeSetup")}</span>
+            </DropdownMenuItem>
+          )}
+
+          {onboardingCompleted && hasDashboardAccess(userType) && (
+            <DropdownMenuItem
+              onClick={() => router.push("/dashboard")}
+              className="flex items-center gap-2"
+            >
+              <LayoutDashboardIcon className="size-4" />
+              <span>{t("dashboard")}</span>
+            </DropdownMenuItem>
+          )}
+
+          {onboardingCompleted && (
+            <DropdownMenuItem
+              onClick={() => router.push("/profile")}
+              className="flex items-center gap-2"
+            >
+              <UserIcon className="size-4" />
+              <span>{t("profile")}</span>
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuGroup>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={handleSignOut}
+          className="flex items-center gap-2"
+        >
+          <LogOutIcon className="size-4" />
+          <span>{t("signOut")}</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

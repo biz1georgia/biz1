@@ -24,5 +24,109 @@
     "light": "Светлая",
     "dark": "Тёмная",
     "system": "Системная"
+  },
+  "UserMenu": {
+    "signIn": "Войти",
+    "accountMenu": "Меню аккаунта",
+    "dashboard": "Панель",
+    "profile": "Профиль",
+    "completeSetup": "Завершить настройку",
+    "signOut": "Выйти",
+    "signedOut": "Вы вышли из аккаунта"
+  },
+  "UserTypes": {
+    "platformAdmin": "Админ платформы",
+    "businessOwner": "Владелец бизнеса",
+    "appUser": "Пользователь"
+  },
+  "UserRoles": {
+    "super_admin": "Super Admin",
+    "owner": "Owner",
+    "customer": "Customer"
+  },
+  "Auth": {
+    "signInTitle": "Вход в аккаунт",
+    "signInDescription": "Войдите с помощью электронной почты или Google.",
+    "signUpTitle": "Создать аккаунт",
+    "signUpDescription": "Зарегистрируйтесь по электронной почте или через Google.",
+    "forgotTitle": "Восстановление пароля",
+    "forgotDescription": "Введите ваш email, и мы отправим ссылку для сброса пароля.",
+    "resetTitle": "Новый пароль",
+    "resetDescription": "Введите новый пароль для вашего аккаунта.",
+    "continueWithGoogle": "Продолжить через Google",
+    "orContinueWithEmail": "Или через email",
+    "nameLabel": "Имя",
+    "namePlaceholder": "Ваше имя",
+    "emailLabel": "Email",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "Пароль",
+    "passwordPlaceholder": "Минимум 8 символов",
+    "confirmPasswordLabel": "Подтвердите пароль",
+    "confirmPasswordPlaceholder": "Повторите пароль",
+    "newPasswordLabel": "Новый пароль",
+    "forgotPasswordLink": "Забыли пароль?",
+    "signInButton": "Войти",
+    "signUpButton": "Создать аккаунт",
+    "sendResetLink": "Отправить ссылку",
+    "updatePasswordButton": "Обновить пароль",
+    "noAccount": "Нет аккаунта?",
+    "haveAccount": "Уже есть аккаунт?",
+    "backToSignIn": "Вернуться ко входу",
+    "submitting": "Подождите...",
+    "googleNotConfigured": "Google OAuth ещё не настроен (.env.local).",
+    "signInSuccess": "Вы успешно вошли",
+    "signUpSuccess": "Аккаунт успешно создан",
+    "resetEmailSent": "Если аккаунт с таким email существует, ссылка отправлена.",
+    "resetSuccess": "Пароль обновлён. Теперь можно войти.",
+    "invalidResetToken": "Ссылка для сброса пароля недействительна или устарела.",
+    "genericError": "Произошла ошибка. Попробуйте снова.",
+    "validation": {
+      "invalidEmail": "Введите корректный email",
+      "nameMin": "Имя должно содержать минимум 2 символа",
+      "passwordMin": "Пароль должен содержать минимум 8 символов",
+      "passwordsMismatch": "Пароли не совпадают"
+    }
+  },
+  "Onboarding": {
+    "badge": "Шаг 2 из 2",
+    "title": "Выберите тип аккаунта",
+    "description": "Выберите, как вы планируете использовать платформу. Каждому типу автоматически назначается базовая роль.",
+    "businessOwnerTitle": "Владелец бизнеса",
+    "businessOwnerDescription": "Полный доступ к панели управления и рабочему пространству.",
+    "appUserTitle": "Пользователь",
+    "appUserDescription": "Личный аккаунт и управление профилем.",
+    "defaultRoleLabel": "Роль по умолчанию:",
+    "continueButton": "Продолжить",
+    "saving": "Сохранение...",
+    "success": "Настройка аккаунта завершена"
+  },
+  "Dashboard": {
+    "title": "Панель управления",
+    "workspaceLabel": "Рабочее пространство",
+    "toggleSidebar": "Открыть боковую панель",
+    "nav": {
+      "overview": "Обзор",
+      "profile": "Профиль"
+    },
+    "overviewTitle": "Обзор",
+    "overviewDescription": "Независимая от проекта базовая панель — готова к подключению модулей.",
+    "accountCardTitle": "Статус аккаунта",
+    "userTypeLabel": "Тип аккаунта",
+    "roleLabel": "Роль",
+    "emailLabel": "Email"
+  },
+  "Profile": {
+    "title": "Профиль",
+    "description": "Управление основными данными вашего аккаунта.",
+    "detailsTitle": "Личные данные",
+    "accountSummaryTitle": "Сводка аккаунта",
+    "nameLabel": "Имя",
+    "emailLabel": "Email",
+    "userTypeLabel": "Тип",
+    "roleLabel": "Роль",
+    "saveButton": "Сохранить",
+    "saving": "Сохранение...",
+    "saved": "Профиль обновлён",
+    "goToDashboard": "Перейти в панель"
   }
 }

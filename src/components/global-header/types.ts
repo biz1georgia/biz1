@@ -18,5 +18,6 @@ export interface GlobalHeaderProps {
   sticky?: boolean;
   showLanguageSwitcher?: boolean;
   showThemeToggle?: boolean;
+  showUserMenu?: boolean;
   menuLabel?: string;
 }

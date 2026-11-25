@@ -24,5 +24,109 @@
     "light": "ნათელი",
     "dark": "მუქი",
     "system": "სისტემური"
+  },
+  "UserMenu": {
+    "signIn": "შესვლა",
+    "accountMenu": "მომხმარებლის მენიუ",
+    "dashboard": "დაშბორდი",
+    "profile": "პროფილი",
+    "completeSetup": "ანგარიშის დასრულება",
+    "signOut": "გასვლა",
+    "signedOut": "წარმატებით გამოხვედით სისტემიდან"
+  },
+  "UserTypes": {
+    "platformAdmin": "პლატფორმის ადმინი",
+    "businessOwner": "ბიზნესის მფლობელი",
+    "appUser": "მომხმარებელი"
+  },
+  "UserRoles": {
+    "super_admin": "Super Admin",
+    "owner": "Owner",
+    "customer": "Customer"
+  },
+  "Auth": {
+    "signInTitle": "სისტემაში შესვლა",
+    "signInDescription": "შედით თქვენს ანგარიშში ელფოსტით ან Google-ით.",
+    "signUpTitle": "ანგარიშის შექმნა",
+    "signUpDescription": "დარეგისტრირდით ელფოსტით ან Google ანგარიშით.",
+    "forgotTitle": "პაროლის აღდგენა",
+    "forgotDescription": "შეიყვანეთ თქვენი ელფოსტა და გამოგიგზავნით პაროლის შეცვლის ბმულს.",
+    "resetTitle": "ახალი პაროლის დაყენება",
+    "resetDescription": "შეიყვანეთ ახალი პაროლი თქვენი ანგარიშისთვის.",
+    "continueWithGoogle": "Google-ით გაგრძელება",
+    "orContinueWithEmail": "ან ელფოსტით",
+    "nameLabel": "სახელი",
+    "namePlaceholder": "თქვენი სახელი",
+    "emailLabel": "ელფოსტა",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "პაროლი",
+    "passwordPlaceholder": "მინიმუმ 8 სიმბოლო",
+    "confirmPasswordLabel": "გაიმეორეთ პაროლი",
+    "confirmPasswordPlaceholder": "გაიმეორეთ პაროლი",
+    "newPasswordLabel": "ახალი პაროლი",
+    "forgotPasswordLink": "დაგავიწყდათ პაროლი?",
+    "signInButton": "შესვლა",
+    "signUpButton": "რეგისტრაცია",
+    "sendResetLink": "აღდგენის ბმულის გაგზავნა",
+    "updatePasswordButton": "პაროლის განახლება",
+    "noAccount": "არ გაქვთ ანგარიში?",
+    "haveAccount": "უკვე გაქვთ ანგარიში?",
+    "backToSignIn": "შესვლის გვერდზე დაბრუნება",
+    "submitting": "გთხოვთ დაელოდოთ...",
+    "googleNotConfigured": "Google OAuth ჯერ არ არის კონფიგურირებული (.env.local).",
+    "signInSuccess": "წარმატებით შეხვედით სისტემაში",
+    "signUpSuccess": "ანგარიში წარმატებით შეიქმნა",
+    "resetEmailSent": "თუ ეს ელფოსტა რეგისტრირებულია, აღდგენის ბმული გაგზავნილია.",
+    "resetSuccess": "პაროლი წარმატებით განახლდა. ახლა შეგიძლიათ შეხვიდეთ.",
+    "invalidResetToken": "აღდგენის ბმული არასწორია ან ვადაგასულია.",
+    "genericError": "დაფიქსირდა შეცდომა. სცადეთ თავიდან.",
+    "validation": {
+      "invalidEmail": "შეიყვანეთ სწორი ელფოსტა",
+      "nameMin": "სახელი უნდა შეიცავდეს მინიმუმ 2 სიმბოლოს",
+      "passwordMin": "პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს",
+      "passwordsMismatch": "პაროლები არ ემთხვევა"
+    }
+  },
+  "Onboarding": {
+    "badge": "ნაბიჯი 2 / 2",
+    "title": "აირჩიეთ ანგარიშის ტიპი",
+    "description": "აირჩიეთ როგორ აპირებთ პლატფორმის გამოყენებას. თითოეულ ტიპს ავტომატურად ენიჭება შესაბამისი საწყისი როლი.",
+    "businessOwnerTitle": "ბიზნესის მფლობელი",
+    "businessOwnerDescription": "სრული წვდომა დაშბორდზე, სამუშაო სივრცის მართვა და ადმინისტრირება.",
+    "appUserTitle": "მომხმარებელი",
+    "appUserDescription": "პერსონალური ანგარიში და პროფილის მართვა.",
+    "defaultRoleLabel": "საწყისი როლი:",
+    "continueButton": "გაგრძელება",
+    "saving": "ინახება...",
+    "success": "ანგარიშის ტიპი შენახულია"
+  },
+  "Dashboard": {
+    "title": "დაშბორდი",
+    "workspaceLabel": "სამუშაო სივრცე",
+    "toggleSidebar": "მარცხენა პანელის გახსნა",
+    "nav": {
+      "overview": "მიმოხილვა",
+      "profile": "პროფილი"
+    },
+    "overviewTitle": "მთავარი მიმოხილვა",
+    "overviewDescription": "პროექტისგან დამოუკიდებელი საწყისი დაშბორდი — მზადაა ნებისმიერი მოდულის დასამატებლად.",
+    "accountCardTitle": "ანგარიშის სტატუსი",
+    "userTypeLabel": "მომხმარებლის ტიპი",
+    "roleLabel": "როლი",
+    "emailLabel": "ელფოსტა"
+  },
+  "Profile": {
+    "title": "პროფილი",
+    "description": "მართეთ თქვენი ანგარიშის ძირითადი ინფორმაცია.",
+    "detailsTitle": "პერსონალური მონაცემები",
+    "accountSummaryTitle": "ანგარიშის ინფორმაცია",
+    "nameLabel": "სახელი",
+    "emailLabel": "ელფოსტა",
+    "userTypeLabel": "ტიპი",
+    "roleLabel": "როლი",
+    "saveButton": "შენახვა",
+    "saving": "ინახება...",
+    "saved": "პროფილი განახლდა",
+    "goToDashboard": "დაშბორდზე გადასვლა"
   }
 }

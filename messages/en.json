@@ -24,5 +24,109 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "UserMenu": {
+    "signIn": "Sign in",
+    "accountMenu": "Account menu",
+    "dashboard": "Dashboard",
+    "profile": "Profile",
+    "completeSetup": "Complete setup",
+    "signOut": "Sign out",
+    "signedOut": "Signed out successfully"
+  },
+  "UserTypes": {
+    "platformAdmin": "Platform Admin",
+    "businessOwner": "Business Owner",
+    "appUser": "App User"
+  },
+  "UserRoles": {
+    "super_admin": "Super Admin",
+    "owner": "Owner",
+    "customer": "Customer"
+  },
+  "Auth": {
+    "signInTitle": "Sign in",
+    "signInDescription": "Access your account with email or Google.",
+    "signUpTitle": "Create an account",
+    "signUpDescription": "Register with your email or Google account.",
+    "forgotTitle": "Forgot password",
+    "forgotDescription": "Enter your email and we will send you a password reset link.",
+    "resetTitle": "Set a new password",
+    "resetDescription": "Enter a new password for your account.",
+    "continueWithGoogle": "Continue with Google",
+    "orContinueWithEmail": "Or continue with email",
+    "nameLabel": "Name",
+    "namePlaceholder": "Your name",
+    "emailLabel": "Email",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "At least 8 characters",
+    "confirmPasswordLabel": "Confirm password",
+    "confirmPasswordPlaceholder": "Repeat password",
+    "newPasswordLabel": "New password",
+    "forgotPasswordLink": "Forgot password?",
+    "signInButton": "Sign in",
+    "signUpButton": "Create account",
+    "sendResetLink": "Send reset link",
+    "updatePasswordButton": "Update password",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "backToSignIn": "Back to sign in",
+    "submitting": "Please wait...",
+    "googleNotConfigured": "Google OAuth is not configured yet (.env.local).",
+    "signInSuccess": "Signed in successfully",
+    "signUpSuccess": "Account created successfully",
+    "resetEmailSent": "If an account exists for that email, a reset link has been sent.",
+    "resetSuccess": "Password updated. You can now sign in.",
+    "invalidResetToken": "The password reset link is invalid or has expired.",
+    "genericError": "Something went wrong. Please try again.",
+    "validation": {
+      "invalidEmail": "Enter a valid email address",
+      "nameMin": "Name must be at least 2 characters",
+      "passwordMin": "Password must be at least 8 characters",
+      "passwordsMismatch": "Passwords do not match"
+    }
+  },
+  "Onboarding": {
+    "badge": "Step 2 of 2",
+    "title": "Choose your account type",
+    "description": "Select how you plan to use the platform. Each account type automatically assigns its default role.",
+    "businessOwnerTitle": "Business Owner",
+    "businessOwnerDescription": "Full access to the dashboard workspace and management tools.",
+    "appUserTitle": "App User",
+    "appUserDescription": "Personal account and profile management.",
+    "defaultRoleLabel": "Default role:",
+    "continueButton": "Continue",
+    "saving": "Saving...",
+    "success": "Account setup complete"
+  },
+  "Dashboard": {
+    "title": "Dashboard",
+    "workspaceLabel": "Workspace",
+    "toggleSidebar": "Toggle sidebar",
+    "nav": {
+      "overview": "Overview",
+      "profile": "Profile"
+    },
+    "overviewTitle": "Overview",
+    "overviewDescription": "Project-agnostic starter dashboard ready for future modules.",
+    "accountCardTitle": "Account status",
+    "userTypeLabel": "User type",
+    "roleLabel": "Role",
+    "emailLabel": "Email"
+  },
+  "Profile": {
+    "title": "Profile",
+    "description": "Manage your basic account details.",
+    "detailsTitle": "Personal details",
+    "accountSummaryTitle": "Account summary",
+    "nameLabel": "Name",
+    "emailLabel": "Email",
+    "userTypeLabel": "Type",
+    "roleLabel": "Role",
+    "saveButton": "Save changes",
+    "saving": "Saving...",
+    "saved": "Profile updated",
+    "goToDashboard": "Open dashboard"
   }
 }

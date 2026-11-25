@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { MobileNav } from "./MobileNav";
 import { ThemeToggle } from "./ThemeToggle";
+import { UserMenu } from "./UserMenu";
 import type { GlobalHeaderProps } from "./types";
 
 const DEFAULT_BRAND = {
@@ -17,6 +18,7 @@ export function GlobalHeader({
   sticky = true,
   showLanguageSwitcher = true,
   showThemeToggle = true,
+  showUserMenu = true,
   menuLabel,
 }: GlobalHeaderProps) {
   const brandHref = brand.href ?? "/";
@@ -72,6 +74,7 @@ export function GlobalHeader({
             navItems={navItems}
             menuLabel={menuLabel}
           />
+          {showUserMenu && <UserMenu />}
         </div>
       </div>
     </header>
