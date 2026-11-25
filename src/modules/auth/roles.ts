@@ -23,11 +23,11 @@ export const DEFAULT_ROLE_BY_USER_TYPE: Record<UserType, UserRole> = {
 export const HOME_PATH_BY_USER_TYPE: Record<UserType, string> = {
   platformAdmin: "/dashboard",
   businessOwner: "/dashboard",
-  appUser: "/profile",
+  appUser: "/dashboard",
 };
 
 export function hasDashboardAccess(userType: UserType): boolean {
-  return userType === "platformAdmin" || userType === "businessOwner";
+  return USER_TYPES.includes(userType);
 }
 
 export function isPlatformAdminEmail(email: string): boolean {

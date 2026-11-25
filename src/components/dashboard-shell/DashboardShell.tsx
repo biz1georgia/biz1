@@ -13,11 +13,13 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
+import type { UserType } from "@/modules/auth/roles";
 
 interface DashboardShellProps {
   user: {
     name: string;
     email: string;
+    userType: UserType;
   };
   children: ReactNode;
 }
@@ -58,7 +60,10 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
   );
 
   return (
-    <div className="flex flex-1 bg-background">
+    <div
+      data-user-type={user.userType}
+      className="flex flex-1 bg-(--dashboard-bg) transition-colors"
+    >
       {/* Desktop Left Sidebar */}
       <aside className="hidden w-60 shrink-0 border-r border-border bg-card/40 md:flex md:flex-col">
         <div className="sticky top-14 flex flex-col gap-4 p-4">

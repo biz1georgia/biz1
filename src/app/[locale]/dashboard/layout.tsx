@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { DashboardShell } from "@/components/dashboard-shell/DashboardShell";
-import { requireUserType } from "@/modules/auth";
+import { requireOnboardedUser } from "@/modules/auth";
 
 export const instant = false;
 
@@ -11,16 +11,14 @@ async function DashboardGuard({
   locale: string;
   children: ReactNode;
 }) {
-  const current = await requireUserType(locale, [
-    "businessOwner",
-    "platformAdmin",
-  ]);
+  const current = await requireOnboardedUser(locale);
 
   return (
     <DashboardShell
       user={{
         name: current.user.name,
         email: current.user.email,
+        userType: current.user.userType,
       }}
     >
       {children}

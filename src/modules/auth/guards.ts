@@ -48,11 +48,13 @@ export async function getCurrentSession(): Promise<{
   }
 }
 
-export function getPostAuthRedirectPath(user: Pick<AuthUser, "userType" | "onboardingCompleted">): string {
+export function getPostAuthRedirectPath(
+  user: Pick<AuthUser, "userType" | "onboardingCompleted">
+): string {
   if (!user.onboardingCompleted) {
     return "/onboarding";
   }
-  return HOME_PATH_BY_USER_TYPE[user.userType] ?? "/profile";
+  return HOME_PATH_BY_USER_TYPE[user.userType] ?? "/dashboard";
 }
 
 export async function requireAuth(locale: string) {
