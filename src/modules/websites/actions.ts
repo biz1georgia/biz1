@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { website } from "@/db/schema";
+import { business } from "@/db/schema";
 import { getCurrentSession, hasScopedRole } from "@/modules/auth";
 import { restaurantContentSchema, type RestaurantContent } from "./schemas";
 
@@ -29,12 +29,12 @@ export async function updateTemplateContentAction(input: {
   }
 
   const updated = await db
-    .update(website)
+    .update(business)
     .set({
       content: parsed.data,
     })
-    .where(and(eq(website.id, input.websiteId), eq(website.isTemplate, true)))
-    .returning({ slug: website.slug });
+    .where(and(eq(business.id, input.websiteId), eq(business.isTemplate, true)))
+    .returning({ slug: business.slug });
 
   if (updated.length === 0) {
     return { ok: false, error: "template_not_found" };

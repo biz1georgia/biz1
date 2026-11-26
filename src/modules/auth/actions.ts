@@ -1,9 +1,10 @@
 "use server";
 
+import { generateRandomString } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { user as userTable } from "@/db/schema";
+import { tenant as tenantTable, user as userTable } from "@/db/schema";
 import { getCurrentSession } from "./guards";
 import { DEFAULT_ROLE_BY_USER_TYPE, HOME_PATH_BY_USER_TYPE } from "./roles";
 import {
@@ -40,14 +41,27 @@ export async function completeOnboardingAction(
   const nextUserType = parsed.data.userType;
   const nextRole = DEFAULT_ROLE_BY_USER_TYPE[nextUserType];
 
-  await db
-    .update(userTable)
-    .set({
-      userType: nextUserType,
-      role: nextRole,
-      onboardingCompleted: true,
-    })
-    .where(eq(userTable.id, current.user.id));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(userTable)
+      .set({
+        userType: nextUserType,
+        role: nextRole,
+        onboardingCompleted: true,
+      })
+      .where(eq(userTable.id, current.user.id));
+
+    if (nextUserType === "businessOwner") {
+      await tx
+        .insert(tenantTable)
+        .values({
+          id: generateRandomString(24),
+          ownerId: current.user.id,
+          maxBusinesses: 1,
+        })
+        .onConflictDoNothing({ target: tenantTable.ownerId });
+    }
+  });
 
   revalidatePath("/", "layout");
 

@@ -1,10 +1,11 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { businessType, website, type LocalizedText } from "@/db/schema";
+import { business, businessType, type LocalizedText } from "@/db/schema";
 import { restaurantContentSchema, type RestaurantContent } from "./schemas";
 
 export interface ResolvedWebsite {
   id: string;
+  tenantId: string;
   slug: string;
   businessTypeId: string;
   isTemplate: boolean;
@@ -28,8 +29,8 @@ export async function getPublishedWebsiteBySlug(
 
   const rows = await db
     .select()
-    .from(website)
-    .where(and(eq(website.slug, normalized), eq(website.status, "published")))
+    .from(business)
+    .where(and(eq(business.slug, normalized), eq(business.status, "published")))
     .limit(1);
 
   const row = rows[0];
@@ -43,6 +44,7 @@ export async function getPublishedWebsiteBySlug(
 
   return {
     id: row.id,
+    tenantId: row.tenantId,
     slug: row.slug,
     businessTypeId: row.businessTypeId,
     isTemplate: row.isTemplate,
@@ -56,11 +58,11 @@ export async function getTemplateByBusinessType(
 ): Promise<ResolvedWebsite | null> {
   const rows = await db
     .select()
-    .from(website)
+    .from(business)
     .where(
       and(
-        eq(website.businessTypeId, businessTypeId),
-        eq(website.isTemplate, true)
+        eq(business.businessTypeId, businessTypeId),
+        eq(business.isTemplate, true)
       )
     )
     .limit(1);
@@ -73,6 +75,7 @@ export async function getTemplateByBusinessType(
 
   return {
     id: row.id,
+    tenantId: row.tenantId,
     slug: row.slug,
     businessTypeId: row.businessTypeId,
     isTemplate: row.isTemplate,
@@ -86,7 +89,7 @@ export async function listBusinessTypesWithTemplates(): Promise<
 > {
   const [types, templates] = await Promise.all([
     db.select().from(businessType).orderBy(asc(businessType.createdAt)),
-    db.select().from(website).where(eq(website.isTemplate, true)),
+    db.select().from(business).where(eq(business.isTemplate, true)),
   ]);
 
   const templateByType = new Map<string, ResolvedWebsite>();
@@ -95,6 +98,7 @@ export async function listBusinessTypesWithTemplates(): Promise<
     if (parsed.success) {
       templateByType.set(row.businessTypeId, {
         id: row.id,
+        tenantId: row.tenantId,
         slug: row.slug,
         businessTypeId: row.businessTypeId,
         isTemplate: row.isTemplate,

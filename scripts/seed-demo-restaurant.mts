@@ -48,6 +48,35 @@ async function main(): Promise<void> {
     const admin = admins[0];
 
     await sql.begin(async (tx) => {
+      // Ensure systemic tenant exists for platformAdmin templates
+      const existingTenants = await tx<{ id: string }[]>`
+        SELECT id FROM tenant WHERE owner_id = ${admin.id} LIMIT 1
+      `;
+
+      let adminTenantId: string;
+      if (existingTenants.length > 0) {
+        adminTenantId = existingTenants[0].id;
+      } else {
+        adminTenantId = generateRandomString(24);
+        await tx`
+          INSERT INTO tenant (id, owner_id, max_businesses, created_at, updated_at)
+          VALUES (${adminTenantId}, ${admin.id}, 100, NOW(), NOW())
+        `;
+      }
+
+      // Also backfill tenants for any existing businessOwner users
+      const ownersWithoutTenant = await tx<{ id: string }[]>`
+        SELECT u.id FROM "user" u
+        LEFT JOIN tenant t ON t.owner_id = u.id
+        WHERE u.user_type = 'businessOwner' AND t.id IS NULL
+      `;
+      for (const owner of ownersWithoutTenant) {
+        await tx`
+          INSERT INTO tenant (id, owner_id, max_businesses, created_at, updated_at)
+          VALUES (${generateRandomString(24)}, ${owner.id}, 1, NOW(), NOW())
+        `;
+      }
+
       await tx`
         INSERT INTO business_type (id, name, description, is_active, created_at, updated_at)
         VALUES (
@@ -66,14 +95,14 @@ async function main(): Promise<void> {
       `;
 
       const existing = await tx<{ id: string }[]>`
-        SELECT id FROM website WHERE slug = 'demo' LIMIT 1
+        SELECT id FROM business WHERE slug = 'demo' LIMIT 1
       `;
 
       if (existing.length > 0) {
         await tx`
-          UPDATE website
+          UPDATE business
           SET
-            owner_id = ${admin.id},
+            tenant_id = ${adminTenantId},
             business_type_id = ${DEMO_RESTAURANT_BUSINESS_TYPE.id},
             is_template = true,
             status = 'published',
@@ -83,12 +112,12 @@ async function main(): Promise<void> {
           WHERE id = ${existing[0].id}
         `;
       } else {
-        const websiteId = generateRandomString(24);
+        const businessId = generateRandomString(24);
         await tx`
-          INSERT INTO website (id, owner_id, business_type_id, slug, is_template, status, theme_preset, content, created_at, updated_at)
+          INSERT INTO business (id, tenant_id, business_type_id, slug, is_template, status, theme_preset, content, created_at, updated_at)
           VALUES (
-            ${websiteId},
-            ${admin.id},
+            ${businessId},
+            ${adminTenantId},
             ${DEMO_RESTAURANT_BUSINESS_TYPE.id},
             'demo',
             true,
@@ -103,7 +132,7 @@ async function main(): Promise<void> {
     });
 
     console.log(
-      `[db:seed:demo] Seeded business_type="restaurant" and website slug="demo" (owner: ${admin.email})`
+      `[db:seed:demo] Seeded tenant + business_type="restaurant" + business slug="demo" (admin: ${admin.email})`
     );
     console.log("[db:seed:demo] Local URL: http://demo.localhost:3000");
   } finally {
