@@ -106,6 +106,7 @@
     "toggleSidebar": "Открыть боковую панель",
     "nav": {
       "overview": "Обзор",
+      "tenants": "Тенанты",
       "demos": "Демо",
       "profile": "Профиль"
     },
@@ -179,6 +180,30 @@
       "currency": "Валюта",
       "email": "Email",
       "phones": "Телефоны (через запятую)"
+    }
+  },
+  "AdminTenants": {
+    "title": "Тенанты",
+    "description": "Раскройте тенанта, чтобы увидеть его бизнесы, сайты и пользователей.",
+    "emptyTenants": "Тенанты ещё не зарегистрированы.",
+    "noBusinesses": "У этого тенанта пока нет бизнесов.",
+    "businessesQuota": "бизнесов",
+    "templateBadge": "Шаблон",
+    "statusPublished": "Опубликован",
+    "statusDraft": "Черновик",
+    "tabs": {
+      "website": "Вебсайт",
+      "users": "Пользователи"
+    },
+    "website": {
+      "subdomain": "Поддомен",
+      "businessType": "Тип бизнеса",
+      "status": "Статус",
+      "theme": "Тема",
+      "openSite": "Открыть сайт"
+    },
+    "users": {
+      "empty": "У этого бизнеса пока нет зарегистрированных пользователей."
     }
   }
 }

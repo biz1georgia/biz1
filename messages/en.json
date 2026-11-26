@@ -106,6 +106,7 @@
     "toggleSidebar": "Toggle sidebar",
     "nav": {
       "overview": "Overview",
+      "tenants": "Tenants",
       "demos": "Demos",
       "profile": "Profile"
     },
@@ -179,6 +180,30 @@
       "currency": "Currency",
       "email": "Email",
       "phones": "Phones (comma-separated)"
+    }
+  },
+  "AdminTenants": {
+    "title": "Tenants",
+    "description": "Expand a tenant to inspect its businesses, websites, and business-scoped users.",
+    "emptyTenants": "No tenants registered yet.",
+    "noBusinesses": "This tenant has not created any businesses yet.",
+    "businessesQuota": "businesses",
+    "templateBadge": "Template",
+    "statusPublished": "Published",
+    "statusDraft": "Draft",
+    "tabs": {
+      "website": "Website",
+      "users": "Users"
+    },
+    "website": {
+      "subdomain": "Subdomain",
+      "businessType": "Business Type",
+      "status": "Status",
+      "theme": "Theme",
+      "openSite": "Open Site"
+    },
+    "users": {
+      "empty": "No registered users for this business yet."
     }
   }
 }

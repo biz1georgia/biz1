@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import {
+  Building2Icon,
   LayoutDashboardIcon,
   LayoutTemplateIcon,
   PanelLeftIcon,
@@ -41,6 +42,11 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
     },
     ...(user.userType === "platformAdmin"
       ? [
+          {
+            href: "/dashboard/tenants",
+            label: t("nav.tenants"),
+            icon: Building2Icon,
+          },
           {
             href: "/dashboard/demos",
             label: t("nav.demos"),

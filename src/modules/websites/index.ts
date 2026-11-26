@@ -7,6 +7,9 @@ export {
   getPublishedWebsiteBySlug,
   getTemplateByBusinessType,
   listBusinessTypesWithTemplates,
+  listTenantsWithBusinesses,
+  type AdminTenantBusiness,
+  type AdminTenantSummary,
   type BusinessTypeWithTemplate,
   type ResolvedWebsite,
 } from "./queries";
