@@ -106,6 +106,7 @@
     "toggleSidebar": "მარცხენა პანელის გახსნა",
     "nav": {
       "overview": "მიმოხილვა",
+      "demos": "დემოები",
       "profile": "პროფილი"
     },
     "overviewTitle": "მთავარი მიმოხილვა",
@@ -144,5 +145,40 @@
     "addressLabel": "მისამართი",
     "phonesLabel": "ტელეფონი",
     "openMap": "რუკაზე ნახვა"
+  },
+  "AdminDemos": {
+    "title": "დემო შაბლონები",
+    "businessTypeLabel": "ბიზნესის ტიპი",
+    "openDemo": "დემოს ნახვა",
+    "saveButton": "შენახვა",
+    "saving": "ინახება...",
+    "saved": "შაბლონი წარმატებით განახლდა",
+    "saveError": "შენახვა ვერ მოხერხდა — შეამოწმეთ ველები",
+    "noTemplates": "ბიზნესის ტიპის დემო შაბლონი ჯერ არ არის შექმნილი.",
+    "tabs": {
+      "hero": "მთავარი და ინფო",
+      "spaces": "სივრცეები",
+      "menu": "მენიუ",
+      "contact": "კონტაქტი"
+    },
+    "fields": {
+      "brandShort": "ბრენდის მოკლე სახელი",
+      "name": "რესტორნის სათაური",
+      "badge": "ზედა ტეგი (Badge)",
+      "subtitle": "მოკლე აღწერა",
+      "hours": "სამუშაო საათები",
+      "address": "მისამართი",
+      "spaceTitle": "სივრცის სათაური",
+      "spaceDescription": "სივრცის აღწერა",
+      "itemName": "კერძის სახელი",
+      "itemPrice": "ფასი",
+      "itemCategory": "კატეგორია",
+      "itemDescription": "აღწერა",
+      "addItem": "კერძის დამატება",
+      "removeItem": "წაშლა",
+      "currency": "ვალუტა",
+      "email": "ელფოსტა",
+      "phones": "ტელეფონები (მძიმით გამოყოფილი)"
+    }
   }
 }

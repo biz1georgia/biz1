@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { LayoutDashboardIcon, PanelLeftIcon } from "lucide-react";
+import {
+  LayoutDashboardIcon,
+  LayoutTemplateIcon,
+  PanelLeftIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { UserMenu } from "@/components/global-header/UserMenu";
 import { Button } from "@/components/ui/button";
@@ -35,7 +39,16 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
       label: t("nav.overview"),
       icon: LayoutDashboardIcon,
     },
-  ] as const;
+    ...(user.userType === "platformAdmin"
+      ? [
+          {
+            href: "/dashboard/demos",
+            label: t("nav.demos"),
+            icon: LayoutTemplateIcon,
+          },
+        ]
+      : []),
+  ];
 
   const renderNav = (onSelect?: () => void) => (
     <nav aria-label={t("title")} className="flex flex-col gap-1">

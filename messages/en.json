@@ -106,6 +106,7 @@
     "toggleSidebar": "Toggle sidebar",
     "nav": {
       "overview": "Overview",
+      "demos": "Demos",
       "profile": "Profile"
     },
     "overviewTitle": "Overview",
@@ -144,5 +145,40 @@
     "addressLabel": "Address",
     "phonesLabel": "Phone",
     "openMap": "Open in Maps"
+  },
+  "AdminDemos": {
+    "title": "Demo Templates",
+    "businessTypeLabel": "Business Type",
+    "openDemo": "Open Live Demo",
+    "saveButton": "Save Template",
+    "saving": "Saving...",
+    "saved": "Template updated successfully",
+    "saveError": "Could not save — please check your fields",
+    "noTemplates": "No demo template exists for this business type yet.",
+    "tabs": {
+      "hero": "Hero & Info",
+      "spaces": "Spaces",
+      "menu": "Menu",
+      "contact": "Contact"
+    },
+    "fields": {
+      "brandShort": "Short Brand Name",
+      "name": "Restaurant Title",
+      "badge": "Top Badge",
+      "subtitle": "Subtitle",
+      "hours": "Opening Hours",
+      "address": "Address",
+      "spaceTitle": "Space Title",
+      "spaceDescription": "Space Description",
+      "itemName": "Dish Name",
+      "itemPrice": "Price",
+      "itemCategory": "Category",
+      "itemDescription": "Description",
+      "addItem": "Add Dish",
+      "removeItem": "Remove",
+      "currency": "Currency",
+      "email": "Email",
+      "phones": "Phones (comma-separated)"
+    }
   }
 }

@@ -106,6 +106,7 @@
     "toggleSidebar": "Открыть боковую панель",
     "nav": {
       "overview": "Обзор",
+      "demos": "Демо",
       "profile": "Профиль"
     },
     "overviewTitle": "Обзор",
@@ -144,5 +145,40 @@
     "addressLabel": "Адрес",
     "phonesLabel": "Телефон",
     "openMap": "Открыть на карте"
+  },
+  "AdminDemos": {
+    "title": "Демо-шаблоны",
+    "businessTypeLabel": "Тип бизнеса",
+    "openDemo": "Открыть демо",
+    "saveButton": "Сохранить",
+    "saving": "Сохранение...",
+    "saved": "Шаблон успешно обновлён",
+    "saveError": "Не удалось сохранить — проверьте поля",
+    "noTemplates": "Для этого типа бизнеса ещё нет демо-шаблона.",
+    "tabs": {
+      "hero": "Главное и инфо",
+      "spaces": "Залы",
+      "menu": "Меню",
+      "contact": "Контакты"
+    },
+    "fields": {
+      "brandShort": "Короткое название",
+      "name": "Заголовок ресторана",
+      "badge": "Верхний бейдж",
+      "subtitle": "Краткое описание",
+      "hours": "Часы работы",
+      "address": "Адрес",
+      "spaceTitle": "Название зала",
+      "spaceDescription": "Описание зала",
+      "itemName": "Название блюда",
+      "itemPrice": "Цена",
+      "itemCategory": "Категория",
+      "itemDescription": "Описание",
+      "addItem": "Добавить блюдо",
+      "removeItem": "Удалить",
+      "currency": "Валюта",
+      "email": "Email",
+      "phones": "Телефоны (через запятую)"
+    }
   }
 }

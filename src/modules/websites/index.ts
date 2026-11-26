@@ -1,7 +1,13 @@
+export {
+  updateTemplateContentAction,
+  type WebsiteActionResult,
+} from "./actions";
 export { RESERVED_SLUGS, RESTAURANT_MAX_CHARS, SLUG_REGEX } from "./constants";
 export {
   getPublishedWebsiteBySlug,
   getTemplateByBusinessType,
+  listBusinessTypesWithTemplates,
+  type BusinessTypeWithTemplate,
   type ResolvedWebsite,
 } from "./queries";
 export {
