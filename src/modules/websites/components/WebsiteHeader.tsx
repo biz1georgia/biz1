@@ -1,0 +1,61 @@
+import { LanguageSwitcher } from "@/components/global-header/LanguageSwitcher";
+import { ThemeToggle } from "@/components/global-header/ThemeToggle";
+import { buttonVariants } from "@/components/ui/button";
+
+interface WebsiteHeaderProps {
+  brandShort: string;
+  labels: {
+    spaces: string;
+    menu: string;
+    contact: string;
+  };
+}
+
+export function WebsiteHeader({ brandShort, labels }: WebsiteHeaderProps) {
+  return (
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <a
+          href="#top"
+          className="text-base font-semibold tracking-tight text-foreground transition-opacity hover:opacity-80"
+        >
+          {brandShort}
+        </a>
+
+        <nav aria-label="Restaurant navigation" className="hidden md:block">
+          <ul className="flex items-center gap-1">
+            <li>
+              <a
+                href="#spaces"
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
+              >
+                {labels.spaces}
+              </a>
+            </li>
+            <li>
+              <a
+                href="#menu"
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
+              >
+                {labels.menu}
+              </a>
+            </li>
+            <li>
+              <a
+                href="#contact"
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
+              >
+                {labels.contact}
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <div className="flex items-center gap-1.5">
+          <LanguageSwitcher />
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
+  );
+}

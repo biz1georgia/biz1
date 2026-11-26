@@ -128,5 +128,21 @@
     "saving": "ინახება...",
     "saved": "პროფილი განახლდა",
     "goToDashboard": "დაშბორდზე გადასვლა"
+  },
+  "RestaurantSite": {
+    "navSpaces": "სივრცეები",
+    "navMenu": "მენიუ",
+    "navContact": "კონტაქტი",
+    "viewMenu": "მენიუს ნახვა",
+    "callNow": "დარეკვა",
+    "spacesTitle": "ჩვენი სივრცეები",
+    "menuTitle": "მენიუ",
+    "searchPlaceholder": "მოძებნეთ კერძი...",
+    "emptyMenu": "ძებნის მიხედვით კერძი ვერ მოიძებნა.",
+    "contactTitle": "კონტაქტი და მისამართი",
+    "hoursLabel": "სამუშაო საათები",
+    "addressLabel": "მისამართი",
+    "phonesLabel": "ტელეფონი",
+    "openMap": "რუკაზე ნახვა"
   }
 }

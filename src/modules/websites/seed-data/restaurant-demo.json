@@ -1,0 +1,551 @@
+{
+  "businessType": {
+    "id": "restaurant",
+    "name": {
+      "ka": "რესტორანი",
+      "en": "Restaurant",
+      "ru": "Ресторан"
+    },
+    "description": {
+      "ka": "ციფრული QR მენიუ, სივრცეების პრეზენტაცია და მაგიდის ონლაინ ჯავშანი.",
+      "en": "Digital QR menu, dining spaces showcase, and online table booking.",
+      "ru": "Цифровое QR-меню, презентация залов и онлайн-бронирование столиков."
+    }
+  },
+  "content": {
+    "shared": {
+      "currency": "₾",
+      "phones": [
+        "+995 591 778 778",
+        "+995 568 616 123"
+      ],
+      "email": "info@restaurant.ge",
+      "coordinates": {
+        "lat": 41.5515,
+        "lng": 44.9912
+      },
+      "social": {
+        "facebook": "https://facebook.com",
+        "instagram": "https://instagram.com"
+      },
+      "spaceImages": {
+        "exterior": "/demos/restaurant/zone-exterior.jpg",
+        "hall_bar": "/demos/restaurant/zone-hall.jpg",
+        "kupe": "/demos/restaurant/zone-kupe.jpg",
+        "veranda": "/demos/restaurant/zone-veranda.jpg"
+      }
+    },
+    "languages": {
+      "ka": {
+        "brandShort": "დემო",
+        "name": "რესტორანი „დემო“",
+        "badge": "რუსთავი • QR მენიუ",
+        "subtitle": "ტრადიციული ქართული სამზარეულო, წვნიანი ხინკალი, მყუდრო გარემო და სტუმართმოყვარე მასპინძლობა.",
+        "address": "ჟიული შარტავას გამზირი (შარტავასა და მესხიშვილის კვეთა), რუსთავი",
+        "hours": "ყოველდღე: 10:00 – 23:30",
+        "spaces": [
+          {
+            "key": "exterior",
+            "title": "რესტორნის გარე ხედი",
+            "description": "მყუდრო ფასადი და სტუმართმოყვარე შესასვლელი."
+          },
+          {
+            "key": "hall_bar",
+            "title": "მთავარი დარბაზი და ბარი",
+            "description": "შემოსასვლელი სივრცე და ბარმენის ზონა სასმელების არჩევანით."
+          },
+          {
+            "key": "kupe",
+            "title": "კუპეები",
+            "description": "იზოლირებული, თბილი გარემო ოჯახური და მეგობრული შეხვედრებისთვის."
+          },
+          {
+            "key": "veranda",
+            "title": "ვერანდა",
+            "description": "ღია სივრცე სუფთა ჰაერზე მშვიდი საღამოებისთვის."
+          }
+        ],
+        "categories": [
+          {
+            "id": "all",
+            "label": "ყველა"
+          },
+          {
+            "id": "khinkali",
+            "label": "ხინკალი"
+          },
+          {
+            "id": "bakery",
+            "label": "ცომეული"
+          },
+          {
+            "id": "grill",
+            "label": "მწვადი და ცხელი"
+          },
+          {
+            "id": "salads",
+            "label": "სალათები"
+          },
+          {
+            "id": "drinks",
+            "label": "სასმელები"
+          }
+        ],
+        "menu": [
+          {
+            "id": "khinkali-kalakuri",
+            "category": "khinkali",
+            "name": "ხინკალი ქალაქური",
+            "price": 1.8,
+            "description": "საქონლისა და ღორის ხორცის წვნიანი შიგთავსით, მწვანილით.",
+            "tags": [
+              "ჰიტი",
+              "მინ. 5 ცალი"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "khinkali-mtiuli",
+            "category": "khinkali",
+            "name": "ხინკალი მთიულური",
+            "price": 1.8,
+            "description": "ტრადიციული რეცეპტით, მწვანილის გარეშე, ძირას არომატით.",
+            "tags": [
+              "მინ. 5 ცალი"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "khinkali-cheese",
+            "category": "khinkali",
+            "name": "ხინკალი ყველით",
+            "price": 1.7,
+            "description": "სულგუნისა და იმერული ყველის ნაზავით.",
+            "tags": [
+              "ვეგეტარიანული"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "khachapuri-imeruli",
+            "category": "bakery",
+            "name": "იმერული ხაჭაპური",
+            "price": 18,
+            "description": "ხრაშუნა ცომითა და უხვი იმერული ყველით (6 ნაჭერი).",
+            "tags": [
+              "ჰიტი",
+              "ვეგეტარიანული"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "khachapuri-megruli",
+            "category": "bakery",
+            "name": "მეგრული ხაჭაპური",
+            "price": 21,
+            "description": "ორმაგი ყველითა და ზემოდან დაბრაწული სულგუნით.",
+            "tags": [
+              "ვეგეტარიანული"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "lobiani",
+            "category": "bakery",
+            "name": "ლობიანი",
+            "price": 15,
+            "description": "ტრადიციული ქართული ლობიანი თხელ ცომში.",
+            "tags": [
+              "სამარხვო"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "mtsvadi-pork",
+            "category": "grill",
+            "name": "ღორის მწვადი წალამზე",
+            "price": 24,
+            "description": "კახურ წალამზე შემწვარი მწვადი წითელი ხახვით და ტყემლით.",
+            "tags": [
+              "ჰიტი"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "shkmeruli",
+            "category": "grill",
+            "name": "შქმერული კეცზე",
+            "price": 26,
+            "description": "ხრაშუნა წიწილა ნივრიან და ნაღებიან სოუსში.",
+            "tags": [
+              "შეფის რჩეული"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "salad-georgian",
+            "category": "salads",
+            "name": "კიტრი-პომიდვრის სალათი ნიგვზით",
+            "price": 14,
+            "description": "ახალი ბოსტნეული, წითელი ხახვი და კახური ზეთი ნიგვზით.",
+            "tags": [
+              "სამარხვო"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "wine-saperavi",
+            "category": "drinks",
+            "name": "საფერავი (ქვევრის, 1ლ)",
+            "price": 28,
+            "description": "მშრალი წითელი კახური ღვინო.",
+            "tags": [
+              "18+"
+            ],
+            "highlight": false
+          }
+        ]
+      },
+      "en": {
+        "brandShort": "Demo",
+        "name": "Restaurant “Demo”",
+        "badge": "Rustavi • QR Menu",
+        "subtitle": "Traditional Georgian cuisine, juicy khinkali, cozy atmosphere, and warm hospitality.",
+        "address": "Zhiuli Shartava Ave (corner of Shartava & Meskhishvili), Rustavi",
+        "hours": "Daily: 10:00 – 23:30",
+        "spaces": [
+          {
+            "key": "exterior",
+            "title": "Exterior View",
+            "description": "Warm facade and inviting entrance."
+          },
+          {
+            "key": "hall_bar",
+            "title": "Main Hall & Bar",
+            "description": "Spacious dining hall with full bar counter view."
+          },
+          {
+            "key": "kupe",
+            "title": "Private Booths (Kupe)",
+            "description": "Cozy private rooms for family and friends."
+          },
+          {
+            "key": "veranda",
+            "title": "Veranda",
+            "description": "Open-air terrace for relaxing evenings."
+          }
+        ],
+        "categories": [
+          {
+            "id": "all",
+            "label": "All"
+          },
+          {
+            "id": "khinkali",
+            "label": "Khinkali"
+          },
+          {
+            "id": "bakery",
+            "label": "Bakery"
+          },
+          {
+            "id": "grill",
+            "label": "BBQ & Hot Dishes"
+          },
+          {
+            "id": "salads",
+            "label": "Salads"
+          },
+          {
+            "id": "drinks",
+            "label": "Drinks"
+          }
+        ],
+        "menu": [
+          {
+            "id": "khinkali-kalakuri",
+            "category": "khinkali",
+            "name": "Kalakuri Khinkali",
+            "price": 1.8,
+            "description": "Juicy beef & pork filling with fresh herbs.",
+            "tags": [
+              "Hit",
+              "Min. 5 pcs"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "khinkali-mtiuli",
+            "category": "khinkali",
+            "name": "Mtiuluri Khinkali",
+            "price": 1.8,
+            "description": "Traditional mountain recipe without herbs, seasoned with cumin.",
+            "tags": [
+              "Min. 5 pcs"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "khinkali-cheese",
+            "category": "khinkali",
+            "name": "Cheese Khinkali",
+            "price": 1.7,
+            "description": "Filled with a blend of Sulguni and Imeretian cheese.",
+            "tags": [
+              "Vegetarian"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "khachapuri-imeruli",
+            "category": "bakery",
+            "name": "Imeretian Khachapuri",
+            "price": 18,
+            "description": "Crispy baked dough generously filled with Imeretian cheese (6 slices).",
+            "tags": [
+              "Hit",
+              "Vegetarian"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "khachapuri-megruli",
+            "category": "bakery",
+            "name": "Megrelian Khachapuri",
+            "price": 21,
+            "description": "Double cheese inside and golden baked Sulguni on top.",
+            "tags": [
+              "Vegetarian"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "lobiani",
+            "category": "bakery",
+            "name": "Lobiani",
+            "price": 15,
+            "description": "Traditional Georgian bean-filled flatbread.",
+            "tags": [
+              "Vegan"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "mtsvadi-pork",
+            "category": "grill",
+            "name": "Pork Mtsvadi (Vine Wood BBQ)",
+            "price": 24,
+            "description": "Charcoal-grilled pork skewers served with red onion and tkemali.",
+            "tags": [
+              "Hit"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "shkmeruli",
+            "category": "grill",
+            "name": "Shkmeruli in Clay Pan",
+            "price": 26,
+            "description": "Crispy chicken simmered in rich garlic cream sauce.",
+            "tags": [
+              "Chef's Pick"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "salad-georgian",
+            "category": "salads",
+            "name": "Georgian Salad with Walnuts",
+            "price": 14,
+            "description": "Fresh cucumbers, tomatoes, herbs, and Kakhetian walnut dressing.",
+            "tags": [
+              "Vegan"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "wine-saperavi",
+            "category": "drinks",
+            "name": "Saperavi Qvevri Wine (1L)",
+            "price": 28,
+            "description": "Dry red Kakhetian wine fermented in clay amphora.",
+            "tags": [
+              "18+"
+            ],
+            "highlight": false
+          }
+        ]
+      },
+      "ru": {
+        "brandShort": "Демо",
+        "name": "Ресторан «Демо»",
+        "badge": "Рустави • QR-меню",
+        "subtitle": "Традиционная грузинская кухня, сочные хинкали, уютная атмосфера и тёплое гостеприимство.",
+        "address": "Проспект Жиули Шартава (пересечение Шартава и Месхишвили), Рустави",
+        "hours": "Ежедневно: 10:00 – 23:30",
+        "spaces": [
+          {
+            "key": "exterior",
+            "title": "Внешний вид",
+            "description": "Уютный фасад и гостеприимный вход."
+          },
+          {
+            "key": "hall_bar",
+            "title": "Основной зал и бар",
+            "description": "Просторный зал и барная стойка с напитками."
+          },
+          {
+            "key": "kupe",
+            "title": "Купе",
+            "description": "Уединенные уютные кабинеты для встреч и ужинов."
+          },
+          {
+            "key": "veranda",
+            "title": "Веранда",
+            "description": "Открытая терраса на свежем воздухе для приятных вечеров."
+          }
+        ],
+        "categories": [
+          {
+            "id": "all",
+            "label": "Все"
+          },
+          {
+            "id": "khinkali",
+            "label": "Хинкали"
+          },
+          {
+            "id": "bakery",
+            "label": "Выпечка"
+          },
+          {
+            "id": "grill",
+            "label": "Шашлык и горячее"
+          },
+          {
+            "id": "salads",
+            "label": "Салаты"
+          },
+          {
+            "id": "drinks",
+            "label": "Напитки"
+          }
+        ],
+        "menu": [
+          {
+            "id": "khinkali-kalakuri",
+            "category": "khinkali",
+            "name": "Хинкали Калакури",
+            "price": 1.8,
+            "description": "Сочная начинка из говядины и свинины с зеленью.",
+            "tags": [
+              "Хит",
+              "Мин. 5 шт."
+            ],
+            "highlight": true
+          },
+          {
+            "id": "khinkali-mtiuli",
+            "category": "khinkali",
+            "name": "Хинкали Мтиулури",
+            "price": 1.8,
+            "description": "Традиционный рецепт без зелени с ароматом зиры.",
+            "tags": [
+              "Мин. 5 шт."
+            ],
+            "highlight": false
+          },
+          {
+            "id": "khinkali-cheese",
+            "category": "khinkali",
+            "name": "Хинкали с сыром",
+            "price": 1.7,
+            "description": "Смесь сулугуни и имеретинского сыра.",
+            "tags": [
+              "Вегетарианское"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "khachapuri-imeruli",
+            "category": "bakery",
+            "name": "Имеретинский хачапури",
+            "price": 18,
+            "description": "Хрустящее тесто и много имеретинского сыра (6 кусочков).",
+            "tags": [
+              "Хит",
+              "Вегетарианское"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "khachapuri-megruli",
+            "category": "bakery",
+            "name": "Мегрельский хачапури",
+            "price": 21,
+            "description": "Двойной сыр внутри и запечённый сулугуни сверху.",
+            "tags": [
+              "Вегетарианское"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "lobiani",
+            "category": "bakery",
+            "name": "Лобиани",
+            "price": 15,
+            "description": "Традиционная лепёшка с фасолью.",
+            "tags": [
+              "Постное"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "mtsvadi-pork",
+            "category": "grill",
+            "name": "Свиной шашлык на лозе",
+            "price": 24,
+            "description": "Шашлык на виноградной лозе с красным луком и ткемали.",
+            "tags": [
+              "Хит"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "shkmeruli",
+            "category": "grill",
+            "name": "Шкмерули на кеци",
+            "price": 26,
+            "description": "Хрустящий цыплёнок в сливочно-чесночном соусе.",
+            "tags": [
+              "Выбор шефа"
+            ],
+            "highlight": true
+          },
+          {
+            "id": "salad-georgian",
+            "category": "salads",
+            "name": "Грузинский салат с орехами",
+            "price": 14,
+            "description": "Свежие огурцы, томаты, зелень и ореховая заправка.",
+            "tags": [
+              "Постное"
+            ],
+            "highlight": false
+          },
+          {
+            "id": "wine-saperavi",
+            "category": "drinks",
+            "name": "Саперави Квеври (1л)",
+            "price": 28,
+            "description": "Сухое красное кахетинское вино.",
+            "tags": [
+              "18+"
+            ],
+            "highlight": false
+          }
+        ]
+      }
+    }
+  }
+}

@@ -2,11 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { GlobalHeader } from "@/components/global-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { ACTIVE_FONT_PRESET, fontVariablesClass } from "@/config/fonts";
-import { SITE_BRAND } from "@/config/navigation";
 import { THEME_IDS } from "@/config/themes";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
@@ -44,13 +42,6 @@ export default async function LocaleLayout({
 
   setRequestLocale(locale);
 
-  const tNav = await getTranslations("Nav");
-  const navItems = [
-    { label: tNav("home"), href: "/" },
-    { label: tNav("about"), href: "/about" },
-    { label: tNav("contact"), href: "/contact" },
-  ];
-
   return (
     <html
       lang={locale}
@@ -67,12 +58,7 @@ export default async function LocaleLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <GlobalHeader
-              brand={SITE_BRAND}
-              navItems={navItems}
-              menuLabel={tNav("openMenu")}
-            />
-            <main className="flex flex-1 flex-col">{children}</main>
+            {children}
             <Toaster richColors closeButton />
           </ThemeProvider>
         </NextIntlClientProvider>

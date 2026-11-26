@@ -128,5 +128,21 @@
     "saving": "Сохранение...",
     "saved": "Профиль обновлён",
     "goToDashboard": "Перейти в панель"
+  },
+  "RestaurantSite": {
+    "navSpaces": "Залы",
+    "navMenu": "Меню",
+    "navContact": "Контакты",
+    "viewMenu": "Смотреть меню",
+    "callNow": "Позвонить",
+    "spacesTitle": "Наши пространства",
+    "menuTitle": "Меню",
+    "searchPlaceholder": "Поиск блюд...",
+    "emptyMenu": "По вашему запросу блюда не найдены.",
+    "contactTitle": "Контакты и адрес",
+    "hoursLabel": "Часы работы",
+    "addressLabel": "Адрес",
+    "phonesLabel": "Телефон",
+    "openMap": "Открыть на карте"
   }
 }
