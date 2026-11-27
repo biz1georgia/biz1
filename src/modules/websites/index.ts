@@ -1,4 +1,7 @@
 export {
+  createBusinessAction,
+  deleteBusinessAction,
+  saveBusinessWebsiteAction,
   updateTemplateContentAction,
   type WebsiteActionResult,
 } from "./actions";
@@ -6,12 +9,18 @@ export { RESERVED_SLUGS, RESTAURANT_MAX_CHARS, SLUG_REGEX } from "./constants";
 export {
   getPublishedWebsiteBySlug,
   getTemplateByBusinessType,
+  getTenantBusinessById,
+  getTenantDashboardData,
   listBusinessTypesWithTemplates,
   listTenantsWithBusinesses,
   type AdminTenantBusiness,
   type AdminTenantSummary,
+  type AvailableBusinessTypeOption,
   type BusinessTypeWithTemplate,
+  type OwnedBusinessDetail,
   type ResolvedWebsite,
+  type TenantDashboardData,
+  type TenantSidebarBusiness,
 } from "./queries";
 export {
   restaurantCategorySchema,

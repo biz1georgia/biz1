@@ -108,8 +108,13 @@
       "overview": "Overview",
       "tenants": "Tenants",
       "demos": "Demos",
+      "businesses": "Businesses",
+      "website": "Website",
+      "users": "Users",
       "profile": "Profile"
     },
+    "statusPublishedShort": "Live",
+    "statusDraftShort": "Draft",
     "overviewTitle": "Overview",
     "overviewDescription": "Project-agnostic starter dashboard ready for future modules.",
     "accountCardTitle": "Account status",
@@ -204,6 +209,45 @@
     },
     "users": {
       "empty": "No registered users for this business yet."
+    }
+  },
+  "TenantDashboard": {
+    "overviewTitle": "Your Businesses",
+    "overviewDescription": "Manage your businesses, subdomains, and publishing status.",
+    "addBusinessTitle": "Add Business",
+    "addBusinessDescription": "Pick a business type from the admin demo templates and choose your subdomain name.",
+    "businessTypeLabel": "Business Type",
+    "slugLabel": "Subdomain Name",
+    "slugPlaceholder": "e.g. belnik",
+    "slugHint": "Lowercase letters, numbers, and hyphens only (2–48 characters).",
+    "createButton": "Create Business",
+    "creating": "Creating...",
+    "created": "Business created as draft — edit and publish when ready",
+    "noAvailableTypes": "No business type demo templates are available yet.",
+    "manageWebsite": "Manage Website",
+    "manageUsers": "Users",
+    "openSite": "Open Site",
+    "saveDraft": "Save as Draft",
+    "publish": "Publish",
+    "saving": "Saving...",
+    "savedDraft": "Saved as draft",
+    "published": "Website published!",
+    "deleteButton": "Delete",
+    "deleteConfirmTitle": "Delete this business?",
+    "deleteConfirmDescription": "This permanently deletes the business website, frees its subdomain, and removes all associated data.",
+    "cancel": "Cancel",
+    "confirmDelete": "Yes, delete",
+    "deleting": "Deleting...",
+    "deleted": "Business deleted",
+    "usersTitle": "Business Users",
+    "usersDescription": "Customers registered on this business subdomain.",
+    "usersEmpty": "No registered users for this business yet.",
+    "errors": {
+      "invalid_slug_format": "Subdomain must use lowercase letters, numbers, and hyphens only (min 2 chars).",
+      "reserved_slug": "This subdomain is reserved by the platform — choose another.",
+      "slug_taken": "This subdomain is already taken — try another name.",
+      "quota_exceeded": "You have reached your tenant business limit.",
+      "generic": "Something went wrong — please check your fields and try again."
     }
   }
 }

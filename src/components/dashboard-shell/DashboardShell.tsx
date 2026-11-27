@@ -3,13 +3,18 @@
 import { useState, type ReactNode } from "react";
 import {
   Building2Icon,
+  GlobeIcon,
   LayoutDashboardIcon,
   LayoutTemplateIcon,
   PanelLeftIcon,
+  StoreIcon,
+  UsersIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { UserMenu } from "@/components/global-header/UserMenu";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -19,6 +24,7 @@ import {
 } from "@/components/ui/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { UserType } from "@/modules/auth/roles";
+import type { TenantSidebarBusiness } from "@/modules/websites/queries";
 
 interface DashboardShellProps {
   user: {
@@ -26,15 +32,25 @@ interface DashboardShellProps {
     email: string;
     userType: UserType;
   };
+  businesses?: TenantSidebarBusiness[];
   children: ReactNode;
 }
 
-export function DashboardShell({ user, children }: DashboardShellProps) {
+export function DashboardShell({
+  user,
+  businesses = [],
+  children,
+}: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const t = useTranslations("Dashboard");
 
-  const navItems = [
+  const activeBusinessMatch = /^\/dashboard\/b\/([^/]+)/.exec(pathname);
+  const activeBusinessId = activeBusinessMatch?.[1] ?? null;
+  const activeBusiness =
+    businesses.find((b) => b.id === activeBusinessId) ?? null;
+
+  const topNavItems = [
     {
       href: "/dashboard",
       label: t("nav.overview"),
@@ -57,24 +73,98 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
   ];
 
   const renderNav = (onSelect?: () => void) => (
-    <nav aria-label={t("title")} className="flex flex-col gap-1">
-      {navItems.map((item) => {
-        const Icon = item.icon;
-        const isActive = pathname === item.href;
+    <nav aria-label={t("title")} className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        {topNavItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname === item.href;
 
-        return (
-          <Button
-            key={item.href}
-            variant={isActive ? "secondary" : "ghost"}
-            nativeButton={false}
-            className="w-full justify-start gap-2"
-            render={<Link href={item.href} onClick={onSelect} />}
-          >
-            <Icon className="size-4" />
-            <span>{item.label}</span>
-          </Button>
-        );
-      })}
+          return (
+            <Button
+              key={item.href}
+              variant={isActive ? "secondary" : "ghost"}
+              nativeButton={false}
+              className="w-full justify-start gap-2"
+              render={<Link href={item.href} onClick={onSelect} />}
+            >
+              <Icon className="size-4" />
+              <span>{item.label}</span>
+            </Button>
+          );
+        })}
+      </div>
+
+      {user.userType === "tenant" && businesses.length > 0 && (
+        <>
+          <Separator />
+          <div className="flex flex-col gap-1.5">
+            <span className="px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              {t("nav.businesses")}
+            </span>
+
+            {businesses.map((biz) => {
+              const isSelected = activeBusinessId === biz.id;
+              const websiteHref = `/dashboard/b/${biz.id}/website`;
+              const usersHref = `/dashboard/b/${biz.id}/users`;
+
+              return (
+                <div key={biz.id} className="flex flex-col gap-1">
+                  <Button
+                    variant={isSelected ? "secondary" : "ghost"}
+                    nativeButton={false}
+                    className="w-full justify-between gap-2"
+                    render={<Link href={websiteHref} onClick={onSelect} />}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <StoreIcon className="size-4 shrink-0" />
+                      <span className="truncate font-mono text-xs">
+                        {biz.slug}
+                      </span>
+                    </span>
+                    <Badge
+                      variant={
+                        biz.status === "published" ? "default" : "outline"
+                      }
+                      className="text-[10px]"
+                    >
+                      {biz.status === "published"
+                        ? t("statusPublishedShort")
+                        : t("statusDraftShort")}
+                    </Badge>
+                  </Button>
+
+                  {isSelected && (
+                    <div className="ml-4 flex flex-col gap-0.5 border-l border-border pl-2">
+                      <Button
+                        variant={
+                          pathname === websiteHref ? "secondary" : "ghost"
+                        }
+                        size="sm"
+                        nativeButton={false}
+                        className="w-full justify-start gap-2"
+                        render={<Link href={websiteHref} onClick={onSelect} />}
+                      >
+                        <GlobeIcon className="size-3.5" />
+                        <span>{t("nav.website")}</span>
+                      </Button>
+                      <Button
+                        variant={pathname === usersHref ? "secondary" : "ghost"}
+                        size="sm"
+                        nativeButton={false}
+                        className="w-full justify-start gap-2"
+                        render={<Link href={usersHref} onClick={onSelect} />}
+                      >
+                        <UsersIcon className="size-3.5" />
+                        <span>{t("nav.users")}</span>
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </nav>
   );
 
@@ -128,6 +218,14 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
             <span className="text-sm font-semibold text-foreground">
               {t("title")}
             </span>
+            {activeBusiness && (
+              <>
+                <span className="text-muted-foreground">/</span>
+                <Badge variant="secondary" className="font-mono text-xs">
+                  {activeBusiness.slug}
+                </Badge>
+              </>
+            )}
           </div>
 
           <UserMenu showNavigation={false} />

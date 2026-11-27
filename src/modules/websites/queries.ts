@@ -204,3 +204,132 @@ export async function listTenantsWithBusinesses(): Promise<
     businesses: businessesByTenant.get(row.id) ?? [],
   }));
 }
+
+export interface TenantSidebarBusiness {
+  id: string;
+  slug: string;
+  status: "draft" | "published";
+  businessTypeId: string;
+  businessTypeName: LocalizedText;
+}
+
+export interface AvailableBusinessTypeOption {
+  id: string;
+  name: LocalizedText;
+  description: LocalizedText;
+}
+
+export interface TenantDashboardData {
+  tenantId: string;
+  maxBusinesses: number;
+  businesses: TenantSidebarBusiness[];
+  availableBusinessTypes: AvailableBusinessTypeOption[];
+}
+
+export async function getTenantDashboardData(
+  ownerId: string
+): Promise<TenantDashboardData | null> {
+  const tenantRows = await db
+    .select()
+    .from(tenant)
+    .where(eq(tenant.ownerId, ownerId))
+    .limit(1);
+
+  const currentTenant = tenantRows[0];
+  if (!currentTenant) return null;
+
+  const [ownedBusinesses, activeTypes, templates] = await Promise.all([
+    db
+      .select()
+      .from(business)
+      .where(
+        and(
+          eq(business.tenantId, currentTenant.id),
+          eq(business.isTemplate, false)
+        )
+      )
+      .orderBy(asc(business.createdAt)),
+    db
+      .select()
+      .from(businessType)
+      .where(eq(businessType.isActive, true))
+      .orderBy(asc(businessType.createdAt)),
+    db
+      .select({ businessTypeId: business.businessTypeId })
+      .from(business)
+      .where(eq(business.isTemplate, true)),
+  ]);
+
+  const typeMap = new Map<string, LocalizedText>(
+    activeTypes.map((t) => [t.id, t.name])
+  );
+  const templatedTypeIds = new Set(templates.map((t) => t.businessTypeId));
+
+  return {
+    tenantId: currentTenant.id,
+    maxBusinesses: currentTenant.maxBusinesses,
+    businesses: ownedBusinesses.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      status: row.status,
+      businessTypeId: row.businessTypeId,
+      businessTypeName: typeMap.get(row.businessTypeId) ?? {
+        ka: row.businessTypeId,
+        en: row.businessTypeId,
+        ru: row.businessTypeId,
+      },
+    })),
+    availableBusinessTypes: activeTypes
+      .filter((t) => templatedTypeIds.has(t.id))
+      .map((t) => ({
+        id: t.id,
+        name: t.name,
+        description: t.description,
+      })),
+  };
+}
+
+export interface OwnedBusinessDetail extends ResolvedWebsite {
+  status: "draft" | "published";
+  businessTypeName: LocalizedText;
+}
+
+export async function getTenantBusinessById(
+  ownerId: string,
+  businessId: string
+): Promise<OwnedBusinessDetail | null> {
+  const rows = await db
+    .select({
+      business,
+      businessTypeName: businessType.name,
+    })
+    .from(business)
+    .innerJoin(tenant, eq(business.tenantId, tenant.id))
+    .innerJoin(businessType, eq(business.businessTypeId, businessType.id))
+    .where(
+      and(
+        eq(business.id, businessId),
+        eq(tenant.ownerId, ownerId),
+        eq(business.isTemplate, false)
+      )
+    )
+    .limit(1);
+
+  const row = rows[0];
+  if (!row) return null;
+
+  const parsed = restaurantContentSchema.safeParse(row.business.content);
+  if (!parsed.success) return null;
+
+  return {
+    id: row.business.id,
+    tenantId: row.business.tenantId,
+    slug: row.business.slug,
+    businessTypeId: row.business.businessTypeId,
+    businessTypeName: row.businessTypeName,
+    isTemplate: row.business.isTemplate,
+    status: row.business.status,
+    themePreset: row.business.themePreset,
+    content: parsed.data,
+  };
+}
