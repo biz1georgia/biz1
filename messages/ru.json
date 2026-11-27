@@ -150,7 +150,9 @@
     "hoursLabel": "Часы работы",
     "addressLabel": "Адрес",
     "phonesLabel": "Телефон",
-    "openMap": "Открыть на карте"
+    "openMap": "Открыть на карте",
+    "draftPreviewBadge": "Черновик",
+    "draftPreviewBanner": "Режим предпросмотра — сайт ещё не опубликован и виден только вам."
   },
   "AdminDemos": {
     "title": "Демо-шаблоны",
@@ -228,6 +230,7 @@
     "manageUsers": "Пользователи",
     "openSite": "Открыть сайт",
     "saveDraft": "Сохранить черновик",
+    "saveAndOpenSite": "Сохранить и открыть сайт",
     "publish": "Опубликовать",
     "saving": "Сохранение...",
     "savedDraft": "Сохранено как черновик",

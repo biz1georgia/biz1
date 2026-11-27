@@ -11,6 +11,7 @@ export {
   getTemplateByBusinessType,
   getTenantBusinessById,
   getTenantDashboardData,
+  getWebsiteForViewer,
   listBusinessTypesWithTemplates,
   listTenantsWithBusinesses,
   type AdminTenantBusiness,
@@ -19,6 +20,7 @@ export {
   type BusinessTypeWithTemplate,
   type OwnedBusinessDetail,
   type ResolvedWebsite,
+  type ResolvedWebsiteForViewer,
   type TenantDashboardData,
   type TenantSidebarBusiness,
 } from "./queries";

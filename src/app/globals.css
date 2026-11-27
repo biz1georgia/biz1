@@ -91,6 +91,9 @@ html[data-font="firago"] {
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --dashboard-bg-admin: oklch(0.965 0.018 295);
+  --dashboard-bg-tenant: oklch(0.97 0.016 155);
+  --dashboard-bg-user: oklch(0.97 0.015 240);
 }
 
 .dark {
@@ -125,30 +128,21 @@ html[data-font="firago"] {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --dashboard-bg-admin: oklch(0.175 0.025 295);
+  --dashboard-bg-tenant: oklch(0.17 0.02 155);
+  --dashboard-bg-user: oklch(0.17 0.02 240);
 }
 
 [data-user-type="platformAdmin"] {
-  --dashboard-bg: oklch(0.965 0.018 295);
+  --dashboard-bg: var(--dashboard-bg-admin);
 }
 
 [data-user-type="tenant"] {
-  --dashboard-bg: oklch(0.97 0.016 155);
+  --dashboard-bg: var(--dashboard-bg-tenant);
 }
 
 [data-user-type="appUser"] {
-  --dashboard-bg: oklch(0.97 0.015 240);
-}
-
-.dark [data-user-type="platformAdmin"] {
-  --dashboard-bg: oklch(0.175 0.025 295);
-}
-
-.dark [data-user-type="tenant"] {
-  --dashboard-bg: oklch(0.17 0.02 155);
-}
-
-.dark [data-user-type="appUser"] {
-  --dashboard-bg: oklch(0.17 0.02 240);
+  --dashboard-bg: var(--dashboard-bg-user);
 }
 
 @layer base {

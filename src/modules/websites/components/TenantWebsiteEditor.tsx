@@ -10,7 +10,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -44,6 +44,11 @@ function getBusinessUrl(slug: string, locale: AppLocale): string {
   return `http://${slug}.localhost:3000${localePath}`;
 }
 
+function getDraftPreviewUrl(slug: string, locale: AppLocale): string {
+  const localePath = locale === "ka" ? "" : `/${locale}`;
+  return `${localePath}/s/${slug}`;
+}
+
 export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
   const appLocale = useLocale() as AppLocale;
   const router = useRouter();
@@ -60,7 +65,10 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const handleSave = (nextStatus: "draft" | "published") => {
+  const handleSave = (
+    nextStatus: "draft" | "published",
+    options?: { openAfterSave?: boolean }
+  ) => {
     const phones = phonesInput
       .split(",")
       .map((p) => p.trim())
@@ -77,6 +85,10 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
       return;
     }
 
+    const previewWindow = options?.openAfterSave
+      ? window.open("", "_blank")
+      : null;
+
     startTransition(async () => {
       const result = await saveBusinessWebsiteAction({
         businessId: business.id,
@@ -86,6 +98,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
       });
 
       if (!result.ok) {
+        previewWindow?.close();
         const errorKey =
           result.error === "invalid_slug_format" ||
           result.error === "reserved_slug" ||
@@ -100,9 +113,21 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
       setStatus(result.data.status);
       setContent(validated.data);
       toast.success(
-        nextStatus === "published" ? t("published") : t("savedDraft")
+        result.data.status === "published" ? t("published") : t("savedDraft")
       );
       router.refresh();
+
+      if (options?.openAfterSave) {
+        const targetUrl =
+          result.data.status === "published"
+            ? getBusinessUrl(result.data.slug, editLocale)
+            : getDraftPreviewUrl(result.data.slug, editLocale);
+        if (previewWindow) {
+          previewWindow.location.href = targetUrl;
+        } else {
+          window.open(targetUrl, "_blank", "noopener,noreferrer");
+        }
+      }
     });
   };
 
@@ -121,8 +146,6 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
     });
   };
 
-  const siteUrl = getBusinessUrl(slug, editLocale);
-
   return (
     <div className="flex flex-col gap-6">
       {/* Top Action Bar */}
@@ -139,22 +162,6 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {status === "published" && (
-            <a
-              href={siteUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({
-                variant: "outline",
-                size: "sm",
-                className: "gap-1.5",
-              })}
-            >
-              <span>{t("openSite")}</span>
-              <ExternalLinkIcon className="size-3.5" />
-            </a>
-          )}
-
           <Button
             type="button"
             variant="outline"
@@ -165,6 +172,18 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
           >
             <SaveIcon className="size-3.5" />
             <span>{isPending ? t("saving") : t("saveDraft")}</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={isPending}
+            onClick={() => handleSave(status, { openAfterSave: true })}
+            className="gap-1.5"
+          >
+            <span>{isPending ? t("saving") : t("saveAndOpenSite")}</span>
+            <ExternalLinkIcon className="size-3.5" />
           </Button>
 
           <Button

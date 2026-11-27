@@ -26,12 +26,14 @@ interface RestaurantSiteProps {
   content: RestaurantContent;
   locale: AppLocale;
   mode?: "public" | "editor";
+  isDraftPreview?: boolean;
 }
 
 export async function RestaurantSite({
   content,
   locale,
   mode = "public",
+  isDraftPreview = false,
 }: RestaurantSiteProps) {
   const t = await getTranslations({ locale, namespace: "RestaurantSite" });
   const copy = content.languages[locale] ?? content.languages.ka;
@@ -44,6 +46,17 @@ export async function RestaurantSite({
       data-site-mode={mode}
       className="flex min-h-full flex-1 flex-col bg-background text-foreground"
     >
+      {isDraftPreview && (
+        <div className="border-b border-border bg-muted px-4 py-2 text-xs text-foreground">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-2 text-center">
+            <Badge variant="outline">{t("draftPreviewBadge")}</Badge>
+            <span className="text-muted-foreground">
+              {t("draftPreviewBanner")}
+            </span>
+          </div>
+        </div>
+      )}
+
       <WebsiteHeader
         brandShort={copy.brandShort}
         labels={{

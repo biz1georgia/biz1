@@ -150,7 +150,9 @@
     "hoursLabel": "სამუშაო საათები",
     "addressLabel": "მისამართი",
     "phonesLabel": "ტელეფონი",
-    "openMap": "რუკაზე ნახვა"
+    "openMap": "რუკაზე ნახვა",
+    "draftPreviewBadge": "დრაფტი",
+    "draftPreviewBanner": "პრევიუ რეჟიმი — საიტი ჯერ არ არის გამოქვეყნებული და მხოლოდ თქვენ ხედავთ."
   },
   "AdminDemos": {
     "title": "დემო შაბლონები",
@@ -228,6 +230,7 @@
     "manageUsers": "მომხმარებლები",
     "openSite": "საიტის გახსნა",
     "saveDraft": "შენახვა (დრაფტი)",
+    "saveAndOpenSite": "შეინახე და გადადი ვებსაიტზე",
     "publish": "გამოქვეყნება",
     "saving": "ინახება...",
     "savedDraft": "შენახულია დრაფტად",

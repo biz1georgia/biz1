@@ -150,7 +150,9 @@
     "hoursLabel": "Opening Hours",
     "addressLabel": "Address",
     "phonesLabel": "Phone",
-    "openMap": "Open in Maps"
+    "openMap": "Open in Maps",
+    "draftPreviewBadge": "Draft",
+    "draftPreviewBanner": "Preview mode — this website is not published yet and is only visible to you."
   },
   "AdminDemos": {
     "title": "Demo Templates",
@@ -228,6 +230,7 @@
     "manageUsers": "Users",
     "openSite": "Open Site",
     "saveDraft": "Save as Draft",
+    "saveAndOpenSite": "Save & Open Website",
     "publish": "Publish",
     "saving": "Saving...",
     "savedDraft": "Saved as draft",

@@ -4,7 +4,11 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing, type AppLocale } from "@/i18n/routing";
-import { getPublishedWebsiteBySlug } from "@/modules/websites";
+import { getCurrentSession } from "@/modules/auth";
+import {
+  getPublishedWebsiteBySlug,
+  getWebsiteForViewer,
+} from "@/modules/websites";
 import { RestaurantSite } from "@/modules/websites/components/RestaurantSite";
 
 export const instant = false;
@@ -34,12 +38,20 @@ async function TenantSiteContent({
   locale: AppLocale;
   tenant: string;
 }) {
-  const site = await getPublishedWebsiteBySlug(tenant);
+  const session = await getCurrentSession();
+  const site = await getWebsiteForViewer(tenant, session?.user ?? null);
   if (!site) {
     notFound();
   }
 
-  return <RestaurantSite content={site.content} locale={locale} mode="public" />;
+  return (
+    <RestaurantSite
+      content={site.content}
+      locale={locale}
+      mode="public"
+      isDraftPreview={site.status === "draft"}
+    />
+  );
 }
 
 export default async function TenantPage({

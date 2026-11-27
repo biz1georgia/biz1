@@ -60,6 +60,57 @@ export async function getPublishedWebsiteBySlug(
   };
 }
 
+export interface ResolvedWebsiteForViewer extends ResolvedWebsite {
+  status: "draft" | "published";
+}
+
+export async function getWebsiteForViewer(
+  slug: string,
+  viewer?: { id: string; userType: UserType } | null
+): Promise<ResolvedWebsiteForViewer | null> {
+  const normalized = slug.trim().toLowerCase();
+  if (!normalized) return null;
+
+  const rows = await db
+    .select({
+      business,
+      ownerId: tenant.ownerId,
+    })
+    .from(business)
+    .innerJoin(tenant, eq(business.tenantId, tenant.id))
+    .where(eq(business.slug, normalized))
+    .limit(1);
+
+  const row = rows[0];
+  if (!row) return null;
+
+  const isPublished = row.business.status === "published";
+  const canPreviewDraft =
+    Boolean(viewer) &&
+    (viewer?.userType === "platformAdmin" || row.ownerId === viewer?.id);
+
+  if (!isPublished && !canPreviewDraft) {
+    return null;
+  }
+
+  const parsed = restaurantContentSchema.safeParse(row.business.content);
+  if (!parsed.success) {
+    console.error(`[Websites] Invalid content JSON for slug "${normalized}"`);
+    return null;
+  }
+
+  return {
+    id: row.business.id,
+    tenantId: row.business.tenantId,
+    slug: row.business.slug,
+    businessTypeId: row.business.businessTypeId,
+    isTemplate: row.business.isTemplate,
+    status: row.business.status,
+    themePreset: row.business.themePreset,
+    content: parsed.data,
+  };
+}
+
 export async function getTemplateByBusinessType(
   businessTypeId: string
 ): Promise<ResolvedWebsite | null> {
