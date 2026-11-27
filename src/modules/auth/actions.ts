@@ -51,7 +51,7 @@ export async function completeOnboardingAction(
       })
       .where(eq(userTable.id, current.user.id));
 
-    if (nextUserType === "businessOwner") {
+    if (nextUserType === "tenant") {
       await tx
         .insert(tenantTable)
         .values({

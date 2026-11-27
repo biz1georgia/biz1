@@ -64,11 +64,11 @@ async function main(): Promise<void> {
         `;
       }
 
-      // Also backfill tenants for any existing businessOwner users
+      // Also backfill tenants for any existing tenant-type users
       const ownersWithoutTenant = await tx<{ id: string }[]>`
         SELECT u.id FROM "user" u
         LEFT JOIN tenant t ON t.owner_id = u.id
-        WHERE u.user_type = 'businessOwner' AND t.id IS NULL
+        WHERE u.user_type = 'tenant' AND t.id IS NULL
       `;
       for (const owner of ownersWithoutTenant) {
         await tx`

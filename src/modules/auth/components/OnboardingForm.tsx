@@ -26,7 +26,7 @@ import {
 } from "@/modules/auth/roles";
 
 export function OnboardingForm() {
-  const [selected, setSelected] = useState<SelectableUserType>("businessOwner");
+  const [selected, setSelected] = useState<SelectableUserType>("tenant");
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const t = useTranslations("Onboarding");
@@ -40,9 +40,9 @@ export function OnboardingForm() {
     icon: typeof BriefcaseBusinessIcon;
   }[] = [
     {
-      type: "businessOwner",
-      title: t("businessOwnerTitle"),
-      description: t("businessOwnerDescription"),
+      type: "tenant",
+      title: t("tenantTitle"),
+      description: t("tenantDescription"),
       icon: BriefcaseBusinessIcon,
     },
     {

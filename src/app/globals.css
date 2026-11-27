@@ -131,7 +131,7 @@ html[data-font="firago"] {
   --dashboard-bg: oklch(0.965 0.018 295);
 }
 
-[data-user-type="businessOwner"] {
+[data-user-type="tenant"] {
   --dashboard-bg: oklch(0.97 0.016 155);
 }
 
@@ -143,7 +143,7 @@ html[data-font="firago"] {
   --dashboard-bg: oklch(0.175 0.025 295);
 }
 
-.dark [data-user-type="businessOwner"] {
+.dark [data-user-type="tenant"] {
   --dashboard-bg: oklch(0.17 0.02 155);
 }
 

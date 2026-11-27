@@ -11,7 +11,7 @@ import {
 
 export const userTypeEnum = pgEnum("user_type", [
   "platformAdmin",
-  "businessOwner",
+  "tenant",
   "appUser",
 ]);
 
@@ -45,7 +45,7 @@ export const user = pgTable(
       "user_type_role_scope_chk",
       sql`(
         (${table.userType} = 'platformAdmin' AND ${table.role} IN ('super_admin')) OR
-        (${table.userType} = 'businessOwner' AND ${table.role} IN ('owner')) OR
+        (${table.userType} = 'tenant' AND ${table.role} IN ('owner')) OR
         (${table.userType} = 'appUser' AND ${table.role} IN ('customer'))
       )`
     ),

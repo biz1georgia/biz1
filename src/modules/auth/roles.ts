@@ -1,12 +1,12 @@
 export const ROLES_BY_USER_TYPE = {
   platformAdmin: ["super_admin"],
-  businessOwner: ["owner"],
+  tenant: ["owner"],
   appUser: ["customer"],
 } as const;
 
 export const USER_TYPES = [
   "platformAdmin",
-  "businessOwner",
+  "tenant",
   "appUser",
 ] as const;
 
@@ -21,7 +21,7 @@ export type ScopedUserIdentity = {
   [K in UserType]: { userType: K; role: RoleForUserType<K> };
 }[UserType];
 
-export const SELECTABLE_USER_TYPES = ["businessOwner", "appUser"] as const;
+export const SELECTABLE_USER_TYPES = ["tenant", "appUser"] as const;
 
 export type SelectableUserType = (typeof SELECTABLE_USER_TYPES)[number];
 
@@ -29,13 +29,13 @@ export const DEFAULT_ROLE_BY_USER_TYPE: {
   [K in UserType]: RoleForUserType<K>;
 } = {
   platformAdmin: "super_admin",
-  businessOwner: "owner",
+  tenant: "owner",
   appUser: "customer",
 };
 
 export const HOME_PATH_BY_USER_TYPE: Record<UserType, string> = {
   platformAdmin: "/dashboard",
-  businessOwner: "/dashboard",
+  tenant: "/dashboard",
   appUser: "/dashboard",
 };
 

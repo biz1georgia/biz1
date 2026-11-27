@@ -29,6 +29,13 @@
       "when": 1795712001122,
       "tag": "0003_dry_karnak",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795800231433,
+      "tag": "0004_loving_captain_cross",
+      "breakpoints": true
     }
   ]
 }
