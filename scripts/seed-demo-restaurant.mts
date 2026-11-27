@@ -108,13 +108,15 @@ async function main(): Promise<void> {
             status = 'published',
             theme_preset = 'restaurant-warm',
             content = ${JSON.stringify(DEMO_RESTAURANT_CONTENT)}::jsonb,
+            published_content = ${JSON.stringify(DEMO_RESTAURANT_CONTENT)}::jsonb,
+            published_at = NOW(),
             updated_at = NOW()
           WHERE id = ${existing[0].id}
         `;
       } else {
         const businessId = generateRandomString(24);
         await tx`
-          INSERT INTO business (id, tenant_id, business_type_id, slug, is_template, status, theme_preset, content, created_at, updated_at)
+          INSERT INTO business (id, tenant_id, business_type_id, slug, is_template, status, theme_preset, content, published_content, published_at, created_at, updated_at)
           VALUES (
             ${businessId},
             ${adminTenantId},
@@ -124,6 +126,8 @@ async function main(): Promise<void> {
             'published',
             'restaurant-warm',
             ${JSON.stringify(DEMO_RESTAURANT_CONTENT)}::jsonb,
+            ${JSON.stringify(DEMO_RESTAURANT_CONTENT)}::jsonb,
+            NOW(),
             NOW(),
             NOW()
           )

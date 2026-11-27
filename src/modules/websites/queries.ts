@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
   business,
@@ -8,6 +8,7 @@ import {
   type LocalizedText,
 } from "@/db/schema";
 import type { UserType } from "@/modules/auth/roles";
+import { verifyDraftPreviewToken } from "./preview-token";
 import { restaurantContentSchema, type RestaurantContent } from "./schemas";
 
 export interface ResolvedWebsite {
@@ -37,15 +38,23 @@ export async function getPublishedWebsiteBySlug(
   const rows = await db
     .select()
     .from(business)
-    .where(and(eq(business.slug, normalized), eq(business.status, "published")))
+    .where(
+      and(
+        eq(business.slug, normalized),
+        eq(business.status, "published"),
+        isNotNull(business.publishedContent)
+      )
+    )
     .limit(1);
 
   const row = rows[0];
-  if (!row) return null;
+  if (!row || !row.publishedContent) return null;
 
-  const parsed = restaurantContentSchema.safeParse(row.content);
+  const parsed = restaurantContentSchema.safeParse(row.publishedContent);
   if (!parsed.success) {
-    console.error(`[Websites] Invalid content JSON for slug "${normalized}"`);
+    console.error(
+      `[Websites] Invalid published_content JSON for slug "${normalized}"`
+    );
     return null;
   }
 
@@ -60,14 +69,15 @@ export async function getPublishedWebsiteBySlug(
   };
 }
 
-export interface ResolvedWebsiteForViewer extends ResolvedWebsite {
-  status: "draft" | "published";
+export interface DraftPreviewAccess {
+  viewer?: { id: string; userType: UserType } | null;
+  previewToken?: string | null;
 }
 
-export async function getWebsiteForViewer(
+export async function getDraftWebsiteBySlug(
   slug: string,
-  viewer?: { id: string; userType: UserType } | null
-): Promise<ResolvedWebsiteForViewer | null> {
+  access: DraftPreviewAccess
+): Promise<ResolvedWebsite | null> {
   const normalized = slug.trim().toLowerCase();
   if (!normalized) return null;
 
@@ -84,18 +94,26 @@ export async function getWebsiteForViewer(
   const row = rows[0];
   if (!row) return null;
 
-  const isPublished = row.business.status === "published";
-  const canPreviewDraft =
-    Boolean(viewer) &&
-    (viewer?.userType === "platformAdmin" || row.ownerId === viewer?.id);
+  const hasSessionAccess =
+    Boolean(access.viewer) &&
+    (access.viewer?.userType === "platformAdmin" ||
+      row.ownerId === access.viewer?.id);
+  const hasTokenAccess =
+    Boolean(access.previewToken) &&
+    verifyDraftPreviewToken(access.previewToken!, {
+      businessId: row.business.id,
+      slug: row.business.slug,
+    });
 
-  if (!isPublished && !canPreviewDraft) {
+  if (!hasSessionAccess && !hasTokenAccess) {
     return null;
   }
 
   const parsed = restaurantContentSchema.safeParse(row.business.content);
   if (!parsed.success) {
-    console.error(`[Websites] Invalid content JSON for slug "${normalized}"`);
+    console.error(
+      `[Websites] Invalid draft content JSON for slug "${normalized}"`
+    );
     return null;
   }
 
@@ -105,7 +123,6 @@ export async function getWebsiteForViewer(
     slug: row.business.slug,
     businessTypeId: row.business.businessTypeId,
     isTemplate: row.business.isTemplate,
-    status: row.business.status,
     themePreset: row.business.themePreset,
     content: parsed.data,
   };
@@ -342,6 +359,7 @@ export async function getTenantDashboardData(
 
 export interface OwnedBusinessDetail extends ResolvedWebsite {
   status: "draft" | "published";
+  hasUnpublishedChanges: boolean;
   businessTypeName: LocalizedText;
 }
 
@@ -372,6 +390,11 @@ export async function getTenantBusinessById(
   const parsed = restaurantContentSchema.safeParse(row.business.content);
   if (!parsed.success) return null;
 
+  const hasUnpublishedChanges =
+    row.business.status === "published" &&
+    JSON.stringify(row.business.content) !==
+      JSON.stringify(row.business.publishedContent ?? null);
+
   return {
     id: row.business.id,
     tenantId: row.business.tenantId,
@@ -380,6 +403,7 @@ export async function getTenantBusinessById(
     businessTypeName: row.businessTypeName,
     isTemplate: row.business.isTemplate,
     status: row.business.status,
+    hasUnpublishedChanges,
     themePreset: row.business.themePreset,
     content: parsed.data,
   };

@@ -75,6 +75,10 @@ export const business = pgTable(
     status: businessStatusEnum("status").default("draft").notNull(),
     themePreset: text("theme_preset").default("restaurant-warm").notNull(),
     content: jsonb("content").$type<Record<string, unknown>>().notNull(),
+    publishedContent: jsonb("published_content").$type<
+      Record<string, unknown>
+    >(),
+    publishedAt: timestamp("published_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()

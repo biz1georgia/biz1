@@ -10,7 +10,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -27,6 +27,7 @@ import { Label } from "@/components/ui/label";
 import { useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { deleteBusinessAction, saveBusinessWebsiteAction } from "../actions";
+import { DRAFT_SUBDOMAIN_SUFFIX } from "../constants";
 import type { OwnedBusinessDetail } from "../queries";
 import { restaurantContentSchema, type RestaurantContent } from "../schemas";
 import { RestaurantContentEditor } from "./RestaurantContentEditor";
@@ -44,9 +45,18 @@ function getBusinessUrl(slug: string, locale: AppLocale): string {
   return `http://${slug}.localhost:3000${localePath}`;
 }
 
-function getDraftPreviewUrl(slug: string, locale: AppLocale): string {
+function getDraftSubdomainUrl(
+  slug: string,
+  locale: AppLocale,
+  previewToken: string
+): string {
+  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim();
   const localePath = locale === "ka" ? "" : `/${locale}`;
-  return `${localePath}/s/${slug}`;
+  const draftHost = `${slug}${DRAFT_SUBDOMAIN_SUFFIX}`;
+  const base = rootDomain
+    ? `https://${draftHost}.${rootDomain}${localePath}`
+    : `http://${draftHost}.localhost:3000${localePath}`;
+  return `${base}?preview=${encodeURIComponent(previewToken)}`;
 }
 
 export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
@@ -58,6 +68,9 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
   const [editLocale, setEditLocale] = useState<AppLocale>(appLocale);
   const [slug, setSlug] = useState(business.slug);
   const [status, setStatus] = useState<"draft" | "published">(business.status);
+  const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(
+    business.hasUnpublishedChanges
+  );
   const [content, setContent] = useState<RestaurantContent>(business.content);
   const [phonesInput, setPhonesInput] = useState(
     business.content.shared.phones.join(", ")
@@ -66,8 +79,8 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
   const [isPending, startTransition] = useTransition();
 
   const handleSave = (
-    nextStatus: "draft" | "published",
-    options?: { openAfterSave?: boolean }
+    mode: "draft" | "publish",
+    options?: { openDraftPreview?: boolean }
   ) => {
     const phones = phonesInput
       .split(",")
@@ -85,7 +98,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
       return;
     }
 
-    const previewWindow = options?.openAfterSave
+    const previewWindow = options?.openDraftPreview
       ? window.open("", "_blank")
       : null;
 
@@ -94,7 +107,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
         businessId: business.id,
         slug,
         content: validated.data,
-        status: nextStatus,
+        mode,
       });
 
       if (!result.ok) {
@@ -111,17 +124,17 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
 
       setSlug(result.data.slug);
       setStatus(result.data.status);
+      setHasUnpublishedChanges(result.data.hasUnpublishedChanges);
       setContent(validated.data);
-      toast.success(
-        result.data.status === "published" ? t("published") : t("savedDraft")
-      );
+      toast.success(mode === "publish" ? t("published") : t("savedDraft"));
       router.refresh();
 
-      if (options?.openAfterSave) {
-        const targetUrl =
-          result.data.status === "published"
-            ? getBusinessUrl(result.data.slug, editLocale)
-            : getDraftPreviewUrl(result.data.slug, editLocale);
+      if (options?.openDraftPreview) {
+        const targetUrl = getDraftSubdomainUrl(
+          result.data.slug,
+          editLocale,
+          result.data.previewToken
+        );
         if (previewWindow) {
           previewWindow.location.href = targetUrl;
         } else {
@@ -146,6 +159,8 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
     });
   };
 
+  const liveSiteUrl = getBusinessUrl(slug, editLocale);
+
   return (
     <div className="flex flex-col gap-6">
       {/* Top Action Bar */}
@@ -159,9 +174,28 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
               ? tDash("statusPublishedShort")
               : tDash("statusDraftShort")}
           </Badge>
+          {hasUnpublishedChanges && (
+            <Badge variant="secondary">{t("unpublishedChanges")}</Badge>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {status === "published" && (
+            <a
+              href={liveSiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className: "gap-1.5",
+              })}
+            >
+              <span>{t("openLiveSite")}</span>
+              <ExternalLinkIcon className="size-3.5" />
+            </a>
+          )}
+
           <Button
             type="button"
             variant="outline"
@@ -179,10 +213,10 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
             variant="secondary"
             size="sm"
             disabled={isPending}
-            onClick={() => handleSave(status, { openAfterSave: true })}
+            onClick={() => handleSave("draft", { openDraftPreview: true })}
             className="gap-1.5"
           >
-            <span>{isPending ? t("saving") : t("saveAndOpenSite")}</span>
+            <span>{isPending ? t("saving") : t("saveAndPreviewDraft")}</span>
             <ExternalLinkIcon className="size-3.5" />
           </Button>
 
@@ -190,7 +224,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
             type="button"
             size="sm"
             disabled={isPending}
-            onClick={() => handleSave("published")}
+            onClick={() => handleSave("publish")}
             className="gap-1.5"
           >
             <GlobeIcon className="size-3.5" />

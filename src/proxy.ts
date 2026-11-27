@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { routing, type AppLocale } from "./i18n/routing";
-import { RESERVED_SLUGS } from "./modules/websites/constants";
+import {
+  DRAFT_PREVIEW_COOKIE,
+  DRAFT_SUBDOMAIN_SUFFIX,
+  RESERVED_SLUGS,
+} from "./modules/websites/constants";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -49,6 +53,21 @@ export default function proxy(request: NextRequest) {
   const subdomain = extractSubdomain(request.headers.get("host"));
 
   if (subdomain && !RESERVED_SLUGS.has(subdomain)) {
+    const previewToken = request.nextUrl.searchParams.get("preview");
+    if (previewToken && subdomain.endsWith(DRAFT_SUBDOMAIN_SUFFIX)) {
+      const cleanUrl = request.nextUrl.clone();
+      cleanUrl.searchParams.delete("preview");
+      const response = NextResponse.redirect(cleanUrl, 302);
+      response.cookies.set(DRAFT_PREVIEW_COOKIE, previewToken, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 30 * 60,
+      });
+      return response;
+    }
+
     const { pathname } = request.nextUrl;
 
     if (!pathname.startsWith("/s/") && !/^\/(ka|en|ru)\/s\//.test(pathname)) {

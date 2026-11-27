@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { business, tenant } from "@/db/schema";
 import { getCurrentSession, hasScopedRole } from "@/modules/auth";
+import { createDraftPreviewToken } from "./preview-token";
 import {
   restaurantContentSchema,
   websiteSlugSchema,
@@ -37,6 +38,8 @@ export async function updateTemplateContentAction(input: {
     .update(business)
     .set({
       content: parsed.data,
+      publishedContent: parsed.data,
+      publishedAt: new Date(),
     })
     .where(and(eq(business.id, input.websiteId), eq(business.isTemplate, true)))
     .returning({ slug: business.slug });
@@ -144,8 +147,15 @@ export async function saveBusinessWebsiteAction(input: {
   businessId: string;
   slug: string;
   content: RestaurantContent;
-  status: "draft" | "published";
-}): Promise<WebsiteActionResult<{ slug: string; status: "draft" | "published" }>> {
+  mode: "draft" | "publish";
+}): Promise<
+  WebsiteActionResult<{
+    slug: string;
+    status: "draft" | "published";
+    hasUnpublishedChanges: boolean;
+    previewToken: string;
+  }>
+> {
   const current = await getCurrentSession();
   if (!current || !hasScopedRole(current.user, "tenant", ["owner"])) {
     return { ok: false, error: "unauthorized" };
@@ -164,7 +174,11 @@ export async function saveBusinessWebsiteAction(input: {
   }
 
   const ownedRows = await db
-    .select({ id: business.id })
+    .select({
+      id: business.id,
+      status: business.status,
+      publishedContent: business.publishedContent,
+    })
     .from(business)
     .innerJoin(tenant, eq(business.tenantId, tenant.id))
     .where(
@@ -176,7 +190,8 @@ export async function saveBusinessWebsiteAction(input: {
     )
     .limit(1);
 
-  if (ownedRows.length === 0) {
+  const owned = ownedRows[0];
+  if (!owned) {
     return { ok: false, error: "not_found" };
   }
 
@@ -190,20 +205,53 @@ export async function saveBusinessWebsiteAction(input: {
     return { ok: false, error: "slug_taken" };
   }
 
-  await db
-    .update(business)
-    .set({
-      slug,
-      content: parsedContent.data,
-      status: input.status,
-    })
-    .where(eq(business.id, input.businessId));
+  const nextStatus: "draft" | "published" =
+    input.mode === "publish" ? "published" : owned.status;
+
+  if (input.mode === "publish") {
+    await db
+      .update(business)
+      .set({
+        slug,
+        content: parsedContent.data,
+        publishedContent: parsedContent.data,
+        publishedAt: new Date(),
+        status: "published",
+      })
+      .where(eq(business.id, input.businessId));
+  } else {
+    // Save draft only — never overwrite or interrupt the live published snapshot
+    await db
+      .update(business)
+      .set({
+        slug,
+        content: parsedContent.data,
+      })
+      .where(eq(business.id, input.businessId));
+  }
+
+  const previewToken = createDraftPreviewToken({
+    businessId: input.businessId,
+    slug,
+    ownerId: current.user.id,
+  });
+
+  const hasUnpublishedChanges =
+    input.mode === "draft" &&
+    nextStatus === "published" &&
+    JSON.stringify(parsedContent.data) !==
+      JSON.stringify(owned.publishedContent ?? null);
 
   revalidatePath("/", "layout");
 
   return {
     ok: true,
-    data: { slug, status: input.status },
+    data: {
+      slug,
+      status: nextStatus,
+      hasUnpublishedChanges,
+      previewToken,
+    },
   };
 }
 

@@ -1,12 +1,21 @@
 import { z } from "zod";
-import { RESERVED_SLUGS, RESTAURANT_MAX_CHARS, SLUG_REGEX } from "./constants";
+import {
+  DRAFT_SUBDOMAIN_SUFFIX,
+  RESERVED_SLUGS,
+  RESTAURANT_MAX_CHARS,
+  SLUG_REGEX,
+} from "./constants";
 
 export const websiteSlugSchema = z
   .string()
   .trim()
   .toLowerCase()
   .regex(SLUG_REGEX, "invalid_slug_format")
-  .refine((slug) => !RESERVED_SLUGS.has(slug), "reserved_slug");
+  .refine(
+    (slug) =>
+      !RESERVED_SLUGS.has(slug) && !slug.endsWith(DRAFT_SUBDOMAIN_SUFFIX),
+    "reserved_slug"
+  );
 
 export const restaurantSpaceSchema = z.object({
   key: z.enum(["exterior", "hall_bar", "kupe", "veranda"]),

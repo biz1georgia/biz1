@@ -1,3 +1,6 @@
+export const DRAFT_SUBDOMAIN_SUFFIX = "-draft";
+export const DRAFT_PREVIEW_COOKIE = "biz1_draft_preview";
+
 export const RESERVED_SLUGS = new Set([
   "www",
   "app",
@@ -5,6 +8,7 @@ export const RESERVED_SLUGS = new Set([
   "api",
   "auth",
   "dashboard",
+  "draft",
   "mail",
   "static",
   "assets",
