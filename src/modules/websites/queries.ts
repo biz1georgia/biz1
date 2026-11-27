@@ -8,7 +8,10 @@ import {
   type LocalizedText,
 } from "@/db/schema";
 import type { UserType } from "@/modules/auth/roles";
-import { verifyDraftPreviewToken } from "./preview-token";
+import {
+  createDraftPreviewToken,
+  verifyDraftPreviewToken,
+} from "./preview-token";
 import { restaurantContentSchema, type RestaurantContent } from "./schemas";
 
 export interface ResolvedWebsite {
@@ -106,6 +109,15 @@ export async function getDraftWebsiteBySlug(
     });
 
   if (!hasSessionAccess && !hasTokenAccess) {
+    return null;
+  }
+
+  // Once published with no newer draft edits, the draft preview site no longer exists
+  const hasActiveDraft =
+    row.business.status === "draft" ||
+    JSON.stringify(row.business.content) !==
+      JSON.stringify(row.business.publishedContent ?? null);
+  if (!hasActiveDraft) {
     return null;
   }
 
@@ -360,6 +372,7 @@ export async function getTenantDashboardData(
 export interface OwnedBusinessDetail extends ResolvedWebsite {
   status: "draft" | "published";
   hasUnpublishedChanges: boolean;
+  previewToken: string;
   businessTypeName: LocalizedText;
 }
 
@@ -395,6 +408,12 @@ export async function getTenantBusinessById(
     JSON.stringify(row.business.content) !==
       JSON.stringify(row.business.publishedContent ?? null);
 
+  const previewToken = createDraftPreviewToken({
+    businessId: row.business.id,
+    slug: row.business.slug,
+    ownerId,
+  });
+
   return {
     id: row.business.id,
     tenantId: row.business.tenantId,
@@ -404,6 +423,7 @@ export async function getTenantBusinessById(
     isTemplate: row.business.isTemplate,
     status: row.business.status,
     hasUnpublishedChanges,
+    previewToken,
     themePreset: row.business.themePreset,
     content: parsed.data,
   };

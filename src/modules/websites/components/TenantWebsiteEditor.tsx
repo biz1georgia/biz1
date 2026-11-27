@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
+  CheckIcon,
   ExternalLinkIcon,
   GlobeIcon,
-  SaveIcon,
+  Loader2Icon,
   Trash2Icon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -29,12 +30,18 @@ import type { AppLocale } from "@/i18n/routing";
 import { deleteBusinessAction, saveBusinessWebsiteAction } from "../actions";
 import { DRAFT_SUBDOMAIN_SUFFIX } from "../constants";
 import type { OwnedBusinessDetail } from "../queries";
-import { restaurantContentSchema, type RestaurantContent } from "../schemas";
+import {
+  restaurantContentSchema,
+  websiteSlugSchema,
+  type RestaurantContent,
+} from "../schemas";
 import { RestaurantContentEditor } from "./RestaurantContentEditor";
 
 interface TenantWebsiteEditorProps {
   business: OwnedBusinessDetail;
 }
+
+const AUTO_SAVE_DELAY_MS = 1500;
 
 function getBusinessUrl(slug: string, locale: AppLocale): string {
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim();
@@ -59,6 +66,20 @@ function getDraftSubdomainUrl(
   return `${base}?preview=${encodeURIComponent(previewToken)}`;
 }
 
+function buildPayload(
+  content: RestaurantContent,
+  phonesInput: string
+): RestaurantContent {
+  const phones = phonesInput
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return {
+    ...content,
+    shared: { ...content.shared, phones },
+  };
+}
+
 export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
   const appLocale = useLocale() as AppLocale;
   const router = useRouter();
@@ -67,80 +88,228 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
 
   const [editLocale, setEditLocale] = useState<AppLocale>(appLocale);
   const [slug, setSlug] = useState(business.slug);
+  const [committedSlug, setCommittedSlug] = useState(business.slug);
+  const [slugError, setSlugError] = useState<string | null>(null);
   const [status, setStatus] = useState<"draft" | "published">(business.status);
   const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(
     business.hasUnpublishedChanges
   );
+  const [previewToken, setPreviewToken] = useState(business.previewToken);
   const [content, setContent] = useState<RestaurantContent>(business.content);
   const [phonesInput, setPhonesInput] = useState(
     business.content.shared.phones.join(", ")
   );
+  const [autoSaveState, setAutoSaveState] = useState<
+    "idle" | "saving" | "saved"
+  >("idle");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const handleSave = (
-    mode: "draft" | "publish",
-    options?: { openDraftPreview?: boolean }
-  ) => {
-    const phones = phonesInput
-      .split(",")
-      .map((p) => p.trim())
-      .filter(Boolean);
+  const [lastSavedContentJson, setLastSavedContentJson] = useState(() =>
+    JSON.stringify(business.content)
+  );
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const payload: RestaurantContent = {
-      ...content,
-      shared: { ...content.shared, phones },
-    };
+  const currentPayload = buildPayload(content, phonesInput);
+  const currentContentJson = JSON.stringify(currentPayload);
+  const isContentDirty = currentContentJson !== lastSavedContentJson;
+  const isSlugDirty = slug !== committedSlug;
+  const isDirty = isContentDirty || isSlugDirty;
 
-    const validated = restaurantContentSchema.safeParse(payload);
-    if (!validated.success) {
-      toast.error(t("errors.generic"));
-      return;
-    }
+  // Draft exists when never published, when server has unpublished draft, or user has local edits
+  const hasActiveDraft =
+    status === "draft" || hasUnpublishedChanges || isDirty;
 
-    const previewWindow = options?.openDraftPreview
-      ? window.open("", "_blank")
-      : null;
+  const persistDraft = useCallback(
+    async (
+      targetSlug: string,
+      payload: RestaurantContent,
+      options?: { silent?: boolean }
+    ): Promise<{ slug: string; previewToken: string } | null> => {
+      const parsedSlug = websiteSlugSchema.safeParse(targetSlug);
+      if (!parsedSlug.success) {
+        const code =
+          parsedSlug.error.issues[0]?.message ?? "invalid_slug_format";
+        setSlugError(
+          t(
+            `errors.${code === "reserved_slug" ? "reserved_slug" : "invalid_slug_format"}`
+          )
+        );
+        if (!options?.silent) {
+          toast.error(
+            t(
+              `errors.${code === "reserved_slug" ? "reserved_slug" : "invalid_slug_format"}`
+            )
+          );
+        }
+        return null;
+      }
 
-    startTransition(async () => {
+      const validated = restaurantContentSchema.safeParse(payload);
+      if (!validated.success) {
+        if (!options?.silent) {
+          toast.error(t("errors.generic"));
+        }
+        return null;
+      }
+
+      setSlugError(null);
+      setAutoSaveState("saving");
+
       const result = await saveBusinessWebsiteAction({
         businessId: business.id,
-        slug,
+        slug: parsedSlug.data,
         content: validated.data,
-        mode,
+        mode: "draft",
       });
 
       if (!result.ok) {
-        previewWindow?.close();
+        setAutoSaveState("idle");
         const errorKey =
           result.error === "invalid_slug_format" ||
           result.error === "reserved_slug" ||
           result.error === "slug_taken"
             ? result.error
             : "generic";
+        if (errorKey !== "generic") {
+          setSlugError(t(`errors.${errorKey}`));
+        }
+        if (!options?.silent) {
+          toast.error(t(`errors.${errorKey}`));
+        }
+        return null;
+      }
+
+      setLastSavedContentJson(JSON.stringify(validated.data));
+      setSlug(result.data.slug);
+      setCommittedSlug(result.data.slug);
+      setStatus(result.data.status);
+      setHasUnpublishedChanges(result.data.hasUnpublishedChanges);
+      setPreviewToken(result.data.previewToken);
+      setAutoSaveState("saved");
+      return {
+        slug: result.data.slug,
+        previewToken: result.data.previewToken,
+      };
+    },
+    [business.id, t]
+  );
+
+  // Debounced auto-save for content edits (slug saves on blur so typing isn't interrupted)
+  useEffect(() => {
+    if (!isContentDirty) return;
+
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    autoSaveTimerRef.current = setTimeout(() => {
+      void persistDraft(committedSlug, buildPayload(content, phonesInput), {
+        silent: true,
+      });
+    }, AUTO_SAVE_DELAY_MS);
+
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+    };
+  }, [committedSlug, content, isContentDirty, persistDraft, phonesInput]);
+
+  const handleSlugBlur = () => {
+    if (slug === committedSlug) {
+      setSlugError(null);
+      return;
+    }
+    void persistDraft(slug, buildPayload(content, phonesInput), {
+      silent: true,
+    });
+  };
+
+  const handlePreviewDraft = () => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    if (!isDirty && previewToken) {
+      window.open(
+        getDraftSubdomainUrl(committedSlug, editLocale, previewToken),
+        "_blank",
+        "noopener,noreferrer"
+      );
+      return;
+    }
+
+    const previewWindow = window.open("", "_blank");
+    startTransition(async () => {
+      const saved = await persistDraft(
+        slug,
+        buildPayload(content, phonesInput),
+        { silent: false }
+      );
+      if (!saved) {
+        previewWindow?.close();
+        return;
+      }
+
+      const targetUrl = getDraftSubdomainUrl(
+        saved.slug,
+        editLocale,
+        saved.previewToken
+      );
+      if (previewWindow) {
+        previewWindow.location.href = targetUrl;
+      } else {
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
+      }
+    });
+  };
+
+  const handlePublish = () => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    const payload = buildPayload(content, phonesInput);
+    const validated = restaurantContentSchema.safeParse(payload);
+    if (!validated.success) {
+      toast.error(t("errors.generic"));
+      return;
+    }
+
+    startTransition(async () => {
+      const result = await saveBusinessWebsiteAction({
+        businessId: business.id,
+        slug,
+        content: validated.data,
+        mode: "publish",
+      });
+
+      if (!result.ok) {
+        const errorKey =
+          result.error === "invalid_slug_format" ||
+          result.error === "reserved_slug" ||
+          result.error === "slug_taken"
+            ? result.error
+            : "generic";
+        if (errorKey !== "generic") {
+          setSlugError(t(`errors.${errorKey}`));
+        }
         toast.error(t(`errors.${errorKey}`));
         return;
       }
 
+      setLastSavedContentJson(JSON.stringify(validated.data));
+      setSlugError(null);
       setSlug(result.data.slug);
-      setStatus(result.data.status);
-      setHasUnpublishedChanges(result.data.hasUnpublishedChanges);
+      setCommittedSlug(result.data.slug);
+      setStatus("published");
+      setHasUnpublishedChanges(false);
+      setPreviewToken(result.data.previewToken);
       setContent(validated.data);
-      toast.success(mode === "publish" ? t("published") : t("savedDraft"));
+      setAutoSaveState("idle");
+      toast.success(t("published"));
       router.refresh();
-
-      if (options?.openDraftPreview) {
-        const targetUrl = getDraftSubdomainUrl(
-          result.data.slug,
-          editLocale,
-          result.data.previewToken
-        );
-        if (previewWindow) {
-          previewWindow.location.href = targetUrl;
-        } else {
-          window.open(targetUrl, "_blank", "noopener,noreferrer");
-        }
-      }
     });
   };
 
@@ -159,7 +328,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
     });
   };
 
-  const liveSiteUrl = getBusinessUrl(slug, editLocale);
+  const liveSiteUrl = getBusinessUrl(committedSlug, editLocale);
 
   return (
     <div className="flex flex-col gap-6">
@@ -169,13 +338,27 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
             {t("manageWebsite")}
           </h1>
-          <Badge variant={status === "published" ? "default" : "outline"}>
-            {status === "published"
-              ? tDash("statusPublishedShort")
-              : tDash("statusDraftShort")}
-          </Badge>
-          {hasUnpublishedChanges && (
-            <Badge variant="secondary">{t("unpublishedChanges")}</Badge>
+
+          {status === "published" && (
+            <Badge variant="default">{tDash("statusPublishedShort")}</Badge>
+          )}
+
+          {hasActiveDraft && (
+            <Badge variant="outline">{tDash("statusDraftShort")}</Badge>
+          )}
+
+          {hasActiveDraft && autoSaveState === "saving" && (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Loader2Icon className="size-3 animate-spin" />
+              {t("autoSaving")}
+            </span>
+          )}
+
+          {hasActiveDraft && autoSaveState === "saved" && !isDirty && (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <CheckIcon className="size-3" />
+              {t("draftSaved")}
+            </span>
           )}
         </div>
 
@@ -196,40 +379,32 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
             </a>
           )}
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isPending}
-            onClick={() => handleSave("draft")}
-            className="gap-1.5"
-          >
-            <SaveIcon className="size-3.5" />
-            <span>{isPending ? t("saving") : t("saveDraft")}</span>
-          </Button>
+          {hasActiveDraft && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={isPending}
+              onClick={handlePreviewDraft}
+              className="gap-1.5"
+            >
+              <span>{t("previewDraft")}</span>
+              <ExternalLinkIcon className="size-3.5" />
+            </Button>
+          )}
 
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={isPending}
-            onClick={() => handleSave("draft", { openDraftPreview: true })}
-            className="gap-1.5"
-          >
-            <span>{isPending ? t("saving") : t("saveAndPreviewDraft")}</span>
-            <ExternalLinkIcon className="size-3.5" />
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            disabled={isPending}
-            onClick={() => handleSave("publish")}
-            className="gap-1.5"
-          >
-            <GlobeIcon className="size-3.5" />
-            <span>{isPending ? t("saving") : t("publish")}</span>
-          </Button>
+          {hasActiveDraft && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={isPending}
+              onClick={handlePublish}
+              className="gap-1.5"
+            >
+              <GlobeIcon className="size-3.5" />
+              <span>{isPending ? t("saving") : t("publish")}</span>
+            </Button>
+          )}
 
           <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
             <DialogTrigger
@@ -273,29 +448,38 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
         </div>
       </div>
 
-      {/* Subdomain Slug Field */}
+      {/* Subdomain Slug Field (saves on blur) */}
       <Card size="sm">
-        <CardContent className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-4">
-          <div className="flex flex-1 flex-col gap-1.5">
-            <Label htmlFor="tenant-slug">{t("slugLabel")}</Label>
-            <Input
-              id="tenant-slug"
-              value={slug}
-              onChange={(e) =>
-                setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-              }
-              maxLength={48}
-            />
+        <CardContent className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-4">
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Label htmlFor="tenant-slug">{t("slugLabel")}</Label>
+              <Input
+                id="tenant-slug"
+                value={slug}
+                onChange={(e) => {
+                  setSlugError(null);
+                  setSlug(
+                    e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")
+                  );
+                }}
+                onBlur={handleSlugBlur}
+                maxLength={48}
+              />
+            </div>
+            <p className="pb-1.5 font-mono text-xs text-muted-foreground">
+              {slug || "..."}.localhost:3000
+            </p>
           </div>
-          <p className="pb-1.5 font-mono text-xs text-muted-foreground">
-            {slug || "..."}.localhost:3000
-          </p>
+          {slugError && (
+            <p className="text-xs text-destructive">{slugError}</p>
+          )}
         </CardContent>
       </Card>
 
       {/* Shared Content Editor */}
       <RestaurantContentEditor
-        slug={slug || business.slug}
+        slug={committedSlug}
         editLocale={editLocale}
         onEditLocaleChange={setEditLocale}
         content={content}
