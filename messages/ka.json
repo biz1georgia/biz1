@@ -122,6 +122,24 @@
     "roleLabel": "როლი",
     "emailLabel": "ელფოსტა"
   },
+  "BusinessDashboard": {
+    "accountMenu": "ბიზნესის ანგარიშის მენიუ",
+    "welcome": "მოგესალმებით, {name}",
+    "description": "თქვენი ბიზნესის პირადი სამუშაო სივრცე.",
+    "accountTitle": "ანგარიშის ინფორმაცია",
+    "accountTypeLabel": "ანგარიშის ტიპი",
+    "customer": "მომხმარებელი",
+    "staff": "თანამშრომელი",
+    "roleLabel": "როლი",
+    "roles": {
+      "customer": "მომხმარებელი",
+      "vip": "VIP მომხმარებელი",
+      "manager": "მენეჯერი",
+      "admin": "ადმინი"
+    },
+    "emailLabel": "ელფოსტა",
+    "signOutError": "სისტემიდან გამოსვლა ვერ მოხერხდა."
+  },
   "Profile": {
     "title": "პროფილი",
     "description": "მართეთ თქვენი ანგარიშის ძირითადი ინფორმაცია.",

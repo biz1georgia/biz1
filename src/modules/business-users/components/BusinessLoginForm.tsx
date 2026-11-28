@@ -57,6 +57,7 @@ export function BusinessLoginForm({ slug, brandShort }: BusinessLoginFormProps) 
       return;
     }
     toast.success(t("signInSuccess"));
+    router.push(`/s/${slug}/dashboard`);
     router.refresh();
   };
 
@@ -67,6 +68,7 @@ export function BusinessLoginForm({ slug, brandShort }: BusinessLoginFormProps) 
       return;
     }
     toast.success(t("signUpSuccess"));
+    router.push(`/s/${slug}/dashboard`);
     router.refresh();
   };
 

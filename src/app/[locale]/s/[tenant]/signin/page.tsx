@@ -3,8 +3,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { getBusinessLoginContext } from "@/modules/business-users";
+import {
+  getBusinessLoginContext,
+  getBusinessUserSession,
+} from "@/modules/business-users";
 import { BusinessLoginForm } from "@/modules/business-users/components/BusinessLoginForm";
 import { WebsiteHeader } from "@/modules/websites/components/WebsiteHeader";
 
@@ -23,13 +27,20 @@ export async function generateMetadata({
 }
 
 async function BusinessLoginContent({
+  locale,
   tenant,
 }: {
+  locale: string;
   tenant: string;
 }) {
   const context = await getBusinessLoginContext(tenant);
   if (!context) {
     notFound();
+  }
+
+  const viewer = await getBusinessUserSession();
+  if (viewer?.businessId === context.id) {
+    redirect({ href: `/s/${context.slug}/dashboard`, locale });
   }
 
   return (
@@ -57,7 +68,7 @@ export default async function BusinessLoginPage({
 
   return (
     <Suspense fallback={null}>
-      <BusinessLoginContent tenant={tenant} />
+      <BusinessLoginContent locale={locale} tenant={tenant} />
     </Suspense>
   );
 }

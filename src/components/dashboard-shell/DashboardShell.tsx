@@ -31,14 +31,21 @@ interface DashboardShellProps {
     name: string;
     email: string;
     userType: UserType;
+  } | {
+    name: string;
+    email: string;
+    userType: "businessUser";
+    businessSlug: string;
   };
   businesses?: TenantSidebarBusiness[];
+  userMenu?: ReactNode;
   children: ReactNode;
 }
 
 export function DashboardShell({
   user,
   businesses = [],
+  userMenu,
   children,
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -50,27 +57,36 @@ export function DashboardShell({
   const activeBusiness =
     businesses.find((b) => b.id === activeBusinessId) ?? null;
 
-  const topNavItems = [
-    {
-      href: "/dashboard",
-      label: t("nav.overview"),
-      icon: LayoutDashboardIcon,
-    },
-    ...(user.userType === "platformAdmin"
+  const topNavItems =
+    user.userType === "businessUser"
       ? [
           {
-            href: "/dashboard/tenants",
-            label: t("nav.tenants"),
-            icon: Building2Icon,
-          },
-          {
-            href: "/dashboard/demos",
-            label: t("nav.demos"),
-            icon: LayoutTemplateIcon,
+            href: `/s/${user.businessSlug}/dashboard`,
+            label: t("nav.overview"),
+            icon: LayoutDashboardIcon,
           },
         ]
-      : []),
-  ];
+      : [
+          {
+            href: "/dashboard",
+            label: t("nav.overview"),
+            icon: LayoutDashboardIcon,
+          },
+          ...(user.userType === "platformAdmin"
+            ? [
+                {
+                  href: "/dashboard/tenants",
+                  label: t("nav.tenants"),
+                  icon: Building2Icon,
+                },
+                {
+                  href: "/dashboard/demos",
+                  label: t("nav.demos"),
+                  icon: LayoutTemplateIcon,
+                },
+              ]
+            : []),
+        ];
 
   const renderNav = (onSelect?: () => void) => (
     <nav aria-label={t("title")} className="flex flex-col gap-3">
@@ -218,17 +234,24 @@ export function DashboardShell({
             <span className="text-sm font-semibold text-foreground">
               {t("title")}
             </span>
-            {activeBusiness && (
+            {user.userType === "businessUser" ? (
+              <>
+                <span className="text-muted-foreground">/</span>
+                <Badge variant="secondary" className="font-mono text-xs">
+                  {user.businessSlug}
+                </Badge>
+              </>
+            ) : activeBusiness ? (
               <>
                 <span className="text-muted-foreground">/</span>
                 <Badge variant="secondary" className="font-mono text-xs">
                   {activeBusiness.slug}
                 </Badge>
               </>
-            )}
+            ) : null}
           </div>
 
-          <UserMenu showNavigation={false} />
+          {userMenu ?? <UserMenu showNavigation={false} />}
         </div>
 
         <div className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">

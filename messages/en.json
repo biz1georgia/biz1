@@ -122,6 +122,24 @@
     "roleLabel": "Role",
     "emailLabel": "Email"
   },
+  "BusinessDashboard": {
+    "accountMenu": "Business account menu",
+    "welcome": "Welcome, {name}",
+    "description": "Your private workspace for this business.",
+    "accountTitle": "Account information",
+    "accountTypeLabel": "Account type",
+    "customer": "Customer",
+    "staff": "Staff",
+    "roleLabel": "Role",
+    "roles": {
+      "customer": "Customer",
+      "vip": "VIP customer",
+      "manager": "Manager",
+      "admin": "Administrator"
+    },
+    "emailLabel": "Email",
+    "signOutError": "Could not sign out."
+  },
   "Profile": {
     "title": "Profile",
     "description": "Manage your basic account details.",

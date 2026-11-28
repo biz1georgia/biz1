@@ -122,6 +122,24 @@
     "roleLabel": "Роль",
     "emailLabel": "Email"
   },
+  "BusinessDashboard": {
+    "accountMenu": "Меню бизнес-аккаунта",
+    "welcome": "Добро пожаловать, {name}",
+    "description": "Ваше личное рабочее пространство этого бизнеса.",
+    "accountTitle": "Информация об аккаунте",
+    "accountTypeLabel": "Тип аккаунта",
+    "customer": "Клиент",
+    "staff": "Сотрудник",
+    "roleLabel": "Роль",
+    "roles": {
+      "customer": "Клиент",
+      "vip": "VIP-клиент",
+      "manager": "Менеджер",
+      "admin": "Администратор"
+    },
+    "emailLabel": "Эл. почта",
+    "signOutError": "Не удалось выйти из системы."
+  },
   "Profile": {
     "title": "Профиль",
     "description": "Управление основными данными вашего аккаунта.",
