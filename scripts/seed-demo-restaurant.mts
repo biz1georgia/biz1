@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
-import { generateRandomString } from "better-auth/crypto";
 import postgres from "postgres";
+import { DEFAULT_ROLE_TEMPLATES } from "../src/modules/access/role-template-data.mjs";
 
 const seedPath = resolve(
   process.cwd(),
@@ -24,56 +25,98 @@ if (existsSync(ENV_FILE)) {
   process.loadEnvFile(ENV_FILE);
 }
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  console.error("[db:seed:demo] Missing DATABASE_URL in .env.local");
-  process.exit(1);
+function getDatabaseUrl(): string {
+  const value = process.env.DATABASE_URL;
+  if (!value) {
+    throw new Error("[db:seed:demo] Missing DATABASE_URL in .env.local");
+  }
+  return value;
 }
 
+const databaseUrl = getDatabaseUrl();
+
 async function main(): Promise<void> {
-  const sql = postgres(databaseUrl!, { prepare: false, max: 1 });
+  const sql = postgres(databaseUrl, { prepare: false, max: 1 });
 
   try {
-    const admins = await sql<{ id: string; email: string }[]>`
-      SELECT id, email FROM "user" WHERE user_type = 'platformAdmin' ORDER BY created_at ASC LIMIT 1
-    `;
-
-    if (admins.length === 0) {
-      console.error(
-        "[db:seed:demo] No platformAdmin user found. Run `pnpm admin:bootstrap` first."
-      );
-      process.exit(1);
-    }
-
-    const admin = admins[0];
-
-    await sql.begin(async (tx) => {
-      // Ensure systemic tenant exists for platformAdmin templates
-      const existingTenants = await tx<{ id: string }[]>`
-        SELECT id FROM tenant WHERE owner_id = ${admin.id} LIMIT 1
+    const seedResult = await sql.begin(async (tx) => {
+      const admins = await tx<{ id: string; email: string }[]>`
+        SELECT u.id, u.email
+        FROM "user" AS u
+        INNER JOIN platform_member AS pm ON pm.user_id = u.id
+        WHERE pm.is_super_admin = true
+        ORDER BY u.created_at ASC
+        LIMIT 1
       `;
 
-      let adminTenantId: string;
-      if (existingTenants.length > 0) {
-        adminTenantId = existingTenants[0].id;
-      } else {
-        adminTenantId = generateRandomString(24);
+      const admin = admins[0];
+      if (!admin) {
+        throw new Error(
+          "No platform super admin found. Run `pnpm admin:bootstrap` first."
+        );
+      }
+
+      const existingBusinesses = await tx<
+        { id: string; is_template: boolean }[]
+      >`
+        SELECT id, is_template FROM business WHERE slug = 'demo' LIMIT 1
+      `;
+      if (existingBusinesses[0] && !existingBusinesses[0].is_template) {
+        throw new Error(
+          'A non-template business already uses the "demo" slug; refusing to overwrite it.'
+        );
+      }
+
+      const ownTenants = await tx<{ tenant_id: string }[]>`
+        SELECT tenant_id
+        FROM tenant_member
+        WHERE user_id = ${admin.id} AND is_super_admin = true
+        LIMIT 1
+      `;
+
+      let tenantId = ownTenants[0]?.tenant_id;
+      if (!tenantId) {
+        tenantId = randomUUID();
         await tx`
-          INSERT INTO tenant (id, owner_id, max_businesses, created_at, updated_at)
-          VALUES (${adminTenantId}, ${admin.id}, 100, NOW(), NOW())
+          INSERT INTO tenant
+            (id, name, max_businesses, shared_customers_enabled, created_at, updated_at)
+          VALUES
+            (${tenantId}, 'Platform Demo', 100, false, NOW(), NOW())
+        `;
+        await tx`
+          INSERT INTO tenant_member
+            (tenant_id, user_id, is_super_admin, role_id, business_scope, created_at, updated_at)
+          VALUES
+            (${tenantId}, ${admin.id}, true, NULL, 'all', NOW(), NOW())
         `;
       }
 
-      // Also backfill tenants for any existing tenant-type users
-      const ownersWithoutTenant = await tx<{ id: string }[]>`
-        SELECT u.id FROM "user" u
-        LEFT JOIN tenant t ON t.owner_id = u.id
-        WHERE u.user_type = 'tenant' AND t.id IS NULL
+      const managerTemplate = DEFAULT_ROLE_TEMPLATES.tenant.manager;
+      const existingManagerRoles = await tx<{ id: string }[]>`
+        SELECT id
+        FROM role
+        WHERE scope = 'tenant'
+          AND tenant_id = ${tenantId}
+          AND key = ${managerTemplate.key}
+        LIMIT 1
       `;
-      for (const owner of ownersWithoutTenant) {
+
+      let managerRoleId = existingManagerRoles[0]?.id;
+      if (!managerRoleId) {
+        managerRoleId = randomUUID();
         await tx`
-          INSERT INTO tenant (id, owner_id, max_businesses, created_at, updated_at)
-          VALUES (${generateRandomString(24)}, ${owner.id}, 1, NOW(), NOW())
+          INSERT INTO role
+            (id, scope, tenant_id, business_id, key, name, created_at, updated_at)
+          VALUES
+            (${managerRoleId}, 'tenant', ${tenantId}, NULL, ${managerTemplate.key}, ${managerTemplate.name}, NOW(), NOW())
+        `;
+      }
+
+      for (const permission of managerTemplate.permissions) {
+        await tx`
+          INSERT INTO role_permission (role_id, permission, created_at)
+          VALUES (${managerRoleId}, ${permission}, NOW())
+          ON CONFLICT (role_id, permission) DO NOTHING
         `;
       }
 
@@ -81,8 +124,8 @@ async function main(): Promise<void> {
         INSERT INTO business_type (id, name, description, is_active, created_at, updated_at)
         VALUES (
           ${DEMO_RESTAURANT_BUSINESS_TYPE.id},
-          ${JSON.stringify(DEMO_RESTAURANT_BUSINESS_TYPE.name)}::jsonb,
-          ${JSON.stringify(DEMO_RESTAURANT_BUSINESS_TYPE.description)}::jsonb,
+          ${tx.json(DEMO_RESTAURANT_BUSINESS_TYPE.name)},
+          ${tx.json(DEMO_RESTAURANT_BUSINESS_TYPE.description)},
           true,
           NOW(),
           NOW()
@@ -94,49 +137,47 @@ async function main(): Promise<void> {
           updated_at = NOW()
       `;
 
-      const existing = await tx<{ id: string }[]>`
-        SELECT id FROM business WHERE slug = 'demo' LIMIT 1
-      `;
-
-      if (existing.length > 0) {
+      if (existingBusinesses[0]) {
         await tx`
           UPDATE business
           SET
-            tenant_id = ${adminTenantId},
+            tenant_id = ${tenantId},
             business_type_id = ${DEMO_RESTAURANT_BUSINESS_TYPE.id},
             is_template = true,
             status = 'published',
             theme_preset = 'restaurant-warm',
-            content = ${JSON.stringify(DEMO_RESTAURANT_CONTENT)}::jsonb,
-            published_content = ${JSON.stringify(DEMO_RESTAURANT_CONTENT)}::jsonb,
+            content = ${tx.json(DEMO_RESTAURANT_CONTENT)},
+            published_content = ${tx.json(DEMO_RESTAURANT_CONTENT)},
             published_at = NOW(),
             updated_at = NOW()
-          WHERE id = ${existing[0].id}
+          WHERE id = ${existingBusinesses[0].id}
         `;
       } else {
-        const businessId = generateRandomString(24);
         await tx`
-          INSERT INTO business (id, tenant_id, business_type_id, slug, is_template, status, theme_preset, content, published_content, published_at, created_at, updated_at)
+          INSERT INTO business
+            (id, tenant_id, business_type_id, slug, is_template, status, theme_preset, content, published_content, published_at, created_at, updated_at)
           VALUES (
-            ${businessId},
-            ${adminTenantId},
+            ${randomUUID()},
+            ${tenantId},
             ${DEMO_RESTAURANT_BUSINESS_TYPE.id},
             'demo',
             true,
             'published',
             'restaurant-warm',
-            ${JSON.stringify(DEMO_RESTAURANT_CONTENT)}::jsonb,
-            ${JSON.stringify(DEMO_RESTAURANT_CONTENT)}::jsonb,
+            ${tx.json(DEMO_RESTAURANT_CONTENT)},
+            ${tx.json(DEMO_RESTAURANT_CONTENT)},
             NOW(),
             NOW(),
             NOW()
           )
         `;
       }
+
+      return { adminEmail: admin.email, tenantId };
     });
 
     console.log(
-      `[db:seed:demo] Seeded tenant + business_type="restaurant" + business slug="demo" (admin: ${admin.email})`
+      `[db:seed:demo] Seeded tenant ${seedResult.tenantId} + business_type="restaurant" + business slug="demo" (admin: ${seedResult.adminEmail})`
     );
     console.log("[db:seed:demo] Local URL: http://demo.localhost:3000");
   } finally {

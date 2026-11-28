@@ -5,7 +5,7 @@ const PREVIEW_TOKEN_TTL_MS = 30 * 60 * 1000;
 interface DraftPreviewPayload {
   businessId: string;
   slug: string;
-  ownerId: string;
+  userId: string;
   exp: number;
 }
 
@@ -28,12 +28,12 @@ function signPayload(encodedPayload: string): string {
 export function createDraftPreviewToken(input: {
   businessId: string;
   slug: string;
-  ownerId: string;
+  userId: string;
 }): string {
   const payload: DraftPreviewPayload = {
     businessId: input.businessId,
     slug: input.slug,
-    ownerId: input.ownerId,
+    userId: input.userId,
     exp: Date.now() + PREVIEW_TOKEN_TTL_MS,
   };
   const encodedPayload = Buffer.from(JSON.stringify(payload), "utf8").toString(
@@ -46,12 +46,12 @@ export function createDraftPreviewToken(input: {
 export function verifyDraftPreviewToken(
   token: string,
   expected: { businessId: string; slug: string }
-): boolean {
+): DraftPreviewPayload | null {
   const parts = token.split(".");
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return null;
 
   const [encodedPayload, providedSignature] = parts;
-  if (!encodedPayload || !providedSignature) return false;
+  if (!encodedPayload || !providedSignature) return null;
 
   const expectedSignature = signPayload(encodedPayload);
   const providedBuf = Buffer.from(providedSignature, "utf8");
@@ -60,7 +60,7 @@ export function verifyDraftPreviewToken(
     providedBuf.length !== expectedBuf.length ||
     !timingSafeEqual(providedBuf, expectedBuf)
   ) {
-    return false;
+    return null;
   }
 
   try {
@@ -70,14 +70,21 @@ export function verifyDraftPreviewToken(
 
     if (
       typeof payload.exp !== "number" ||
-      payload.exp < Date.now() ||
+      payload.exp <= Date.now() ||
       payload.businessId !== expected.businessId ||
-      payload.slug !== expected.slug
+      payload.slug !== expected.slug ||
+      typeof payload.userId !== "string" ||
+      payload.userId.length === 0
     ) {
-      return false;
+      return null;
     }
-    return true;
+    return {
+      businessId: payload.businessId,
+      slug: payload.slug,
+      userId: payload.userId,
+      exp: payload.exp,
+    };
   } catch {
-    return false;
+    return null;
   }
 }

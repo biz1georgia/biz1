@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { generateRandomString, hashPassword } from "better-auth/crypto";
+import { randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
 import postgres from "postgres";
 import { z } from "zod";
 
@@ -75,18 +76,28 @@ async function main(): Promise<void> {
 
     const action = await sql.begin(async (tx) => {
       const existingUsers = await tx<{ id: string }[]>`
-        SELECT id FROM "user" WHERE email = ${email} LIMIT 1
+        SELECT id FROM "user" WHERE lower(email) = ${email} LIMIT 1
       `;
 
       if (existingUsers.length > 0) {
         const userId = existingUsers[0].id;
+        const memberships = await tx<{ is_super_admin: boolean }[]>`
+          SELECT is_super_admin
+          FROM platform_member
+          WHERE user_id = ${userId}
+          LIMIT 1
+        `;
+
+        if (!memberships[0]?.is_super_admin) {
+          throw new Error(
+            `User ${email} exists but is not a platform super admin; refusing to promote the account.`
+          );
+        }
 
         await tx`
           UPDATE "user"
           SET
-            user_type = 'platformAdmin',
-            role = 'super_admin',
-            onboarding_completed = true,
+            name = ${name},
             email_verified = true,
             updated_at = NOW()
           WHERE id = ${userId}
@@ -105,7 +116,7 @@ async function main(): Promise<void> {
             WHERE id = ${existingAccounts[0].id}
           `;
         } else {
-          const accountId = generateRandomString(32);
+          const accountId = randomUUID();
           await tx`
             INSERT INTO "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
             VALUES (${accountId}, ${userId}, 'credential', ${userId}, ${passwordHash}, NOW(), NOW())
@@ -115,17 +126,24 @@ async function main(): Promise<void> {
         return "updated";
       }
 
-      const userId = generateRandomString(32);
-      const accountId = generateRandomString(32);
+      const userId = randomUUID();
+      const accountId = randomUUID();
 
       await tx`
-        INSERT INTO "user" (id, name, email, email_verified, user_type, role, onboarding_completed, created_at, updated_at)
-        VALUES (${userId}, ${name}, ${email}, true, 'platformAdmin', 'super_admin', true, NOW(), NOW())
+        INSERT INTO "user" (id, name, email, email_verified, created_at, updated_at)
+        VALUES (${userId}, ${name}, ${email}, true, NOW(), NOW())
       `;
 
       await tx`
         INSERT INTO "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
         VALUES (${accountId}, ${userId}, 'credential', ${userId}, ${passwordHash}, NOW(), NOW())
+      `;
+
+      await tx`
+        INSERT INTO platform_member
+          (user_id, is_super_admin, role_id, role_scope, created_at, updated_at)
+        VALUES
+          (${userId}, true, NULL, 'platform', NOW(), NOW())
       `;
 
       return "created";
@@ -134,7 +152,7 @@ async function main(): Promise<void> {
     stripBootstrapVarsFromEnvFile(ENV_FILE);
 
     console.log(
-      `[admin:bootstrap] Platform admin ${action}: ${email} (role: super_admin)`
+      `[admin:bootstrap] Platform super admin ${action}: ${email}`
     );
     console.log(
       "[admin:bootstrap] Removed BOOTSTRAP_ADMIN_* credentials from .env.local"

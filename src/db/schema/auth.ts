@@ -1,56 +1,25 @@
-import { sql } from "drizzle-orm";
 import {
   boolean,
-  check,
   index,
-  pgEnum,
   pgTable,
   text,
   timestamp,
+  unique,
 } from "drizzle-orm/pg-core";
+import { business } from "./websites";
 
-export const userTypeEnum = pgEnum("user_type", [
-  "platformAdmin",
-  "tenant",
-  "appUser",
-]);
-
-export const userRoleEnum = pgEnum("user_role", [
-  "super_admin",
-  "owner",
-  "customer",
-]);
-
-export const user = pgTable(
-  "user",
-  {
-    id: text("id").primaryKey(),
-    name: text("name").notNull(),
-    email: text("email").notNull().unique(),
-    emailVerified: boolean("email_verified").default(false).notNull(),
-    image: text("image"),
-    userType: userTypeEnum("user_type").default("appUser").notNull(),
-    role: userRoleEnum("role").default("customer").notNull(),
-    onboardingCompleted: boolean("onboarding_completed")
-      .default(false)
-      .notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .$onUpdate(() => new Date())
-      .notNull(),
-  },
-  (table) => [
-    check(
-      "user_type_role_scope_chk",
-      sql`(
-        (${table.userType} = 'platformAdmin' AND ${table.role} IN ('super_admin')) OR
-        (${table.userType} = 'tenant' AND ${table.role} IN ('owner')) OR
-        (${table.userType} = 'appUser' AND ${table.role} IN ('customer'))
-      )`
-    ),
-  ]
-);
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").default(false).notNull(),
+  image: text("image"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
 
 export const session = pgTable(
   "session",
@@ -68,8 +37,14 @@ export const session = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    businessId: text("business_id").references(() => business.id, {
+      onDelete: "cascade",
+    }),
   },
-  (table) => [index("session_user_id_idx").on(table.userId)]
+  (table) => [
+    index("session_user_id_idx").on(table.userId),
+    index("session_business_id_idx").on(table.businessId),
+  ]
 );
 
 export const account = pgTable(
@@ -94,7 +69,13 @@ export const account = pgTable(
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (table) => [index("account_user_id_idx").on(table.userId)]
+  (table) => [
+    index("account_user_id_idx").on(table.userId),
+    unique("account_provider_account_uq").on(
+      table.providerId,
+      table.accountId
+    ),
+  ]
 );
 
 export const verification = pgTable(

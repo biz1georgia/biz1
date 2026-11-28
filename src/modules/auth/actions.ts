@@ -1,16 +1,21 @@
 "use server";
 
-import { generateRandomString } from "better-auth/crypto";
-import { eq } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { PostgresError } from "postgres";
 import { db } from "@/db";
-import { tenant as tenantTable, user as userTable } from "@/db/schema";
-import { getCurrentSession } from "./guards";
-import { DEFAULT_ROLE_BY_USER_TYPE, HOME_PATH_BY_USER_TYPE } from "./roles";
 import {
-  completeOnboardingSchema,
+  tenant as tenantTable,
+  tenantMember,
+  user as userTable,
+} from "@/db/schema";
+import { createDefaultRoles } from "@/modules/access/templates";
+import { getHostSession } from "@/modules/access/session";
+import {
+  createWorkspaceSchema,
   updateProfileSchema,
-  type CompleteOnboardingInput,
+  type CreateWorkspaceInput,
   type UpdateProfileInput,
 } from "./schemas";
 
@@ -18,63 +23,81 @@ export type ActionResult<T = undefined> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
-export async function completeOnboardingAction(
-  input: CompleteOnboardingInput
+export async function createWorkspaceAction(
+  input: CreateWorkspaceInput
 ): Promise<ActionResult<{ redirectTo: string }>> {
-  const current = await getCurrentSession();
+  const current = await getHostSession();
   if (!current) {
     return { ok: false, error: "unauthorized" };
   }
 
-  if (current.user.onboardingCompleted) {
-    return {
-      ok: true,
-      data: { redirectTo: HOME_PATH_BY_USER_TYPE[current.user.userType] },
-    };
+  if (current.context.type !== "platform") {
+    return { ok: false, error: "platform_only" };
   }
 
-  const parsed = completeOnboardingSchema.safeParse(input);
+  const parsed = createWorkspaceSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: "invalid_user_type" };
+    return { ok: false, error: "invalid_name" };
   }
 
-  const nextUserType = parsed.data.userType;
-  const nextRole = DEFAULT_ROLE_BY_USER_TYPE[nextUserType];
+  try {
+    await db.transaction(async (tx) => {
+      const [existingMembership] = await tx
+        .select({ tenantId: tenantMember.tenantId })
+        .from(tenantMember)
+        .where(
+          and(
+            eq(tenantMember.userId, current.user.id),
+            eq(tenantMember.isSuperAdmin, true)
+          )
+        )
+        .limit(1);
+      if (existingMembership) return;
 
-  await db.transaction(async (tx) => {
-    await tx
-      .update(userTable)
-      .set({
-        userType: nextUserType,
-        role: nextRole,
-        onboardingCompleted: true,
-      })
-      .where(eq(userTable.id, current.user.id));
-
-    if (nextUserType === "tenant") {
-      await tx
-        .insert(tenantTable)
-        .values({
-          id: generateRandomString(24),
-          ownerId: current.user.id,
-          maxBusinesses: 1,
-        })
-        .onConflictDoNothing({ target: tenantTable.ownerId });
+      const newTenantId = randomUUID();
+      await tx.insert(tenantTable).values({
+        id: newTenantId,
+        name: parsed.data.name,
+      });
+      await tx.insert(tenantMember).values({
+        tenantId: newTenantId,
+        userId: current.user.id,
+        isSuperAdmin: true,
+        roleId: null,
+        businessScope: "all",
+      });
+      await createDefaultRoles(tx, {
+        scope: "tenant",
+        tenantId: newTenantId,
+      });
+    });
+  } catch (error) {
+    if (
+      error instanceof PostgresError &&
+      error.code === "23505" &&
+      error.constraint_name === "tenant_member_super_admin_user_uidx"
+    ) {
+      revalidatePath("/", "layout");
+      return {
+        ok: true,
+        data: { redirectTo: "/dashboard" },
+      };
     }
-  });
+    throw error;
+  }
 
   revalidatePath("/", "layout");
 
   return {
     ok: true,
-    data: { redirectTo: HOME_PATH_BY_USER_TYPE[nextUserType] },
+    data: { redirectTo: "/dashboard" },
   };
 }
 
 export async function updateProfileAction(
   input: UpdateProfileInput
 ): Promise<ActionResult<{ name: string }>> {
-  const current = await getCurrentSession();
+  const current = await getHostSession();
   if (!current) {
     return { ok: false, error: "unauthorized" };
   }

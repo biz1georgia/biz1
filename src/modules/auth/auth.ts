@@ -1,17 +1,19 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendPasswordResetEmail } from "./email";
-import {
-  DEFAULT_ROLE_BY_USER_TYPE,
-  isPlatformAdminEmail,
-  type UserRole,
-  type UserType,
-} from "./roles";
+import { getRootHost, resolveRequestContext } from "./request-context";
 
-const cookieDomain = process.env.AUTH_COOKIE_DOMAIN?.trim() || undefined;
+const rootHost = getRootHost();
+if (!rootHost) {
+  throw new Error("NEXT_PUBLIC_ROOT_DOMAIN must be configured for authentication.");
+}
+
+const protocol = process.env.NODE_ENV === "development" ? "http" : "https";
+const rootUrl = `${protocol}://${rootHost}`;
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
@@ -24,7 +26,10 @@ export const auth = betterAuth({
     provider: "pg",
     schema,
   }),
-  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  baseURL: {
+    allowedHosts: [rootHost, `*.${rootHost}`],
+    protocol,
+  },
   secret: process.env.BETTER_AUTH_SECRET,
   emailAndPassword: {
     enabled: true,
@@ -44,28 +49,16 @@ export const auth = betterAuth({
           google: {
             clientId: googleClientId!,
             clientSecret: googleClientSecret!,
+            redirectURI: `${rootUrl}/api/auth/callback/google`,
           },
         },
       }
     : {}),
-  user: {
+  session: {
     additionalFields: {
-      userType: {
+      businessId: {
         type: "string",
         required: false,
-        defaultValue: "appUser",
-        input: false,
-      },
-      role: {
-        type: "string",
-        required: false,
-        defaultValue: DEFAULT_ROLE_BY_USER_TYPE.appUser,
-        input: false,
-      },
-      onboardingCompleted: {
-        type: "boolean",
-        required: false,
-        defaultValue: false,
         input: false,
       },
     },
@@ -73,49 +66,57 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        before: async (newUser) => {
-          const email = newUser.email.trim().toLowerCase();
-          if (isPlatformAdminEmail(email)) {
-            return {
-              data: {
-                ...newUser,
-                email,
-                userType: "platformAdmin" satisfies UserType,
-                role: DEFAULT_ROLE_BY_USER_TYPE.platformAdmin satisfies UserRole,
-                onboardingCompleted: true,
-              },
-            };
-          }
+        before: async (newUser) => ({
+          data: {
+            ...newUser,
+            email: newUser.email.trim().toLowerCase(),
+          },
+        }),
+      },
+    },
+    session: {
+      create: {
+        before: async (newSession, context) => {
+          const headers = context?.request?.headers ?? context?.headers;
+          if (!headers) return false;
+
+          const requestContext = await resolveRequestContext(headers);
+          if (!requestContext) return false;
 
           return {
             data: {
-              ...newUser,
-              email,
-              userType: "appUser" satisfies UserType,
-              role: DEFAULT_ROLE_BY_USER_TYPE.appUser satisfies UserRole,
-              onboardingCompleted: false,
+              ...newSession,
+              businessId:
+                requestContext.type === "business"
+                  ? requestContext.businessId
+                  : null,
             },
           };
         },
       },
     },
   },
-  ...(cookieDomain
-    ? {
-        advanced: {
-          crossSubDomainCookies: {
-            enabled: true,
-            domain: cookieDomain,
-          },
-        },
+  hooks: {
+    before: createAuthMiddleware(async (context) => {
+      if (
+        !context.path.startsWith("/sign-in/social") &&
+        context.path !== "/link-social"
+      ) {
+        return;
       }
-    : {}),
+
+      const requestContext = await resolveRequestContext(
+        context.request?.headers ?? context.headers
+      );
+      if (requestContext?.type !== "platform") {
+        throw new APIError("FORBIDDEN", {
+          message: "Social sign-in is only available on the platform host.",
+        });
+      }
+    }),
+  },
   plugins: [nextCookies()],
 });
 
 export type AuthSession = typeof auth.$Infer.Session;
-export type AuthUser = AuthSession["user"] & {
-  userType: UserType;
-  role: UserRole;
-  onboardingCompleted: boolean;
-};
+export type AuthUser = AuthSession["user"];

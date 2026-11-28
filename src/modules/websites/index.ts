@@ -26,7 +26,6 @@ export {
   type AvailableBusinessTypeOption,
   type BusinessTypeWithTemplate,
   type BusinessWebsiteHeader,
-  type DraftPreviewAccess,
   type OwnedBusinessDetail,
   type ResolvedWebsite,
   type TenantDashboardData,

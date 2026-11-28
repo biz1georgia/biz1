@@ -30,7 +30,6 @@
     "accountMenu": "Account menu",
     "dashboard": "Dashboard",
     "profile": "Profile",
-    "completeSetup": "Complete setup",
     "signOut": "Sign out",
     "signedOut": "Signed out successfully"
   },
@@ -47,8 +46,10 @@
   "Auth": {
     "signInTitle": "Sign in",
     "signInDescription": "Access your account with email or Google.",
+    "businessSignInDescription": "Sign in to your account for this business.",
     "signUpTitle": "Create an account",
     "signUpDescription": "Register with your email or Google account.",
+    "businessSignUpDescription": "Create an account to join this business.",
     "forgotTitle": "Forgot password",
     "forgotDescription": "Enter your email and we will send you a password reset link.",
     "resetTitle": "Set a new password",
@@ -76,6 +77,7 @@
     "googleNotConfigured": "Google OAuth is not configured yet (.env.local).",
     "signInSuccess": "Signed in successfully",
     "signUpSuccess": "Account created successfully",
+    "emailExistsSignIn": "This email already has an account. Sign in instead.",
     "resetEmailSent": "If an account exists for that email, a reset link has been sent.",
     "resetSuccess": "Password updated. You can now sign in.",
     "invalidResetToken": "The password reset link is invalid or has expired.",
@@ -88,17 +90,14 @@
     }
   },
   "Onboarding": {
-    "badge": "Step 2 of 2",
-    "title": "Choose your account type",
-    "description": "Select how you plan to use the platform. Each account type automatically assigns its default role.",
-    "tenantTitle": "Business Owner",
-    "tenantDescription": "Full access to the dashboard to create and manage your businesses.",
-    "appUserTitle": "App User",
-    "appUserDescription": "Personal account and profile management.",
-    "defaultRoleLabel": "Default role:",
+    "title": "Create your workspace",
+    "description": "Name your workspace. You can use it to manage businesses and your team.",
+    "nameLabel": "Workspace name",
+    "namePlaceholder": "e.g. My business",
+    "nameValidation": "Name must be between 2 and 60 characters.",
     "continueButton": "Continue",
     "saving": "Saving...",
-    "success": "Account setup complete"
+    "success": "Workspace created"
   },
   "Dashboard": {
     "title": "Dashboard",
@@ -117,29 +116,30 @@
     "statusDraftShort": "Draft",
     "overviewTitle": "Overview",
     "overviewDescription": "Project-agnostic starter dashboard ready for future modules.",
+    "noTenantWorkspaces": "You are not a member of any workspace yet.",
+    "noAccessibleBusinesses": "There are no businesses accessible in this workspace.",
     "accountCardTitle": "Account status",
     "userTypeLabel": "User type",
     "roleLabel": "Role",
     "emailLabel": "Email"
   },
   "BusinessDashboard": {
-    "accountMenu": "Business account menu",
-    "dashboard": "Dashboard",
     "welcome": "Welcome, {name}",
     "description": "Your private workspace for this business.",
     "accountTitle": "Account information",
-    "accountTypeLabel": "Account type",
     "customer": "Customer",
     "staff": "Staff",
     "roleLabel": "Role",
-    "roles": {
-      "customer": "Customer",
-      "vip": "VIP customer",
-      "manager": "Manager",
-      "admin": "Administrator"
-    },
     "emailLabel": "Email",
-    "signOutError": "Could not sign out."
+    "statusActive": "Active",
+    "statusBlocked": "Blocked",
+    "joinTitle": "Join this business",
+    "joinDescription": "Join as a customer to access this business.",
+    "joinButton": "Join",
+    "joining": "Joining...",
+    "joinSuccess": "You joined this business.",
+    "joinBlocked": "Your membership is blocked. Contact the business.",
+    "joinError": "Could not join this business. Try again."
   },
   "Profile": {
     "title": "Profile",
@@ -275,64 +275,6 @@
       "slug_taken": "This subdomain is already taken — try another name.",
       "quota_exceeded": "You have reached your tenant business limit.",
       "generic": "Something went wrong — please check your fields and try again."
-    }
-  },
-  "BusinessAuth": {
-    "signInTitle": "Sign in",
-    "signInDescription": "Sign in to your account on this business site.",
-    "signUpTitle": "Create account",
-    "signUpDescription": "Create an account for this business.",
-    "nameLabel": "Name",
-    "namePlaceholder": "Your name",
-    "emailLabel": "Email",
-    "emailPlaceholder": "name@example.com",
-    "passwordLabel": "Password",
-    "passwordPlaceholder": "Min. 8 characters",
-    "confirmPasswordLabel": "Confirm password",
-    "confirmPasswordPlaceholder": "Re-enter password",
-    "signInButton": "Sign in",
-    "signUpButton": "Sign up",
-    "submitting": "Please wait...",
-    "noAccount": "No account yet?",
-    "haveAccount": "Already have an account?",
-    "signInSuccess": "Signed in successfully",
-    "signUpSuccess": "Account created",
-    "validation": {
-      "invalidEmail": "Enter a valid email.",
-      "passwordMin": "Password must be at least 8 characters.",
-      "passwordsMismatch": "Passwords do not match."
-    },
-    "errors": {
-      "invalid_input": "Please check the entered data.",
-      "business_not_found": "Business not found.",
-      "email_taken": "This email is already registered.",
-      "invalid_credentials": "Incorrect email or password."
-    }
-  },
-  "Members": {
-    "title": "Business members",
-    "description": "Invite platform users to access this business dashboard.",
-    "emailLabel": "User email",
-    "emailPlaceholder": "name@example.com",
-    "roleLabel": "Role",
-    "roles": {
-      "admin": "Admin",
-      "adminHint": "Manages site and billing",
-      "reviewer": "Reviewer",
-      "reviewerHint": "Read-only stats access"
-    },
-    "inviteButton": "Invite",
-    "inviting": "Sending...",
-    "invited": "Member added",
-    "removed": "Member removed",
-    "empty": "No members yet.",
-    "removeAria": "Remove member",
-    "errors": {
-      "invalidEmail": "Enter a valid email.",
-      "invalid_input": "Please check the entered data.",
-      "unauthorized": "Please sign in first.",
-      "forbidden": "You do not have permission for this action.",
-      "user_not_found": "No user found with this email."
     }
   }
 }

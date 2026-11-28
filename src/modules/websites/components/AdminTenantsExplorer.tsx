@@ -37,7 +37,6 @@ function getBusinessUrl(slug: string, locale: AppLocale): string {
 export function AdminTenantsExplorer({ tenants }: AdminTenantsExplorerProps) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations("AdminTenants");
-  const tTypes = useTranslations("UserTypes");
 
   return (
     <div className="flex flex-col gap-6">
@@ -66,18 +65,12 @@ export function AdminTenantsExplorer({ tenants }: AdminTenantsExplorerProps) {
                         <Building2Icon className="size-4 shrink-0 text-muted-foreground" />
                         <div className="flex flex-col text-left">
                           <span className="text-sm font-medium text-foreground">
-                            {tenant.ownerName}
-                          </span>
-                          <span className="text-xs font-normal text-muted-foreground">
-                            {tenant.ownerEmail}
+                            {tenant.name}
                           </span>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        <Badge variant="secondary" className="text-[11px]">
-                          {tTypes(tenant.ownerUserType)}
-                        </Badge>
                         <Badge variant="outline" className="font-mono text-[11px]">
                           {tenant.businesses.length}/{tenant.maxBusinesses}{" "}
                           {t("businessesQuota")}

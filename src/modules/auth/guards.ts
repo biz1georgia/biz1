@@ -1,104 +1,79 @@
-import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import { redirect } from "@/i18n/navigation";
-import { auth, type AuthSession, type AuthUser } from "./auth";
 import {
-  DEFAULT_ROLE_BY_USER_TYPE,
-  HOME_PATH_BY_USER_TYPE,
-  USER_TYPES,
-  hasScopedRole,
-  isRoleAllowedForUserType,
-  type RoleForUserType,
-  type UserType,
-} from "./roles";
-
-function normalizeUser(raw: AuthSession["user"]): AuthUser {
-  const userType: UserType = USER_TYPES.includes(raw.userType as UserType)
-    ? (raw.userType as UserType)
-    : "appUser";
-  const role = isRoleAllowedForUserType(userType, raw.role)
-    ? raw.role
-    : DEFAULT_ROLE_BY_USER_TYPE[userType];
-
-  return {
-    ...raw,
-    userType,
-    role,
-    onboardingCompleted: Boolean(raw.onboardingCompleted),
-  };
-}
-
-export async function getCurrentSession(): Promise<{
-  session: AuthSession["session"];
-  user: AuthUser;
-} | null> {
-  const requestHeaders = await headers();
-
-  try {
-    const data = await auth.api.getSession({
-      headers: requestHeaders,
-    });
-    if (!data) return null;
-
-    return {
-      session: data.session,
-      user: normalizeUser(data.user),
-    };
-  } catch (error) {
-    console.error("[Auth] Failed to resolve current session:", error);
-    return null;
-  }
-}
-
-export function getPostAuthRedirectPath(
-  user: Pick<AuthUser, "userType" | "onboardingCompleted">
-): string {
-  if (!user.onboardingCompleted) {
-    return "/onboarding";
-  }
-  return HOME_PATH_BY_USER_TYPE[user.userType] ?? "/dashboard";
-}
+  getBusinessManageAccess,
+  getBusinessStaffAccess,
+  getPlatformAccess,
+  getTenantAccess,
+  type BusinessManagePermission,
+  type TenantAccessTarget,
+} from "@/modules/access/access";
+import type { PermissionForScope } from "@/modules/access/permissions";
+import { getHostSession } from "@/modules/access/session";
 
 export async function requireAuth(locale: string) {
-  const current = await getCurrentSession();
+  const current = await getHostSession();
   if (!current) {
     redirect({ href: "/signin", locale });
   }
   return current!;
 }
 
-export async function requireOnboardedUser(locale: string) {
+export async function requirePlatformPermission(
+  locale: string,
+  permission: PermissionForScope<"platform">
+) {
   const current = await requireAuth(locale);
-  if (!current.user.onboardingCompleted) {
-    redirect({ href: "/onboarding", locale });
+  if (
+    current.context.type !== "platform" ||
+    !(await getPlatformAccess(permission))
+  ) {
+    notFound();
   }
   return current;
 }
 
-export async function requireUserType(
+export async function requireBusinessPermission(
   locale: string,
-  allowedTypes: readonly UserType[]
+  permission: PermissionForScope<"business">
 ) {
-  const current = await requireOnboardedUser(locale);
-  if (!allowedTypes.includes(current.user.userType)) {
-    redirect({
-      href: HOME_PATH_BY_USER_TYPE[current.user.userType],
-      locale,
-    });
+  const current = await requireAuth(locale);
+  if (
+    current.context.type !== "business" ||
+    !(await getBusinessStaffAccess(permission))
+  ) {
+    notFound();
   }
   return current;
 }
 
-export async function requireScopedRole<T extends UserType>(
+export async function requireTenantPermission(
   locale: string,
-  scope: T,
-  allowedRoles: readonly RoleForUserType<T>[]
+  permission: PermissionForScope<"tenant">,
+  target: TenantAccessTarget
 ) {
-  const current = await requireOnboardedUser(locale);
-  if (!hasScopedRole(current.user, scope, allowedRoles)) {
-    redirect({
-      href: HOME_PATH_BY_USER_TYPE[current.user.userType],
-      locale,
-    });
+  const current = await requireAuth(locale);
+  if (current.context.type !== "platform") {
+    notFound();
   }
+
+  const access =
+    "businessId" in target &&
+    target.businessId &&
+    isBusinessManagePermission(permission)
+      ? await getBusinessManageAccess(permission, target.businessId)
+      : await getTenantAccess(permission, target);
+  if (!access) notFound();
+
   return current;
+}
+
+function isBusinessManagePermission(
+  permission: PermissionForScope<"tenant">
+): permission is BusinessManagePermission {
+  return (
+    permission === "business:read" ||
+    permission === "business:update" ||
+    permission === "business:delete"
+  );
 }

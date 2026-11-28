@@ -60,9 +60,11 @@ function getBusinessUrl(slug: string, locale: AppLocale): string {
 }
 
 function CreateBusinessForm({
+  tenantId,
   availableTypes,
   onCreated,
 }: {
+  tenantId: string;
   availableTypes: AvailableBusinessTypeOption[];
   onCreated?: () => void;
 }) {
@@ -85,6 +87,7 @@ function CreateBusinessForm({
 
     startTransition(async () => {
       const result = await createBusinessAction({
+        tenantId,
         businessTypeId: selectedType.id,
         slug,
       });
@@ -196,7 +199,10 @@ export function TenantOverview({ data }: TenantOverviewProps) {
             <CardDescription>{t("addBusinessDescription")}</CardDescription>
           </CardHeader>
           <CardContent>
-            <CreateBusinessForm availableTypes={data.availableBusinessTypes} />
+            <CreateBusinessForm
+              tenantId={data.tenantId}
+              availableTypes={data.availableBusinessTypes}
+            />
           </CardContent>
         </Card>
       </div>
@@ -236,6 +242,7 @@ export function TenantOverview({ data }: TenantOverviewProps) {
                   </DialogDescription>
                 </DialogHeader>
                 <CreateBusinessForm
+                  tenantId={data.tenantId}
                   availableTypes={data.availableBusinessTypes}
                   onCreated={() => setDialogOpen(false)}
                 />

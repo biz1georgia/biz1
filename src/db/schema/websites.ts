@@ -7,9 +7,9 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { user } from "./auth";
 
 export interface LocalizedText {
   ka: string;
@@ -23,24 +23,23 @@ export const businessStatusEnum = pgEnum("business_status", [
 ]);
 
 /**
- * Systemic tenant container (never exposed in public URLs).
- * Created dynamically when a user becomes a businessOwner (or for platformAdmin demos).
+ * Tenant container for businesses and their scoped memberships.
  */
 export const tenant = pgTable(
   "tenant",
   {
     id: text("id").primaryKey(),
-    ownerId: text("owner_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
     maxBusinesses: integer("max_businesses").default(1).notNull(),
+    sharedCustomersEnabled: boolean("shared_customers_enabled")
+      .default(false)
+      .notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
-  },
-  (table) => [uniqueIndex("tenant_owner_id_uidx").on(table.ownerId)]
+  }
 );
 
 export const businessType = pgTable("business_type", {
@@ -57,8 +56,6 @@ export const businessType = pgTable("business_type", {
 
 /**
  * Public white-label business unit (<slug>.biz1.ge).
- * Downstream entities (business_user, sessions, bookings, settings) reference business.id
- * with ON DELETE CASCADE so deleting one business never affects sibling businesses.
  */
 export const business = pgTable(
   "business",
@@ -87,7 +84,7 @@ export const business = pgTable(
   },
   (table) => [
     uniqueIndex("business_slug_uidx").on(table.slug),
-    index("business_tenant_id_idx").on(table.tenantId),
+    unique("business_tenant_id_id_uq").on(table.tenantId, table.id),
     index("business_type_template_idx").on(
       table.businessTypeId,
       table.isTemplate

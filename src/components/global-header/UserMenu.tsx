@@ -3,13 +3,11 @@
 import {
   LayoutDashboardIcon,
   LogOutIcon,
-  SparklesIcon,
   UserIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -23,10 +21,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { signOut, useSession } from "@/modules/auth/auth-client";
-import { hasDashboardAccess, type UserType } from "@/modules/auth/roles";
 
 interface UserMenuProps {
   showNavigation?: boolean;
+  dashboardHref?: string;
+  signInHref?: string;
 }
 
 function getInitials(name?: string | null, email?: string | null): string {
@@ -39,12 +38,15 @@ function getInitials(name?: string | null, email?: string | null): string {
   return source.slice(0, 2).toUpperCase();
 }
 
-export function UserMenu({ showNavigation = true }: UserMenuProps) {
+export function UserMenu({
+  showNavigation = true,
+  dashboardHref: dashboardHrefProp,
+  signInHref = "/signin",
+}: UserMenuProps) {
   const { data: session, isPending } = useSession();
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations("UserMenu");
-  const tTypes = useTranslations("UserTypes");
 
   if (isPending) {
     return <Skeleton aria-hidden="true" className="size-7 rounded-full" />;
@@ -52,24 +54,20 @@ export function UserMenu({ showNavigation = true }: UserMenuProps) {
 
   if (!session?.user) {
     return (
-      <Link href="/signin" className={buttonVariants({ size: "sm" })}>
+      <Link href={signInHref} className={buttonVariants({ size: "sm" })}>
         {t("signIn")}
       </Link>
     );
   }
 
   const user = session.user;
-  const userType = (user.userType as UserType | undefined) ?? "appUser";
-  const onboardingCompleted = Boolean(user.onboardingCompleted);
   const initials = getInitials(user.name, user.email);
-
-  const showCompleteSetup = !onboardingCompleted;
+  const businessSlug = /^\/s\/([^/]+)/.exec(pathname)?.[1];
+  const dashboardHref =
+    dashboardHrefProp ??
+    (businessSlug ? `/s/${businessSlug}/dashboard` : "/dashboard");
   const showDashboardLink =
-    showNavigation &&
-    onboardingCompleted &&
-    hasDashboardAccess(userType) &&
-    !pathname.startsWith("/dashboard");
-  const hasNavItems = showCompleteSetup || showDashboardLink;
+    showNavigation && pathname !== dashboardHref;
 
   const handleSignOut = async () => {
     await signOut();
@@ -101,10 +99,6 @@ export function UserMenu({ showNavigation = true }: UserMenuProps) {
       <DropdownMenuContent align="end" className="w-64 p-1.5">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-2.5 p-2 font-normal">
-            <Badge variant="secondary" className="w-fit text-[11px]">
-              {tTypes(userType)}
-            </Badge>
-
             <div className="flex items-center gap-2.5">
               <Avatar size="default">
                 {user.image && <AvatarImage src={user.image} alt={user.name} />}
@@ -124,29 +118,17 @@ export function UserMenu({ showNavigation = true }: UserMenuProps) {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
 
-        {hasNavItems && (
+        {showDashboardLink && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              {showCompleteSetup && (
-                <DropdownMenuItem
-                  onClick={() => router.push("/onboarding")}
-                  className="flex items-center gap-2"
-                >
-                  <SparklesIcon className="size-4" />
-                  <span>{t("completeSetup")}</span>
-                </DropdownMenuItem>
-              )}
-
-              {showDashboardLink && (
-                <DropdownMenuItem
-                  onClick={() => router.push("/dashboard")}
-                  className="flex items-center gap-2"
-                >
-                  <LayoutDashboardIcon className="size-4" />
-                  <span>{t("dashboard")}</span>
-                </DropdownMenuItem>
-              )}
+              <DropdownMenuItem
+                onClick={() => router.push(dashboardHref)}
+                className="flex items-center gap-2"
+              >
+                <LayoutDashboardIcon className="size-4" />
+                <span>{t("dashboard")}</span>
+              </DropdownMenuItem>
             </DropdownMenuGroup>
           </>
         )}

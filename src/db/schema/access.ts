@@ -1,0 +1,358 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { user } from "./auth";
+import { business, tenant } from "./websites";
+
+export const roleScopeEnum = pgEnum("role_scope", [
+  "platform",
+  "tenant",
+  "business",
+]);
+
+export const businessScopeEnum = pgEnum("business_scope", [
+  "all",
+  "selected",
+]);
+
+export const customerStatusEnum = pgEnum("customer_status", [
+  "active",
+  "blocked",
+]);
+
+export const role = pgTable(
+  "role",
+  {
+    id: text("id").primaryKey(),
+    scope: roleScopeEnum("scope").notNull(),
+    tenantId: text("tenant_id").references(() => tenant.id, {
+      onDelete: "cascade",
+    }),
+    businessId: text("business_id").references(() => business.id, {
+      onDelete: "cascade",
+    }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    unique("role_id_scope_uq").on(table.id, table.scope),
+    unique("role_tenant_id_id_uq").on(table.tenantId, table.id),
+    unique("role_business_id_id_uq").on(table.businessId, table.id),
+    unique("role_tenant_id_key_uq").on(table.tenantId, table.key),
+    unique("role_business_id_key_uq").on(table.businessId, table.key),
+    uniqueIndex("role_platform_key_uidx")
+      .on(table.key)
+      .where(sql`${table.scope} = 'platform'`),
+    check(
+      "role_scope_ids_chk",
+      sql`(
+        (${table.scope} = 'platform' AND ${table.tenantId} IS NULL AND ${table.businessId} IS NULL) OR
+        (${table.scope} = 'tenant' AND ${table.tenantId} IS NOT NULL AND ${table.businessId} IS NULL) OR
+        (${table.scope} = 'business' AND ${table.tenantId} IS NULL AND ${table.businessId} IS NOT NULL)
+      )`
+    ),
+  ]
+);
+
+export const rolePermission = pgTable(
+  "role_permission",
+  {
+    roleId: text("role_id")
+      .notNull()
+      .references(() => role.id, { onDelete: "cascade" }),
+    permission: text("permission").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "role_permission_pk",
+      columns: [table.roleId, table.permission],
+    }),
+  ]
+);
+
+export const platformMember = pgTable(
+  "platform_member",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    isSuperAdmin: boolean("is_super_admin").default(false).notNull(),
+    roleId: text("role_id"),
+    roleScope: roleScopeEnum("role_scope").default("platform").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "platform_member_role_scope_fk",
+      columns: [table.roleId, table.roleScope],
+      foreignColumns: [role.id, role.scope],
+    }).onDelete("no action"),
+    check(
+      "platform_member_super_admin_role_chk",
+      sql`${table.isSuperAdmin} = (${table.roleId} IS NULL)`
+    ),
+    check(
+      "platform_member_role_scope_chk",
+      sql`${table.roleScope} = 'platform'`
+    ),
+  ]
+);
+
+export const tenantMember = pgTable(
+  "tenant_member",
+  {
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "no action" }),
+    isSuperAdmin: boolean("is_super_admin").default(false).notNull(),
+    roleId: text("role_id"),
+    businessScope: businessScopeEnum("business_scope")
+      .default("selected")
+      .notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "tenant_member_role_fk",
+      columns: [table.tenantId, table.roleId],
+      foreignColumns: [role.tenantId, role.id],
+    }).onDelete("no action"),
+    primaryKey({
+      name: "tenant_member_pk",
+      columns: [table.tenantId, table.userId],
+    }),
+    index("tenant_member_user_id_idx").on(table.userId),
+    index("tenant_member_tenant_role_idx").on(table.tenantId, table.roleId),
+    uniqueIndex("tenant_member_super_admin_user_uidx")
+      .on(table.userId)
+      .where(sql`${table.isSuperAdmin} = true`),
+    uniqueIndex("tenant_member_super_admin_uidx")
+      .on(table.tenantId)
+      .where(sql`${table.isSuperAdmin} = true`),
+    check(
+      "tenant_member_super_admin_role_chk",
+      sql`${table.isSuperAdmin} = (${table.roleId} IS NULL)`
+    ),
+    check(
+      "tenant_member_super_admin_scope_chk",
+      sql`NOT ${table.isSuperAdmin} OR ${table.businessScope} = 'all'`
+    ),
+  ]
+);
+
+export const tenantMemberBusiness = pgTable(
+  "tenant_member_business",
+  {
+    tenantId: text("tenant_id").notNull(),
+    userId: text("user_id").notNull(),
+    businessId: text("business_id").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "tenant_member_business_tenant_member_fk",
+      columns: [table.tenantId, table.userId],
+      foreignColumns: [tenantMember.tenantId, tenantMember.userId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "tenant_member_business_business_fk",
+      columns: [table.tenantId, table.businessId],
+      foreignColumns: [business.tenantId, business.id],
+    }).onDelete("cascade"),
+    primaryKey({
+      name: "tenant_member_business_pk",
+      columns: [table.tenantId, table.userId, table.businessId],
+    }),
+    index("tenant_member_business_tenant_business_idx").on(
+      table.tenantId,
+      table.businessId
+    ),
+  ]
+);
+
+export const businessStaff = pgTable(
+  "business_staff",
+  {
+    businessId: text("business_id")
+      .notNull()
+      .references(() => business.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    roleId: text("role_id").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "business_staff_role_fk",
+      columns: [table.businessId, table.roleId],
+      foreignColumns: [role.businessId, role.id],
+    }).onDelete("no action"),
+    primaryKey({
+      name: "business_staff_pk",
+      columns: [table.businessId, table.userId],
+    }),
+    index("business_staff_user_id_idx").on(table.userId),
+    index("business_staff_business_role_idx").on(
+      table.businessId,
+      table.roleId
+    ),
+  ]
+);
+
+export const tenantCustomer = pgTable(
+  "tenant_customer",
+  {
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: customerStatusEnum("status").default("active").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "tenant_customer_pk",
+      columns: [table.tenantId, table.userId],
+    }),
+    index("tenant_customer_user_id_idx").on(table.userId),
+  ]
+);
+
+export const businessCustomer = pgTable(
+  "business_customer",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id").notNull(),
+    businessId: text("business_id").notNull(),
+    userId: text("user_id").notNull(),
+    status: customerStatusEnum("status").default("active").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "business_customer_business_fk",
+      columns: [table.tenantId, table.businessId],
+      foreignColumns: [business.tenantId, business.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "business_customer_tenant_customer_fk",
+      columns: [table.tenantId, table.userId],
+      foreignColumns: [tenantCustomer.tenantId, tenantCustomer.userId],
+    }).onDelete("cascade"),
+    unique("business_customer_business_customer_uq").on(
+      table.businessId,
+      table.userId
+    ),
+    unique("business_customer_business_id_uq").on(table.businessId, table.id),
+    index("business_customer_user_id_idx").on(table.userId),
+    index("business_customer_tenant_user_idx").on(
+      table.tenantId,
+      table.userId
+    ),
+  ]
+);
+
+export const staffInvitation = pgTable(
+  "staff_invitation",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id").references(() => tenant.id, {
+      onDelete: "cascade",
+    }),
+    businessId: text("business_id").references(() => business.id, {
+      onDelete: "cascade",
+    }),
+    email: text("email").notNull(),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => role.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    invitedBy: text("invited_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at").notNull(),
+    acceptedAt: timestamp("accepted_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "staff_invitation_tenant_business_fk",
+      columns: [table.tenantId, table.businessId],
+      foreignColumns: [business.tenantId, business.id],
+    }).onDelete("cascade"),
+    check(
+      "staff_invitation_business_requires_tenant_chk",
+      sql`${table.businessId} IS NULL OR ${table.tenantId} IS NOT NULL`
+    ),
+    index("staff_invitation_email_idx").on(table.email),
+    index("staff_invitation_tenant_business_idx").on(
+      table.tenantId,
+      table.businessId
+    ),
+  ]
+);
+
+export const authHandoff = pgTable(
+  "auth_handoff",
+  {
+    id: text("id").primaryKey(),
+    codeHash: text("code_hash").notNull().unique(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => business.id, { onDelete: "cascade" }),
+    nonceHash: text("nonce_hash").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    consumedAt: timestamp("consumed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  }
+);

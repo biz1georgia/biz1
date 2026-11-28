@@ -1,3 +1,3 @@
 export * from "./auth";
-export * from "./business-users";
+export * from "./access";
 export * from "./websites";

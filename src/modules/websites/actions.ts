@@ -3,9 +3,15 @@
 import { generateRandomString } from "better-auth/crypto";
 import { and, count, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { PostgresError } from "postgres";
+import { z } from "zod";
 import { db } from "@/db";
 import { business, tenant } from "@/db/schema";
-import { getCurrentSession, hasScopedRole } from "@/modules/auth";
+import {
+  getBusinessManageAccess,
+  getTenantAccess,
+} from "@/modules/access/access";
+import { createDefaultRoles } from "@/modules/access/templates";
 import { createDraftPreviewToken } from "./preview-token";
 import {
   restaurantContentSchema,
@@ -17,31 +23,68 @@ export type WebsiteActionResult<T = undefined> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
+const nonEmptyStringSchema = z.string().trim().min(1);
+
+const updateTemplateInputSchema = z.object({
+  websiteId: nonEmptyStringSchema,
+  content: restaurantContentSchema,
+});
+
+const createBusinessInputSchema = z.object({
+  tenantId: nonEmptyStringSchema,
+  businessTypeId: nonEmptyStringSchema,
+  slug: websiteSlugSchema,
+});
+
+const saveBusinessInputSchema = z.object({
+  businessId: nonEmptyStringSchema,
+  slug: websiteSlugSchema,
+  content: restaurantContentSchema,
+  mode: z.enum(["draft", "publish"]),
+});
+
+const deleteBusinessInputSchema = z.object({
+  businessId: nonEmptyStringSchema,
+});
+
+function isBusinessSlugUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof PostgresError &&
+    error.code === "23505" &&
+    error.constraint_name === "business_slug_uidx"
+  );
+}
+
 export async function updateTemplateContentAction(input: {
   websiteId: string;
   content: RestaurantContent;
 }): Promise<WebsiteActionResult<{ slug: string }>> {
-  const current = await getCurrentSession();
-  if (
-    !current ||
-    !hasScopedRole(current.user, "platformAdmin", ["super_admin"])
-  ) {
-    return { ok: false, error: "unauthorized" };
-  }
-
-  const parsed = restaurantContentSchema.safeParse(input.content);
+  const parsed = updateTemplateInputSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "validation_failed" };
+  }
+
+  const access = await getBusinessManageAccess(
+    "business:update",
+    parsed.data.websiteId
+  );
+  if (!access?.isTemplate) {
+    return { ok: false, error: "unauthorized" };
   }
 
   const updated = await db
     .update(business)
     .set({
-      content: parsed.data,
-      publishedContent: parsed.data,
+      content: parsed.data.content,
+      publishedContent: parsed.data.content,
       publishedAt: new Date(),
     })
-    .where(and(eq(business.id, input.websiteId), eq(business.isTemplate, true)))
+    .where(
+      and(
+        eq(business.id, parsed.data.websiteId),
+        eq(business.isTemplate, true)
+      )
+    )
     .returning({ slug: business.slug });
 
   if (updated.length === 0) {
@@ -57,89 +100,122 @@ export async function updateTemplateContentAction(input: {
 }
 
 export async function createBusinessAction(input: {
+  tenantId: string;
   businessTypeId: string;
   slug: string;
 }): Promise<WebsiteActionResult<{ id: string; slug: string }>> {
-  const current = await getCurrentSession();
-  if (!current || !hasScopedRole(current.user, "tenant", ["owner"])) {
+  const parsed = createBusinessInputSchema.safeParse(input);
+  if (!parsed.success) {
+    const slugIssue = parsed.error.issues.find(
+      (issue) => issue.path[0] === "slug"
+    );
+    return {
+      ok: false,
+      error: slugIssue?.message ?? "invalid_input",
+    };
+  }
+
+  const access = await getTenantAccess("business:create", {
+    tenantId: parsed.data.tenantId,
+  });
+  if (!access) {
     return { ok: false, error: "unauthorized" };
   }
 
-  const parsedSlug = websiteSlugSchema.safeParse(input.slug);
-  if (!parsedSlug.success) {
-    const code = parsedSlug.error.issues[0]?.message ?? "invalid_slug_format";
-    return { ok: false, error: code };
+  let outcome:
+    | {
+        ok: false;
+        error:
+          | "tenant_not_found"
+          | "quota_exceeded"
+          | "slug_taken"
+          | "template_not_found";
+      }
+    | { ok: true; id: string; slug: string };
+  try {
+    outcome = await db.transaction(async (tx) => {
+      const [currentTenant] = await tx
+        .select({
+          id: tenant.id,
+          maxBusinesses: tenant.maxBusinesses,
+        })
+        .from(tenant)
+        .where(eq(tenant.id, parsed.data.tenantId))
+        .for("update");
+      if (!currentTenant) {
+        return { ok: false as const, error: "tenant_not_found" };
+      }
+
+      const [{ value: existingCount }] = await tx
+        .select({ value: count() })
+        .from(business)
+        .where(
+          and(
+            eq(business.tenantId, currentTenant.id),
+            eq(business.isTemplate, false)
+          )
+        );
+      if (existingCount >= currentTenant.maxBusinesses) {
+        return { ok: false as const, error: "quota_exceeded" };
+      }
+
+      const [slugMatch] = await tx
+        .select({ id: business.id })
+        .from(business)
+        .where(eq(business.slug, parsed.data.slug))
+        .limit(1);
+      if (slugMatch) {
+        return { ok: false as const, error: "slug_taken" };
+      }
+
+      const [template] = await tx
+        .select()
+        .from(business)
+        .where(
+          and(
+            eq(business.businessTypeId, parsed.data.businessTypeId),
+            eq(business.isTemplate, true)
+          )
+        )
+        .limit(1);
+      if (!template) {
+        return { ok: false as const, error: "template_not_found" };
+      }
+
+      const newId = generateRandomString(24);
+      await tx.insert(business).values({
+        id: newId,
+        tenantId: currentTenant.id,
+        businessTypeId: template.businessTypeId,
+        slug: parsed.data.slug,
+        isTemplate: false,
+        status: "draft",
+        themePreset: template.themePreset,
+        content: template.content,
+      });
+      await createDefaultRoles(tx, {
+        scope: "business",
+        businessId: newId,
+      });
+
+      return { ok: true as const, id: newId, slug: parsed.data.slug };
+    });
+  } catch (error) {
+    if (isBusinessSlugUniqueViolation(error)) {
+      return { ok: false, error: "slug_taken" };
+    }
+    throw error;
   }
-  const slug = parsedSlug.data;
 
-  const tenantRows = await db
-    .select()
-    .from(tenant)
-    .where(eq(tenant.ownerId, current.user.id))
-    .limit(1);
-
-  const currentTenant = tenantRows[0];
-  if (!currentTenant) {
-    return { ok: false, error: "tenant_not_found" };
+  if (!outcome.ok) {
+    return { ok: false, error: outcome.error };
   }
-
-  const [{ value: existingCount }] = await db
-    .select({ value: count() })
-    .from(business)
-    .where(
-      and(
-        eq(business.tenantId, currentTenant.id),
-        eq(business.isTemplate, false)
-      )
-    );
-
-  if (existingCount >= currentTenant.maxBusinesses) {
-    return { ok: false, error: "quota_exceeded" };
-  }
-
-  const slugExists = await db
-    .select({ id: business.id })
-    .from(business)
-    .where(eq(business.slug, slug))
-    .limit(1);
-
-  if (slugExists.length > 0) {
-    return { ok: false, error: "slug_taken" };
-  }
-
-  const templates = await db
-    .select()
-    .from(business)
-    .where(
-      and(
-        eq(business.businessTypeId, input.businessTypeId),
-        eq(business.isTemplate, true)
-      )
-    )
-    .limit(1);
-
-  const template = templates[0];
-  if (!template) {
-    return { ok: false, error: "template_not_found" };
-  }
-
-  const newId = generateRandomString(24);
-  await db.insert(business).values({
-    id: newId,
-    tenantId: currentTenant.id,
-    businessTypeId: template.businessTypeId,
-    slug,
-    isTemplate: false,
-    status: "draft",
-    themePreset: template.themePreset,
-    content: template.content,
-  });
 
   revalidatePath("/", "layout");
 
   return {
     ok: true,
-    data: { id: newId, slug },
+    data: { id: outcome.id, slug: outcome.slug },
   };
 }
 
@@ -156,21 +232,23 @@ export async function saveBusinessWebsiteAction(input: {
     previewToken: string;
   }>
 > {
-  const current = await getCurrentSession();
-  if (!current || !hasScopedRole(current.user, "tenant", ["owner"])) {
+  const parsed = saveBusinessInputSchema.safeParse(input);
+  if (!parsed.success) {
+    const slugIssue = parsed.error.issues.find(
+      (issue) => issue.path[0] === "slug"
+    );
+    return {
+      ok: false,
+      error: slugIssue?.message ?? "validation_failed",
+    };
+  }
+
+  const access = await getBusinessManageAccess(
+    "business:update",
+    parsed.data.businessId
+  );
+  if (!access || access.isTemplate) {
     return { ok: false, error: "unauthorized" };
-  }
-
-  const parsedSlug = websiteSlugSchema.safeParse(input.slug);
-  if (!parsedSlug.success) {
-    const code = parsedSlug.error.issues[0]?.message ?? "invalid_slug_format";
-    return { ok: false, error: code };
-  }
-  const slug = parsedSlug.data;
-
-  const parsedContent = restaurantContentSchema.safeParse(input.content);
-  if (!parsedContent.success) {
-    return { ok: false, error: "validation_failed" };
   }
 
   const ownedRows = await db
@@ -180,11 +258,10 @@ export async function saveBusinessWebsiteAction(input: {
       publishedContent: business.publishedContent,
     })
     .from(business)
-    .innerJoin(tenant, eq(business.tenantId, tenant.id))
     .where(
       and(
-        eq(business.id, input.businessId),
-        eq(tenant.ownerId, current.user.id),
+        eq(business.id, parsed.data.businessId),
+        eq(business.tenantId, access.tenantId),
         eq(business.isTemplate, false)
       )
     )
@@ -195,51 +272,74 @@ export async function saveBusinessWebsiteAction(input: {
     return { ok: false, error: "not_found" };
   }
 
-  const conflictRows = await db
+  const [slugMatch] = await db
     .select({ id: business.id })
     .from(business)
-    .where(and(eq(business.slug, slug), ne(business.id, input.businessId)))
+    .where(
+      and(
+        eq(business.slug, parsed.data.slug),
+        ne(business.id, parsed.data.businessId)
+      )
+    )
     .limit(1);
 
-  if (conflictRows.length > 0) {
+  if (slugMatch) {
     return { ok: false, error: "slug_taken" };
   }
 
   const nextStatus: "draft" | "published" =
-    input.mode === "publish" ? "published" : owned.status;
+    parsed.data.mode === "publish" ? "published" : owned.status;
 
-  if (input.mode === "publish") {
-    await db
-      .update(business)
-      .set({
-        slug,
-        content: parsedContent.data,
-        publishedContent: parsedContent.data,
-        publishedAt: new Date(),
-        status: "published",
-      })
-      .where(eq(business.id, input.businessId));
-  } else {
-    // Save draft only — never overwrite or interrupt the live published snapshot
-    await db
-      .update(business)
-      .set({
-        slug,
-        content: parsedContent.data,
-      })
-      .where(eq(business.id, input.businessId));
+  try {
+    if (parsed.data.mode === "publish") {
+      await db
+        .update(business)
+        .set({
+          slug: parsed.data.slug,
+          content: parsed.data.content,
+          publishedContent: parsed.data.content,
+          publishedAt: new Date(),
+          status: "published",
+        })
+        .where(
+          and(
+            eq(business.id, parsed.data.businessId),
+            eq(business.tenantId, access.tenantId),
+            eq(business.isTemplate, false)
+          )
+        );
+    } else {
+      await db
+        .update(business)
+        .set({
+          slug: parsed.data.slug,
+          content: parsed.data.content,
+        })
+        .where(
+          and(
+            eq(business.id, parsed.data.businessId),
+            eq(business.tenantId, access.tenantId),
+            eq(business.isTemplate, false)
+          )
+        );
+    }
+  } catch (error) {
+    if (isBusinessSlugUniqueViolation(error)) {
+      return { ok: false, error: "slug_taken" };
+    }
+    throw error;
   }
 
   const previewToken = createDraftPreviewToken({
-    businessId: input.businessId,
-    slug,
-    ownerId: current.user.id,
+    businessId: parsed.data.businessId,
+    slug: parsed.data.slug,
+    userId: access.userId,
   });
 
   const hasUnpublishedChanges =
-    input.mode === "draft" &&
+    parsed.data.mode === "draft" &&
     nextStatus === "published" &&
-    JSON.stringify(parsedContent.data) !==
+    JSON.stringify(parsed.data.content) !==
       JSON.stringify(owned.publishedContent ?? null);
 
   revalidatePath("/", "layout");
@@ -247,7 +347,7 @@ export async function saveBusinessWebsiteAction(input: {
   return {
     ok: true,
     data: {
-      slug,
+      slug: parsed.data.slug,
       status: nextStatus,
       hasUnpublishedChanges,
       previewToken,
@@ -258,34 +358,38 @@ export async function saveBusinessWebsiteAction(input: {
 export async function deleteBusinessAction(input: {
   businessId: string;
 }): Promise<WebsiteActionResult<{ deletedId: string }>> {
-  const current = await getCurrentSession();
-  if (!current || !hasScopedRole(current.user, "tenant", ["owner"])) {
+  const parsed = deleteBusinessInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "invalid_input" };
+  }
+
+  const access = await getBusinessManageAccess(
+    "business:delete",
+    parsed.data.businessId
+  );
+  if (!access || access.isTemplate) {
     return { ok: false, error: "unauthorized" };
   }
 
-  const ownedRows = await db
-    .select({ id: business.id })
-    .from(business)
-    .innerJoin(tenant, eq(business.tenantId, tenant.id))
+  const deleted = await db
+    .delete(business)
     .where(
       and(
-        eq(business.id, input.businessId),
-        eq(tenant.ownerId, current.user.id),
+        eq(business.id, parsed.data.businessId),
+        eq(business.tenantId, access.tenantId),
         eq(business.isTemplate, false)
       )
     )
-    .limit(1);
+    .returning({ id: business.id });
 
-  if (ownedRows.length === 0) {
+  if (deleted.length === 0) {
     return { ok: false, error: "not_found" };
   }
-
-  await db.delete(business).where(eq(business.id, input.businessId));
 
   revalidatePath("/", "layout");
 
   return {
     ok: true,
-    data: { deletedId: input.businessId },
+    data: { deletedId: parsed.data.businessId },
   };
 }

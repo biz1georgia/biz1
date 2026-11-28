@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { SELECTABLE_USER_TYPES } from "./roles";
 
 export const signInSchema = z.object({
   email: z.email(),
@@ -40,11 +39,11 @@ export const resetPasswordSchema = z
 
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
-export const completeOnboardingSchema = z.object({
-  userType: z.enum(SELECTABLE_USER_TYPES),
+export const createWorkspaceSchema = z.object({
+  name: z.string().trim().min(2).max(60),
 });
 
-export type CompleteOnboardingInput = z.infer<typeof completeOnboardingSchema>;
+export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>;
 
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(80),

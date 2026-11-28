@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "@/i18n/navigation";
-import { getCurrentSession, getPostAuthRedirectPath } from "@/modules/auth";
+import { getCurrentSession } from "@/modules/auth";
 
 export const instant = false;
 
@@ -14,7 +14,7 @@ async function AuthLayoutGuard({
   const current = await getCurrentSession();
   if (current) {
     redirect({
-      href: getPostAuthRedirectPath(current.user),
+      href: "/dashboard",
       locale,
     });
   }

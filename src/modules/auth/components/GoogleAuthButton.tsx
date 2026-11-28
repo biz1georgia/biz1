@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { usePathname } from "@/i18n/navigation";
 import { signIn } from "@/modules/auth/auth-client";
 
 interface GoogleAuthButtonProps {
@@ -13,6 +14,7 @@ interface GoogleAuthButtonProps {
 export function GoogleAuthButton({ enabled }: GoogleAuthButtonProps) {
   const [loading, setLoading] = useState(false);
   const locale = useLocale();
+  const pathname = usePathname();
   const t = useTranslations("Auth");
 
   const handleGoogleSignIn = async () => {
@@ -23,10 +25,15 @@ export function GoogleAuthButton({ enabled }: GoogleAuthButtonProps) {
 
     setLoading(true);
     try {
-      const callbackPath = locale === "ka" ? "/onboarding" : `/${locale}/onboarding`;
+      const businessSlug =
+        /^\/s\/([^/]+)\/(?:signin|signup)$/.exec(pathname)?.[1];
+      const dashboardPath = businessSlug
+        ? `/s/${businessSlug}/dashboard`
+        : "/dashboard";
       const result = await signIn.social({
         provider: "google",
-        callbackURL: callbackPath,
+        callbackURL:
+          locale === "ka" ? dashboardPath : `/${locale}${dashboardPath}`,
       });
       if (result?.error) {
         toast.error(result.error.message || t("genericError"));

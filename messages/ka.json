@@ -30,7 +30,6 @@
     "accountMenu": "მომხმარებლის მენიუ",
     "dashboard": "დაშბორდი",
     "profile": "პროფილი",
-    "completeSetup": "ანგარიშის დასრულება",
     "signOut": "გასვლა",
     "signedOut": "წარმატებით გამოხვედით სისტემიდან"
   },
@@ -47,8 +46,10 @@
   "Auth": {
     "signInTitle": "სისტემაში შესვლა",
     "signInDescription": "შედით თქვენს ანგარიშში ელფოსტით ან Google-ით.",
+    "businessSignInDescription": "შედით ამ ბიზნესის ანგარიშში.",
     "signUpTitle": "ანგარიშის შექმნა",
     "signUpDescription": "დარეგისტრირდით ელფოსტით ან Google ანგარიშით.",
+    "businessSignUpDescription": "შექმენით ანგარიში ამ ბიზნესში გასაწევრიანებლად.",
     "forgotTitle": "პაროლის აღდგენა",
     "forgotDescription": "შეიყვანეთ თქვენი ელფოსტა და გამოგიგზავნით პაროლის შეცვლის ბმულს.",
     "resetTitle": "ახალი პაროლის დაყენება",
@@ -76,6 +77,7 @@
     "googleNotConfigured": "Google OAuth ჯერ არ არის კონფიგურირებული (.env.local).",
     "signInSuccess": "წარმატებით შეხვედით სისტემაში",
     "signUpSuccess": "ანგარიში წარმატებით შეიქმნა",
+    "emailExistsSignIn": "ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ, შეხვიდეთ.",
     "resetEmailSent": "თუ ეს ელფოსტა რეგისტრირებულია, აღდგენის ბმული გაგზავნილია.",
     "resetSuccess": "პაროლი წარმატებით განახლდა. ახლა შეგიძლიათ შეხვიდეთ.",
     "invalidResetToken": "აღდგენის ბმული არასწორია ან ვადაგასულია.",
@@ -88,17 +90,14 @@
     }
   },
   "Onboarding": {
-    "badge": "ნაბიჯი 2 / 2",
-    "title": "აირჩიეთ ანგარიშის ტიპი",
-    "description": "აირჩიეთ როგორ აპირებთ პლატფორმის გამოყენებას. თითოეულ ტიპს ავტომატურად ენიჭება შესაბამისი საწყისი როლი.",
-    "tenantTitle": "ბიზნესის მფლობელი",
-    "tenantDescription": "სრული წვდომა დაშბორდზე, ბიზნესებისა და საიტების მართვა.",
-    "appUserTitle": "მომხმარებელი",
-    "appUserDescription": "პერსონალური ანგარიში და პროფილის მართვა.",
-    "defaultRoleLabel": "საწყისი როლი:",
+    "title": "შექმენით სამუშაო სივრცე",
+    "description": "დაარქვით სახელი თქვენს სამუშაო სივრცეს. მასში შეძლებთ ბიზნესებისა და გუნდის მართვას.",
+    "nameLabel": "სამუშაო სივრცის სახელი",
+    "namePlaceholder": "მაგ. ჩემი ბიზნესი",
+    "nameValidation": "სახელი უნდა შეიცავდეს 2-დან 60 სიმბოლომდე.",
     "continueButton": "გაგრძელება",
     "saving": "ინახება...",
-    "success": "ანგარიშის ტიპი შენახულია"
+    "success": "სამუშაო სივრცე შეიქმნა"
   },
   "Dashboard": {
     "title": "დაშბორდი",
@@ -117,29 +116,30 @@
     "statusDraftShort": "დრაფტი",
     "overviewTitle": "მთავარი მიმოხილვა",
     "overviewDescription": "პროექტისგან დამოუკიდებელი საწყისი დაშბორდი — მზადაა ნებისმიერი მოდულის დასამატებლად.",
+    "noTenantWorkspaces": "თქვენ ჯერ არცერთ სამუშაო სივრცეში არ ხართ გაწევრიანებული.",
+    "noAccessibleBusinesses": "ამ სამუშაო სივრცეში ხელმისაწვდომი ბიზნესი არ არის.",
     "accountCardTitle": "ანგარიშის სტატუსი",
     "userTypeLabel": "მომხმარებლის ტიპი",
     "roleLabel": "როლი",
     "emailLabel": "ელფოსტა"
   },
   "BusinessDashboard": {
-    "accountMenu": "ბიზნესის ანგარიშის მენიუ",
-    "dashboard": "დაშბორდი",
     "welcome": "მოგესალმებით, {name}",
     "description": "თქვენი ბიზნესის პირადი სამუშაო სივრცე.",
     "accountTitle": "ანგარიშის ინფორმაცია",
-    "accountTypeLabel": "ანგარიშის ტიპი",
     "customer": "მომხმარებელი",
     "staff": "თანამშრომელი",
     "roleLabel": "როლი",
-    "roles": {
-      "customer": "მომხმარებელი",
-      "vip": "VIP მომხმარებელი",
-      "manager": "მენეჯერი",
-      "admin": "ადმინი"
-    },
     "emailLabel": "ელფოსტა",
-    "signOutError": "სისტემიდან გამოსვლა ვერ მოხერხდა."
+    "statusActive": "აქტიური",
+    "statusBlocked": "დაბლოკილი",
+    "joinTitle": "ბიზნესში გაწევრიანება",
+    "joinDescription": "გაწევრიანდით როგორც მომხმარებელი, რომ მიიღოთ წვდომა ბიზნესზე.",
+    "joinButton": "გაწევრიანება",
+    "joining": "მიმდინარეობს გაწევრიანება...",
+    "joinSuccess": "ბიზნესში წარმატებით გაწევრიანდით.",
+    "joinBlocked": "თქვენი წევრობა დაბლოკილია. დაუკავშირდით ბიზნესს.",
+    "joinError": "ბიზნესში გაწევრიანება ვერ მოხერხდა. სცადეთ თავიდან."
   },
   "Profile": {
     "title": "პროფილი",
@@ -275,64 +275,6 @@
       "slug_taken": "ეს საბდომენი უკვე დაკავებულია — სცადეთ სხვა სახელი.",
       "quota_exceeded": "თქვენი ტენანტის ბიზნესების ლიმიტი ამოწურულია.",
       "generic": "დაფიქსირდა შეცდომა — შეამოწმეთ ველები და სცადეთ თავიდან."
-    }
-  },
-  "BusinessAuth": {
-    "signInTitle": "შესვლა",
-    "signInDescription": "შედით თქვენს ანგარიშზე ამ ბიზნესის საიტზე.",
-    "signUpTitle": "რეგისტრაცია",
-    "signUpDescription": "შექმენით ანგარიში ამ ბიზნესისთვის.",
-    "nameLabel": "სახელი",
-    "namePlaceholder": "თქვენი სახელი",
-    "emailLabel": "ელფოსტა",
-    "emailPlaceholder": "name@example.com",
-    "passwordLabel": "პაროლი",
-    "passwordPlaceholder": "მინ. 8 სიმბოლო",
-    "confirmPasswordLabel": "გაიმეორეთ პაროლი",
-    "confirmPasswordPlaceholder": "გაიმეორეთ პაროლი",
-    "signInButton": "შესვლა",
-    "signUpButton": "რეგისტრაცია",
-    "submitting": "მიმდინარეობს...",
-    "noAccount": "არ გაქვთ ანგარიში?",
-    "haveAccount": "უკვე გაქვთ ანგარიში?",
-    "signInSuccess": "წარმატებით შეხვედით",
-    "signUpSuccess": "ანგარიში შეიქმნა",
-    "validation": {
-      "invalidEmail": "შეიყვანეთ სწორი ელფოსტა.",
-      "passwordMin": "პაროლი მინიმუმ 8 სიმბოლო უნდა იყოს.",
-      "passwordsMismatch": "პაროლები არ ემთხვევა."
-    },
-    "errors": {
-      "invalid_input": "შეამოწმეთ შეყვანილი მონაცემები.",
-      "business_not_found": "ბიზნესი ვერ მოიძებნა.",
-      "email_taken": "ეს ელფოსტა უკვე დარეგისტრირებულია.",
-      "invalid_credentials": "არასწორი ელფოსტა ან პაროლი."
-    }
-  },
-  "Members": {
-    "title": "ბიზნესის წევრები",
-    "description": "მიიწვიეთ პლატფორმის მომხმარებლები ამ ბიზნესის დაშბორდზე წვდომისთვის.",
-    "emailLabel": "მომხმარებლის ელფოსტა",
-    "emailPlaceholder": "name@example.com",
-    "roleLabel": "როლი",
-    "roles": {
-      "admin": "ადმინი",
-      "adminHint": "მართავს საიტს და ბილინგს",
-      "reviewer": "რევიუვერი",
-      "reviewerHint": "ხედავს მხოლოდ სტატისტიკას"
-    },
-    "inviteButton": "მიწვევა",
-    "inviting": "იგზავნება...",
-    "invited": "წევრი დაემატა",
-    "removed": "წევრი წაიშალა",
-    "empty": "წევრები ჯერ არ არის.",
-    "removeAria": "წევრის წაშლა",
-    "errors": {
-      "invalidEmail": "შეიყვანეთ სწორი ელფოსტა.",
-      "invalid_input": "შეამოწმეთ შეყვანილი მონაცემები.",
-      "unauthorized": "გთხოვთ, ჯერ შეხვიდეთ.",
-      "forbidden": "არ გაქვთ ამ მოქმედების უფლება.",
-      "user_not_found": "მომხმარებელი ამ ელფოსტით ვერ მოიძებნა."
     }
   }
 }

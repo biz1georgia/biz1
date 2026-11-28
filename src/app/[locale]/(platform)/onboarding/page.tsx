@@ -1,18 +1,21 @@
 import { Suspense } from "react";
 import { setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { HOME_PATH_BY_USER_TYPE, requireAuth } from "@/modules/auth";
+import { requireAuth } from "@/modules/auth";
+import { listMyMemberships } from "@/modules/access/access";
 import { OnboardingForm } from "@/modules/auth/components/OnboardingForm";
 
 export const instant = false;
 
 async function OnboardingGate({ locale }: { locale: string }) {
   const current = await requireAuth(locale);
-  if (current.user.onboardingCompleted) {
-    redirect({
-      href: HOME_PATH_BY_USER_TYPE[current.user.userType],
-      locale,
-    });
+  if (current.context.type !== "platform") {
+    redirect({ href: "/dashboard", locale });
+  }
+
+  const memberships = await listMyMemberships();
+  if (memberships?.platform || memberships?.tenants.length) {
+    redirect({ href: "/dashboard", locale });
   }
 
   return <OnboardingForm />;

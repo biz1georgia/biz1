@@ -30,7 +30,6 @@
     "accountMenu": "Меню аккаунта",
     "dashboard": "Панель",
     "profile": "Профиль",
-    "completeSetup": "Завершить настройку",
     "signOut": "Выйти",
     "signedOut": "Вы вышли из аккаунта"
   },
@@ -47,8 +46,10 @@
   "Auth": {
     "signInTitle": "Вход в аккаунт",
     "signInDescription": "Войдите с помощью электронной почты или Google.",
+    "businessSignInDescription": "Войдите в аккаунт этого бизнеса.",
     "signUpTitle": "Создать аккаунт",
     "signUpDescription": "Зарегистрируйтесь по электронной почте или через Google.",
+    "businessSignUpDescription": "Создайте аккаунт, чтобы присоединиться к бизнесу.",
     "forgotTitle": "Восстановление пароля",
     "forgotDescription": "Введите ваш email, и мы отправим ссылку для сброса пароля.",
     "resetTitle": "Новый пароль",
@@ -76,6 +77,7 @@
     "googleNotConfigured": "Google OAuth ещё не настроен (.env.local).",
     "signInSuccess": "Вы успешно вошли",
     "signUpSuccess": "Аккаунт успешно создан",
+    "emailExistsSignIn": "Аккаунт с таким email уже существует. Войдите в него.",
     "resetEmailSent": "Если аккаунт с таким email существует, ссылка отправлена.",
     "resetSuccess": "Пароль обновлён. Теперь можно войти.",
     "invalidResetToken": "Ссылка для сброса пароля недействительна или устарела.",
@@ -88,17 +90,14 @@
     }
   },
   "Onboarding": {
-    "badge": "Шаг 2 из 2",
-    "title": "Выберите тип аккаунта",
-    "description": "Выберите, как вы планируете использовать платформу. Каждому типу автоматически назначается базовая роль.",
-    "tenantTitle": "Владелец бизнеса",
-    "tenantDescription": "Полный доступ к панели для создания и управления бизнесами.",
-    "appUserTitle": "Пользователь",
-    "appUserDescription": "Личный аккаунт и управление профилем.",
-    "defaultRoleLabel": "Роль по умолчанию:",
+    "title": "Создайте рабочее пространство",
+    "description": "Назовите рабочее пространство, в котором вы сможете управлять бизнесами и командой.",
+    "nameLabel": "Название рабочего пространства",
+    "namePlaceholder": "Например, Мой бизнес",
+    "nameValidation": "Название должно содержать от 2 до 60 символов.",
     "continueButton": "Продолжить",
     "saving": "Сохранение...",
-    "success": "Настройка аккаунта завершена"
+    "success": "Рабочее пространство создано"
   },
   "Dashboard": {
     "title": "Панель управления",
@@ -117,29 +116,30 @@
     "statusDraftShort": "Черновик",
     "overviewTitle": "Обзор",
     "overviewDescription": "Независимая от проекта базовая панель — готова к подключению модулей.",
+    "noTenantWorkspaces": "Вы пока не состоите ни в одном рабочем пространстве.",
+    "noAccessibleBusinesses": "В этом рабочем пространстве нет доступных бизнесов.",
     "accountCardTitle": "Статус аккаунта",
     "userTypeLabel": "Тип аккаунта",
     "roleLabel": "Роль",
     "emailLabel": "Email"
   },
   "BusinessDashboard": {
-    "accountMenu": "Меню бизнес-аккаунта",
-    "dashboard": "Панель управления",
     "welcome": "Добро пожаловать, {name}",
     "description": "Ваше личное рабочее пространство этого бизнеса.",
     "accountTitle": "Информация об аккаунте",
-    "accountTypeLabel": "Тип аккаунта",
     "customer": "Клиент",
     "staff": "Сотрудник",
     "roleLabel": "Роль",
-    "roles": {
-      "customer": "Клиент",
-      "vip": "VIP-клиент",
-      "manager": "Менеджер",
-      "admin": "Администратор"
-    },
     "emailLabel": "Эл. почта",
-    "signOutError": "Не удалось выйти из системы."
+    "statusActive": "Активен",
+    "statusBlocked": "Заблокирован",
+    "joinTitle": "Присоединиться к бизнесу",
+    "joinDescription": "Присоединитесь как клиент, чтобы получить доступ к бизнесу.",
+    "joinButton": "Присоединиться",
+    "joining": "Выполняется...",
+    "joinSuccess": "Вы присоединились к бизнесу.",
+    "joinBlocked": "Ваше участие заблокировано. Свяжитесь с бизнесом.",
+    "joinError": "Не удалось присоединиться. Попробуйте ещё раз."
   },
   "Profile": {
     "title": "Профиль",
@@ -275,64 +275,6 @@
       "slug_taken": "Этот поддомен уже занят — попробуйте другое имя.",
       "quota_exceeded": "Достигнут лимит бизнесов для вашего тенанта.",
       "generic": "Произошла ошибка — проверьте поля и попробуйте снова."
-    }
-  },
-  "BusinessAuth": {
-    "signInTitle": "Вход",
-    "signInDescription": "Войдите в свою учётную запись на сайте этого бизнеса.",
-    "signUpTitle": "Регистрация",
-    "signUpDescription": "Создайте учётную запись для этого бизнеса.",
-    "nameLabel": "Имя",
-    "namePlaceholder": "Ваше имя",
-    "emailLabel": "Эл. почта",
-    "emailPlaceholder": "name@example.com",
-    "passwordLabel": "Пароль",
-    "passwordPlaceholder": "Мин. 8 символов",
-    "confirmPasswordLabel": "Повторите пароль",
-    "confirmPasswordPlaceholder": "Введите пароль ещё раз",
-    "signInButton": "Войти",
-    "signUpButton": "Зарегистрироваться",
-    "submitting": "Подождите...",
-    "noAccount": "Нет аккаунта?",
-    "haveAccount": "Уже есть аккаунт?",
-    "signInSuccess": "Вы успешно вошли",
-    "signUpSuccess": "Аккаунт создан",
-    "validation": {
-      "invalidEmail": "Введите корректную эл. почту.",
-      "passwordMin": "Пароль должен быть не менее 8 символов.",
-      "passwordsMismatch": "Пароли не совпадают."
-    },
-    "errors": {
-      "invalid_input": "Проверьте введённые данные.",
-      "business_not_found": "Бизнес не найден.",
-      "email_taken": "Эта почта уже зарегистрирована.",
-      "invalid_credentials": "Неверная почта или пароль."
-    }
-  },
-  "Members": {
-    "title": "Участники бизнеса",
-    "description": "Приглашайте пользователей платформы для доступа к панели этого бизнеса.",
-    "emailLabel": "Эл. почта пользователя",
-    "emailPlaceholder": "name@example.com",
-    "roleLabel": "Роль",
-    "roles": {
-      "admin": "Админ",
-      "adminHint": "Управляет сайтом и биллингом",
-      "reviewer": "Ревьюер",
-      "reviewerHint": "Доступ только к статистике"
-    },
-    "inviteButton": "Пригласить",
-    "inviting": "Отправка...",
-    "invited": "Участник добавлен",
-    "removed": "Участник удалён",
-    "empty": "Участников пока нет.",
-    "removeAria": "Удалить участника",
-    "errors": {
-      "invalidEmail": "Введите корректную эл. почту.",
-      "invalid_input": "Проверьте введённые данные.",
-      "unauthorized": "Сначала войдите в систему.",
-      "forbidden": "У вас нет прав на это действие.",
-      "user_not_found": "Пользователь с такой почтой не найден."
     }
   }
 }

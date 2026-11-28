@@ -1,24 +1,75 @@
 import { Suspense } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { setRequestLocale } from "next-intl/server";
-import { requireOnboardedUser } from "@/modules/auth";
-import { getTenantDashboardData } from "@/modules/websites";
-import { TenantOverview } from "@/modules/websites/components/TenantOverview";
+import { getTranslations } from "next-intl/server";
+import {
+  listAccessibleBusinesses,
+  listMyMemberships,
+} from "@/modules/access/access";
+import { requireAuth } from "@/modules/auth";
 
 export const instant = false;
 
 async function DashboardOverviewContent({ locale }: { locale: string }) {
-  const current = await requireOnboardedUser(locale);
+  await requireAuth(locale);
+  const [memberships, t] = await Promise.all([
+    listMyMemberships(),
+    getTranslations({ locale, namespace: "Dashboard" }),
+  ]);
+  const tenantGroups = await Promise.all(
+    (memberships?.tenants ?? []).map(async (membership) => ({
+      name: membership.tenantName,
+      businesses:
+        (await listAccessibleBusinesses(membership.tenantId)) ?? [],
+    }))
+  );
 
-  if (current.user.userType !== "tenant") {
-    return null;
-  }
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          {t("overviewTitle")}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t("overviewDescription")}
+        </p>
+      </div>
 
-  const data = await getTenantDashboardData(current.user.id);
-  if (!data) {
-    return null;
-  }
-
-  return <TenantOverview data={data} />;
+      {tenantGroups.length === 0 ? (
+        <Card>
+          <CardContent className="py-10 text-center text-sm text-muted-foreground">
+            {t("noTenantWorkspaces")}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {tenantGroups.map((group) => (
+            <Card key={group.name}>
+              <CardHeader>
+                <CardTitle className="text-base">{group.name}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2">
+                {group.businesses.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t("noAccessibleBusinesses")}
+                  </p>
+                ) : (
+                  group.businesses.map((business) => (
+                    <p
+                      key={business.id}
+                      className="font-mono text-sm text-foreground"
+                    >
+                      {business.slug}
+                    </p>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default async function DashboardPage({

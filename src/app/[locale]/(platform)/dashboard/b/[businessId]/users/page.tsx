@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Card, CardContent } from "@/components/ui/card";
-import { requireScopedRole } from "@/modules/auth";
-import { getTenantBusinessById } from "@/modules/websites";
+import { getTenantAccess } from "@/modules/access/access";
+import { requireAuth } from "@/modules/auth";
 
 export const instant = false;
 
@@ -14,12 +14,9 @@ async function BusinessUsersContent({
   locale: string;
   businessId: string;
 }) {
-  const current = await requireScopedRole(locale, "tenant", ["owner"]);
-  const business = await getTenantBusinessById(current.user.id, businessId);
-
-  if (!business) {
-    notFound();
-  }
+  await requireAuth(locale);
+  const access = await getTenantAccess("staff:manage", { businessId });
+  if (!access) notFound();
 
   const t = await getTranslations({ locale, namespace: "TenantDashboard" });
 

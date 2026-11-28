@@ -5,11 +5,10 @@ import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import {
-  getBusinessLoginContext,
-  getBusinessUserSession,
-} from "@/modules/business-users";
-import { BusinessLoginForm } from "@/modules/business-users/components/BusinessLoginForm";
+import { getHostSession } from "@/modules/access/session";
+import { SignInForm } from "@/modules/auth/components/SignInForm";
+import { getBusinessAuthSite } from "@/modules/auth/business-site";
+import { getRootHost } from "@/modules/auth/request-context";
 
 export const instant = false;
 
@@ -20,31 +19,47 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, tenant } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
-  const context = await getBusinessLoginContext(tenant);
-  if (!context) return {};
-  return { title: `${context.brandShort} — ${tenant}` };
+  const site = await getBusinessAuthSite(tenant);
+  if (!site) return {};
+  const copy = site.content.languages[locale] ?? site.content.languages.ka;
+  return { title: `${copy.brandShort} — ${tenant}` };
 }
 
-async function BusinessLoginContent({
+async function BusinessSignInContent({
   locale,
   tenant,
 }: {
   locale: string;
   tenant: string;
 }) {
-  const context = await getBusinessLoginContext(tenant);
-  if (!context) {
+  const site = await getBusinessAuthSite(tenant);
+  if (!site) {
     notFound();
   }
 
-  const viewer = await getBusinessUserSession();
-  if (viewer?.businessId === context.id) {
-    redirect({ href: `/s/${context.slug}/dashboard`, locale });
+  if (await getHostSession()) {
+    redirect({ href: "/dashboard", locale });
   }
+
+  const rootHost = getRootHost();
+  if (!rootHost) {
+    throw new Error("NEXT_PUBLIC_ROOT_DOMAIN must be configured for authentication.");
+  }
+  const protocol = process.env.NODE_ENV === "development" ? "http" : "https";
+  const rootUrl = `${protocol}://${rootHost}`;
+  const localePath = locale === routing.defaultLocale ? "" : `/${locale}`;
+  const forgotPasswordHref = new URL(
+    `${localePath}/forgot-password`,
+    rootUrl
+  ).toString();
 
   return (
     <main className="flex flex-1 items-center justify-center bg-background px-4 py-10">
-      <BusinessLoginForm slug={context.slug} brandShort={context.brandShort} />
+      <SignInForm
+        googleEnabled={false}
+        businessSlug={site.slug}
+        forgotPasswordHref={forgotPasswordHref}
+      />
     </main>
   );
 }
@@ -64,7 +79,7 @@ export default async function BusinessLoginPage({
 
   return (
     <Suspense fallback={null}>
-      <BusinessLoginContent locale={locale} tenant={tenant} />
+      <BusinessSignInContent locale={locale} tenant={tenant} />
     </Suspense>
   );
 }

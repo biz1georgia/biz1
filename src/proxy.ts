@@ -4,31 +4,10 @@ import { routing, type AppLocale } from "./i18n/routing";
 import {
   DRAFT_PREVIEW_COOKIE,
   DRAFT_SUBDOMAIN_SUFFIX,
-  RESERVED_SLUGS,
 } from "./modules/websites/constants";
+import { getWwwRedirectHost, parseHost } from "./modules/auth/host";
 
 const intlMiddleware = createMiddleware(routing);
-
-function extractSubdomain(hostHeader: string | null): string | null {
-  if (!hostHeader) return null;
-  const hostname = hostHeader.split(":")[0].toLowerCase().trim();
-  if (!hostname || hostname === "localhost" || hostname === "127.0.0.1") {
-    return null;
-  }
-
-  if (hostname.endsWith(".localhost")) {
-    const sub = hostname.slice(0, -".localhost".length);
-    return sub && !sub.includes(".") ? sub : null;
-  }
-
-  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.toLowerCase().trim();
-  if (rootDomain && hostname.endsWith(`.${rootDomain}`)) {
-    const sub = hostname.slice(0, -`.${rootDomain}`.length);
-    return sub && !sub.includes(".") ? sub : null;
-  }
-
-  return null;
-}
 
 function parseLocaleFromPath(pathname: string): {
   locale: AppLocale;
@@ -50,9 +29,37 @@ function parseLocaleFromPath(pathname: string): {
 }
 
 export default function proxy(request: NextRequest) {
-  const subdomain = extractSubdomain(request.headers.get("host"));
+  const host = request.headers.get("host");
+  const rootHost = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  const isDevelopment = process.env.NODE_ENV === "development";
+  const wwwRedirectHost = getWwwRedirectHost(
+    host,
+    rootHost,
+    isDevelopment
+  );
 
-  if (subdomain && !RESERVED_SLUGS.has(subdomain)) {
+  if (wwwRedirectHost) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.host = wwwRedirectHost;
+    return NextResponse.redirect(redirectUrl, 308);
+  }
+
+  if (
+    request.nextUrl.pathname === "/api/auth" ||
+    request.nextUrl.pathname.startsWith("/api/auth/")
+  ) {
+    return NextResponse.next();
+  }
+
+  const parsedHost = parseHost(
+    host,
+    rootHost,
+    isDevelopment
+  );
+  const subdomain =
+    parsedHost?.type === "business" ? parsedHost.slug : null;
+
+  if (subdomain) {
     const previewToken = request.nextUrl.searchParams.get("preview");
     if (previewToken && subdomain.endsWith(DRAFT_SUBDOMAIN_SUFFIX)) {
       const cleanUrl = request.nextUrl.clone();
@@ -88,5 +95,8 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/((?!api|trpc|_next|_vercel|.*\\..*).*)",
+  matcher: [
+    "/api/auth/:path*",
+    "/((?!api|trpc|_next|_vercel|.*\\..*).*)",
+  ],
 };

@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing, type AppLocale } from "@/i18n/routing";
-import { getCurrentSession } from "@/modules/auth";
 import {
   DRAFT_PREVIEW_COOKIE,
   DRAFT_SUBDOMAIN_SUFFIX,
@@ -44,15 +43,9 @@ async function TenantSiteContent({
 }) {
   if (tenant.endsWith(DRAFT_SUBDOMAIN_SUFFIX)) {
     const realSlug = tenant.slice(0, -DRAFT_SUBDOMAIN_SUFFIX.length);
-    const [cookieStore, session] = await Promise.all([
-      cookies(),
-      getCurrentSession(),
-    ]);
+    const cookieStore = await cookies();
     const previewToken = cookieStore.get(DRAFT_PREVIEW_COOKIE)?.value ?? null;
-    const site = await getDraftWebsiteBySlug(realSlug, {
-      viewer: session?.user ?? null,
-      previewToken,
-    });
+    const site = await getDraftWebsiteBySlug(realSlug, previewToken);
     if (!site) {
       notFound();
     }

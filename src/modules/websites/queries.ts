@@ -1,16 +1,20 @@
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
   business,
   businessType,
   tenant,
-  user,
   type LocalizedText,
 } from "@/db/schema";
-import type { UserType } from "@/modules/auth/roles";
 import {
-  createDraftPreviewToken,
+  getBusinessManageAccess,
+  getTenantAccess,
+  hasDraftPreviewAccess,
+  listAccessibleBusinesses,
+} from "@/modules/access/access";
+import {
   verifyDraftPreviewToken,
+  createDraftPreviewToken,
 } from "./preview-token";
 import { restaurantContentSchema, type RestaurantContent } from "./schemas";
 
@@ -35,6 +39,7 @@ export interface BusinessTypeWithTemplate {
 export interface BusinessWebsiteHeader {
   id: string;
   slug: string;
+  isTemplate: boolean;
   content: RestaurantContent;
 }
 
@@ -48,6 +53,7 @@ export async function getBusinessWebsiteHeaderBySlug(
     .select({
       id: business.id,
       slug: business.slug,
+      isTemplate: business.isTemplate,
       content: business.content,
     })
     .from(business)
@@ -65,7 +71,12 @@ export async function getBusinessWebsiteHeaderBySlug(
     return null;
   }
 
-  return { id: row.id, slug: row.slug, content: parsed.data };
+  return {
+    id: row.id,
+    slug: row.slug,
+    isTemplate: row.isTemplate,
+    content: parsed.data,
+  };
 }
 
 export async function getPublishedWebsiteBySlug(
@@ -108,56 +119,42 @@ export async function getPublishedWebsiteBySlug(
   };
 }
 
-export interface DraftPreviewAccess {
-  viewer?: { id: string; userType: UserType } | null;
-  previewToken?: string | null;
-}
-
 export async function getDraftWebsiteBySlug(
   slug: string,
-  access: DraftPreviewAccess
+  previewToken: string | null
 ): Promise<ResolvedWebsite | null> {
   const normalized = slug.trim().toLowerCase();
   if (!normalized) return null;
 
   const rows = await db
-    .select({
-      business,
-      ownerId: tenant.ownerId,
-    })
+    .select()
     .from(business)
-    .innerJoin(tenant, eq(business.tenantId, tenant.id))
     .where(eq(business.slug, normalized))
     .limit(1);
 
   const row = rows[0];
   if (!row) return null;
 
-  const hasSessionAccess =
-    Boolean(access.viewer) &&
-    (access.viewer?.userType === "platformAdmin" ||
-      row.ownerId === access.viewer?.id);
-  const hasTokenAccess =
-    Boolean(access.previewToken) &&
-    verifyDraftPreviewToken(access.previewToken!, {
-      businessId: row.business.id,
-      slug: row.business.slug,
-    });
+  const token = previewToken
+    ? verifyDraftPreviewToken(previewToken, {
+        businessId: row.id,
+        slug: row.slug,
+      })
+    : null;
 
-  if (!hasSessionAccess && !hasTokenAccess) {
+  if (!token || !(await hasDraftPreviewAccess(token.userId, row.id))) {
     return null;
   }
 
   // Once published with no newer draft edits, the draft preview site no longer exists
   const hasActiveDraft =
-    row.business.status === "draft" ||
-    JSON.stringify(row.business.content) !==
-      JSON.stringify(row.business.publishedContent ?? null);
+    row.status === "draft" ||
+    JSON.stringify(row.content) !== JSON.stringify(row.publishedContent ?? null);
   if (!hasActiveDraft) {
     return null;
   }
 
-  const parsed = restaurantContentSchema.safeParse(row.business.content);
+  const parsed = restaurantContentSchema.safeParse(row.content);
   if (!parsed.success) {
     console.error(
       `[Websites] Invalid draft content JSON for slug "${normalized}"`
@@ -166,12 +163,12 @@ export async function getDraftWebsiteBySlug(
   }
 
   return {
-    id: row.business.id,
-    tenantId: row.business.tenantId,
-    slug: row.business.slug,
-    businessTypeId: row.business.businessTypeId,
-    isTemplate: row.business.isTemplate,
-    themePreset: row.business.themePreset,
+    id: row.id,
+    tenantId: row.tenantId,
+    slug: row.slug,
+    businessTypeId: row.businessTypeId,
+    isTemplate: row.isTemplate,
+    themePreset: row.themePreset,
     content: parsed.data,
   };
 }
@@ -255,10 +252,7 @@ export interface AdminTenantBusiness {
 
 export interface AdminTenantSummary {
   id: string;
-  ownerId: string;
-  ownerName: string;
-  ownerEmail: string;
-  ownerUserType: UserType;
+  name: string;
   maxBusinesses: number;
   createdAt: string;
   businesses: AdminTenantBusiness[];
@@ -271,15 +265,11 @@ export async function listTenantsWithBusinesses(): Promise<
     db
       .select({
         id: tenant.id,
-        ownerId: tenant.ownerId,
+        name: tenant.name,
         maxBusinesses: tenant.maxBusinesses,
         createdAt: tenant.createdAt,
-        ownerName: user.name,
-        ownerEmail: user.email,
-        ownerUserType: user.userType,
       })
       .from(tenant)
-      .innerJoin(user, eq(tenant.ownerId, user.id))
       .orderBy(asc(tenant.createdAt)),
     db.select().from(business).orderBy(asc(business.createdAt)),
     db.select().from(businessType),
@@ -316,10 +306,7 @@ export async function listTenantsWithBusinesses(): Promise<
 
   return tenantRows.map((row) => ({
     id: row.id,
-    ownerId: row.ownerId,
-    ownerName: row.ownerName,
-    ownerEmail: row.ownerEmail,
-    ownerUserType: row.ownerUserType,
+    name: row.name,
     maxBusinesses: row.maxBusinesses,
     createdAt: row.createdAt.toISOString(),
     businesses: businessesByTenant.get(row.id) ?? [],
@@ -349,28 +336,40 @@ export interface TenantDashboardData {
 }
 
 export async function getTenantDashboardData(
-  ownerId: string
+  tenantId: string
 ): Promise<TenantDashboardData | null> {
+  const access = await getTenantAccess("business:read", { tenantId });
+  if (!access) return null;
+
   const tenantRows = await db
     .select()
     .from(tenant)
-    .where(eq(tenant.ownerId, ownerId))
+    .where(eq(tenant.id, tenantId))
     .limit(1);
 
   const currentTenant = tenantRows[0];
   if (!currentTenant) return null;
 
+  const accessibleBusinesses = await listAccessibleBusinesses(tenantId);
+  if (!accessibleBusinesses) return null;
+  const accessibleBusinessIds = accessibleBusinesses
+    .filter((item) => !item.isTemplate)
+    .map((item) => item.id);
+
   const [ownedBusinesses, activeTypes, templates] = await Promise.all([
-    db
-      .select()
-      .from(business)
-      .where(
-        and(
-          eq(business.tenantId, currentTenant.id),
-          eq(business.isTemplate, false)
-        )
-      )
-      .orderBy(asc(business.createdAt)),
+    accessibleBusinessIds.length > 0
+      ? db
+          .select()
+          .from(business)
+          .where(
+            and(
+              eq(business.tenantId, currentTenant.id),
+              eq(business.isTemplate, false),
+              inArray(business.id, accessibleBusinessIds)
+            )
+          )
+          .orderBy(asc(business.createdAt))
+      : Promise.resolve([]),
     db
       .select()
       .from(businessType)
@@ -423,21 +422,22 @@ export interface OwnedBusinessDetail extends ResolvedWebsite {
 }
 
 export async function getTenantBusinessById(
-  ownerId: string,
   businessId: string
 ): Promise<OwnedBusinessDetail | null> {
+  const access = await getBusinessManageAccess("business:read", businessId);
+  if (!access || access.isTemplate) return null;
+
   const rows = await db
     .select({
       business,
       businessTypeName: businessType.name,
     })
     .from(business)
-    .innerJoin(tenant, eq(business.tenantId, tenant.id))
     .innerJoin(businessType, eq(business.businessTypeId, businessType.id))
     .where(
       and(
         eq(business.id, businessId),
-        eq(tenant.ownerId, ownerId),
+        eq(business.tenantId, access.tenantId),
         eq(business.isTemplate, false)
       )
     )
@@ -457,7 +457,7 @@ export async function getTenantBusinessById(
   const previewToken = createDraftPreviewToken({
     businessId: row.business.id,
     slug: row.business.slug,
-    ownerId,
+    userId: access.userId,
   });
 
   return {

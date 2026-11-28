@@ -1,6 +1,8 @@
 import { Suspense, type ReactNode } from "react";
+import { notFound } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-shell/DashboardShell";
-import { requireBusinessUser } from "@/modules/business-users";
+import { getMyBusinessMembership } from "@/modules/access/access";
+import { requireAuth } from "@/modules/auth";
 
 export const instant = false;
 
@@ -13,16 +15,26 @@ async function BusinessDashboardGuard({
   tenant: string;
   children: ReactNode;
 }) {
-  const viewer = await requireBusinessUser(locale, tenant);
+  const [current, membership] = await Promise.all([
+    requireAuth(locale),
+    getMyBusinessMembership(),
+  ]);
+  if (
+    current.context.type !== "business" ||
+    !membership ||
+    membership.slug !== tenant.trim().toLowerCase()
+  ) {
+    notFound();
+  }
 
   return (
     <DashboardShell
+      context="business"
       user={{
-        name: viewer.name,
-        email: viewer.email,
-        userType: "businessUser",
-        businessSlug: tenant.trim().toLowerCase(),
+        name: current.user.name,
+        email: current.user.email,
       }}
+      businessSlug={membership.slug}
     >
       {children}
     </DashboardShell>

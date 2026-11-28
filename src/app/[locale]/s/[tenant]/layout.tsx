@@ -3,9 +3,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { UserMenu } from "@/components/global-header/UserMenu";
 import { routing, type AppLocale } from "@/i18n/routing";
-import { getBusinessUserSession } from "@/modules/business-users";
-import { BusinessUserMenu } from "@/modules/business-users/components/BusinessUserMenu";
 import {
   DRAFT_SUBDOMAIN_SUFFIX,
   getBusinessWebsiteHeaderBySlug,
@@ -32,8 +31,7 @@ async function TenantGlobalLayout({
     notFound();
   }
 
-  const [viewer, t, requestHeaders] = await Promise.all([
-    getBusinessUserSession(),
+  const [t, requestHeaders] = await Promise.all([
     getTranslations({ locale, namespace: "RestaurantSite" }),
     headers(),
   ]);
@@ -46,11 +44,11 @@ async function TenantGlobalLayout({
   const routeBase = isTenantSubdomain ? "" : `/s/${site.slug}`;
   const localePrefix = locale === routing.defaultLocale ? "" : `/${locale}`;
   const publicSiteHref = `${localePrefix}${routeBase}` || "/";
-  const signInHref =
-    `${publicSiteHref === "/" ? "" : publicSiteHref}/signin` || "/signin";
-  const dashboardHref = `${routeBase}/dashboard` || "/dashboard";
-  const businessSignInHref = `${routeBase}/signin` || "/signin";
-  const activeViewer = viewer?.businessId === site.id ? viewer : null;
+  const protocol = process.env.NODE_ENV === "development" ? "http" : "https";
+  const businessOrigin = rootDomain
+    ? `${protocol}://${site.slug}.${rootDomain}`
+    : null;
+  const canAuthenticate = !site.isTemplate;
 
   return (
     <>
@@ -61,15 +59,19 @@ async function TenantGlobalLayout({
           menu: t("navMenu"),
           contact: t("navContact"),
         }}
-        authHref={activeViewer ? undefined : signInHref}
-        authLabel={activeViewer ? undefined : t("signIn")}
+        authHref={
+          !canAuthenticate || isTenantSubdomain
+            ? undefined
+            : businessOrigin
+              ? `${businessOrigin}${localePrefix}/signin`
+              : undefined
+        }
+        authLabel={
+          !canAuthenticate || isTenantSubdomain ? undefined : t("signIn")
+        }
         authContent={
-          activeViewer ? (
-            <BusinessUserMenu
-              user={activeViewer}
-              dashboardHref={dashboardHref}
-              signInHref={businessSignInHref}
-            />
+          canAuthenticate && isTenantSubdomain ? (
+            <UserMenu dashboardHref="/dashboard" signInHref="/signin" />
           ) : undefined
         }
         brandHref={publicSiteHref}

@@ -5,50 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1795618547034,
-      "tag": "0000_tiresome_blue_marvel",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1795625664647,
-      "tag": "0001_optimal_lizard",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1795707898941,
-      "tag": "0002_aberrant_whiplash",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1795712001122,
-      "tag": "0003_dry_karnak",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1795800231433,
-      "tag": "0004_loving_captain_cross",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1795803034064,
-      "tag": "0005_blushing_norrin_radd",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1795891247498,
-      "tag": "0006_shiny_major_mapleleaf",
+      "when": 1795909044770,
+      "tag": "0000_glossy_skrulls",
       "breakpoints": true
     }
   ]

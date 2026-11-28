@@ -17,18 +17,25 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Link, useRouter } from "@/i18n/navigation";
+import { joinBusinessAction } from "@/modules/access/actions";
 import { signUp } from "@/modules/auth/auth-client";
-import { HOME_PATH_BY_USER_TYPE, type UserType } from "@/modules/auth/roles";
 import { signUpSchema, type SignUpInput } from "@/modules/auth/schemas";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 
 interface SignUpFormProps {
   googleEnabled: boolean;
+  businessSlug?: string;
 }
 
-export function SignUpForm({ googleEnabled }: SignUpFormProps) {
+export function SignUpForm({
+  googleEnabled,
+  businessSlug,
+}: SignUpFormProps) {
   const router = useRouter();
   const t = useTranslations("Auth");
+  const tBusiness = useTranslations("BusinessDashboard");
+  const dashboardHref = "/dashboard";
+  const showGoogle = googleEnabled && !businessSlug;
 
   const {
     register,
@@ -47,21 +54,31 @@ export function SignUpForm({ googleEnabled }: SignUpFormProps) {
     });
 
     if (result.error) {
+      if (result.error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
+        toast.error(t("emailExistsSignIn"));
+        router.push("/signin");
+        return;
+      }
       toast.error(result.error.message || t("genericError"));
       return;
     }
 
-    toast.success(t("signUpSuccess"));
-
-    const createdUser = result.data?.user as
-      | { userType?: UserType; onboardingCompleted?: boolean }
-      | undefined;
-
-    if (createdUser?.onboardingCompleted && createdUser.userType) {
-      router.push(HOME_PATH_BY_USER_TYPE[createdUser.userType]);
-    } else {
-      router.push("/onboarding");
+    if (businessSlug) {
+      const joinResult = await joinBusinessAction();
+      if (!joinResult.ok) {
+        toast.error(
+          joinResult.error === "blocked"
+            ? tBusiness("joinBlocked")
+            : tBusiness("joinError")
+        );
+        router.push(dashboardHref);
+        router.refresh();
+        return;
+      }
     }
+
+    toast.success(t("signUpSuccess"));
+    router.push(dashboardHref);
     router.refresh();
   };
 
@@ -69,19 +86,26 @@ export function SignUpForm({ googleEnabled }: SignUpFormProps) {
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle className="text-xl">{t("signUpTitle")}</CardTitle>
-        <CardDescription>{t("signUpDescription")}</CardDescription>
+        <CardDescription>
+          {t(
+            businessSlug ? "businessSignUpDescription" : "signUpDescription"
+          )}
+        </CardDescription>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4">
-        <GoogleAuthButton enabled={googleEnabled} />
-
-        <div className="relative flex items-center gap-3">
-          <Separator className="flex-1" />
-          <span className="text-xs text-muted-foreground">
-            {t("orContinueWithEmail")}
-          </span>
-          <Separator className="flex-1" />
-        </div>
+        {showGoogle && (
+          <>
+            <GoogleAuthButton enabled />
+            <div className="relative flex items-center gap-3">
+              <Separator className="flex-1" />
+              <span className="text-xs text-muted-foreground">
+                {t("orContinueWithEmail")}
+              </span>
+              <Separator className="flex-1" />
+            </div>
+          </>
+        )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">

@@ -23,31 +23,38 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
-import type { UserType } from "@/modules/auth/roles";
-import type { TenantSidebarBusiness } from "@/modules/websites/queries";
 
-interface DashboardShellProps {
-  user: {
-    name: string;
-    email: string;
-    userType: UserType;
-  } | {
-    name: string;
-    email: string;
-    userType: "businessUser";
-    businessSlug: string;
-  };
-  businesses?: TenantSidebarBusiness[];
-  userMenu?: ReactNode;
-  children: ReactNode;
+interface SidebarBusiness {
+  id: string;
+  slug: string;
+  status: "draft" | "published";
+  canEditWebsite: boolean;
+  canManageStaff: boolean;
 }
 
-export function DashboardShell({
-  user,
-  businesses = [],
-  userMenu,
-  children,
-}: DashboardShellProps) {
+interface SidebarTenant {
+  tenantId: string;
+  tenantName: string;
+  businesses: SidebarBusiness[];
+}
+
+type DashboardShellProps =
+  | {
+      context: "platform";
+      user: { name: string; email: string };
+      canReadTenants: boolean;
+      canManageTemplates: boolean;
+      tenants: SidebarTenant[];
+      children: ReactNode;
+    }
+  | {
+      context: "business";
+      user: { name: string; email: string };
+      businessSlug: string;
+      children: ReactNode;
+    };
+
+export function DashboardShell(props: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const t = useTranslations("Dashboard");
@@ -55,13 +62,22 @@ export function DashboardShell({
   const activeBusinessMatch = /^\/dashboard\/b\/([^/]+)/.exec(pathname);
   const activeBusinessId = activeBusinessMatch?.[1] ?? null;
   const activeBusiness =
-    businesses.find((b) => b.id === activeBusinessId) ?? null;
+    props.context === "platform"
+      ? props.tenants
+          .flatMap((tenant) => tenant.businesses)
+          .find((business) => business.id === activeBusinessId) ?? null
+      : null;
+  const businessRouteBase =
+    props.context === "business" &&
+    pathname.startsWith(`/s/${props.businessSlug}/`)
+      ? `/s/${props.businessSlug}`
+      : "";
 
   const topNavItems =
-    user.userType === "businessUser"
+    props.context === "business"
       ? [
           {
-            href: `/s/${user.businessSlug}/dashboard`,
+            href: `${businessRouteBase}/dashboard` || "/dashboard",
             label: t("nav.overview"),
             icon: LayoutDashboardIcon,
           },
@@ -72,13 +88,17 @@ export function DashboardShell({
             label: t("nav.overview"),
             icon: LayoutDashboardIcon,
           },
-          ...(user.userType === "platformAdmin"
+          ...(props.canReadTenants
             ? [
                 {
                   href: "/dashboard/tenants",
                   label: t("nav.tenants"),
                   icon: Building2Icon,
                 },
+              ]
+            : []),
+          ...(props.canManageTemplates
+            ? [
                 {
                   href: "/dashboard/demos",
                   label: t("nav.demos"),
@@ -110,74 +130,113 @@ export function DashboardShell({
         })}
       </div>
 
-      {user.userType === "tenant" && businesses.length > 0 && (
+      {props.context === "platform" && props.tenants.length > 0 && (
         <>
           <Separator />
-          <div className="flex flex-col gap-1.5">
-            <span className="px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              {t("nav.businesses")}
-            </span>
+          <div className="flex flex-col gap-3">
+            {props.tenants.map((tenant) => (
+              <div key={tenant.tenantId} className="flex flex-col gap-1.5">
+                <span className="px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  {tenant.tenantName}
+                </span>
 
-            {businesses.map((biz) => {
-              const isSelected = activeBusinessId === biz.id;
-              const websiteHref = `/dashboard/b/${biz.id}/website`;
-              const usersHref = `/dashboard/b/${biz.id}/users`;
+                {tenant.businesses.map((business) => {
+                  const isSelected = activeBusinessId === business.id;
+                  const websiteHref = `/dashboard/b/${business.id}/website`;
+                  const usersHref = `/dashboard/b/${business.id}/users`;
+                  const defaultHref = business.canEditWebsite
+                    ? websiteHref
+                    : business.canManageStaff
+                      ? usersHref
+                      : null;
 
-              return (
-                <div key={biz.id} className="flex flex-col gap-1">
-                  <Button
-                    variant={isSelected ? "secondary" : "ghost"}
-                    nativeButton={false}
-                    className="w-full justify-between gap-2"
-                    render={<Link href={websiteHref} onClick={onSelect} />}
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <StoreIcon className="size-4 shrink-0" />
-                      <span className="truncate font-mono text-xs">
-                        {biz.slug}
-                      </span>
-                    </span>
-                    <Badge
-                      variant={
-                        biz.status === "published" ? "default" : "outline"
-                      }
-                      className="text-[10px]"
-                    >
-                      {biz.status === "published"
-                        ? t("statusPublishedShort")
-                        : t("statusDraftShort")}
-                    </Badge>
-                  </Button>
+                  return (
+                    <div key={business.id} className="flex flex-col gap-1">
+                      {defaultHref ? (
+                        <Button
+                          variant={isSelected ? "secondary" : "ghost"}
+                          nativeButton={false}
+                          className="w-full justify-between gap-2"
+                          render={<Link href={defaultHref} onClick={onSelect} />}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <StoreIcon className="size-4 shrink-0" />
+                            <span className="truncate font-mono text-xs">
+                              {business.slug}
+                            </span>
+                          </span>
+                          <Badge
+                            variant={
+                              business.status === "published"
+                                ? "default"
+                                : "outline"
+                            }
+                            className="text-[10px]"
+                          >
+                            {business.status === "published"
+                              ? t("statusPublishedShort")
+                              : t("statusDraftShort")}
+                          </Badge>
+                        </Button>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2 px-2 py-2 text-sm text-muted-foreground">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <StoreIcon className="size-4 shrink-0" />
+                          <span className="truncate font-mono text-xs">
+                            {business.slug}
+                          </span>
+                        </span>
+                          <Badge variant="outline" className="text-[10px]">
+                            {business.status === "published"
+                              ? t("statusPublishedShort")
+                              : t("statusDraftShort")}
+                          </Badge>
+                        </div>
+                      )}
 
-                  {isSelected && (
-                    <div className="ml-4 flex flex-col gap-0.5 border-l border-border pl-2">
-                      <Button
-                        variant={
-                          pathname === websiteHref ? "secondary" : "ghost"
-                        }
-                        size="sm"
-                        nativeButton={false}
-                        className="w-full justify-start gap-2"
-                        render={<Link href={websiteHref} onClick={onSelect} />}
-                      >
-                        <GlobeIcon className="size-3.5" />
-                        <span>{t("nav.website")}</span>
-                      </Button>
-                      <Button
-                        variant={pathname === usersHref ? "secondary" : "ghost"}
-                        size="sm"
-                        nativeButton={false}
-                        className="w-full justify-start gap-2"
-                        render={<Link href={usersHref} onClick={onSelect} />}
-                      >
-                        <UsersIcon className="size-3.5" />
-                        <span>{t("nav.users")}</span>
-                      </Button>
+                      {isSelected && (
+                        <div className="ml-4 flex flex-col gap-0.5 border-l border-border pl-2">
+                          {business.canEditWebsite && (
+                            <Button
+                              variant={
+                                pathname === websiteHref
+                                  ? "secondary"
+                                  : "ghost"
+                              }
+                              size="sm"
+                              nativeButton={false}
+                              className="w-full justify-start gap-2"
+                              render={
+                                <Link href={websiteHref} onClick={onSelect} />
+                              }
+                            >
+                              <GlobeIcon className="size-3.5" />
+                              <span>{t("nav.website")}</span>
+                            </Button>
+                          )}
+                          {business.canManageStaff && (
+                            <Button
+                              variant={
+                                pathname === usersHref ? "secondary" : "ghost"
+                              }
+                              size="sm"
+                              nativeButton={false}
+                              className="w-full justify-start gap-2"
+                              render={
+                                <Link href={usersHref} onClick={onSelect} />
+                              }
+                            >
+                              <UsersIcon className="size-3.5" />
+                              <span>{t("nav.users")}</span>
+                            </Button>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            ))}
           </div>
         </>
       )}
@@ -186,10 +245,9 @@ export function DashboardShell({
 
   return (
     <div
-      data-user-type={user.userType}
+      data-dashboard-context={props.context}
       className="flex flex-1 bg-(--dashboard-bg) transition-colors"
     >
-      {/* Desktop Left Sidebar */}
       <aside className="hidden w-60 shrink-0 border-r border-border bg-card/40 md:flex md:flex-col">
         <div className="sticky top-14 flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1 px-2">
@@ -197,14 +255,13 @@ export function DashboardShell({
               {t("workspaceLabel")}
             </span>
             <span className="truncate text-sm font-semibold text-foreground">
-              {user.name}
+              {props.user.name}
             </span>
           </div>
           {renderNav()}
         </div>
       </aside>
 
-      {/* Main Column with Dashboard Sub-Header */}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-12 items-center justify-between gap-4 border-b border-border bg-background/80 px-4 sm:px-6">
           <div className="flex items-center gap-2">
@@ -234,11 +291,11 @@ export function DashboardShell({
             <span className="text-sm font-semibold text-foreground">
               {t("title")}
             </span>
-            {user.userType === "businessUser" ? (
+            {props.context === "business" ? (
               <>
                 <span className="text-muted-foreground">/</span>
                 <Badge variant="secondary" className="font-mono text-xs">
-                  {user.businessSlug}
+                  {props.businessSlug}
                 </Badge>
               </>
             ) : activeBusiness ? (
@@ -251,14 +308,11 @@ export function DashboardShell({
             ) : null}
           </div>
 
-          {userMenu ??
-            (user.userType === "businessUser" ? null : (
-              <UserMenu showNavigation={false} />
-            ))}
+          {props.context === "platform" && <UserMenu showNavigation={false} />}
         </div>
 
         <div className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
-          {children}
+          {props.children}
         </div>
       </div>
     </div>
