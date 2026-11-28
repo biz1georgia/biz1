@@ -300,7 +300,7 @@ export function TenantOverview({ data }: TenantOverviewProps) {
                   <span>{t("manageUsers")}</span>
                 </Link>
 
-                {biz.status === "published" && (
+                {biz.status === "published" && !biz.hasUnpublishedChanges && (
                   <a
                     href={siteUrl}
                     target="_blank"

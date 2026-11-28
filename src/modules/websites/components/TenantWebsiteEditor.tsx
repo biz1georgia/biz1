@@ -363,7 +363,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {status === "published" && (
+          {status === "published" && !hasUnpublishedChanges && (
             <a
               href={liveSiteUrl}
               target="_blank"

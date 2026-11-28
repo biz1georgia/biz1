@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 interface WebsiteHeaderProps {
   brandShort: string;
-  labels: {
+  labels?: {
     spaces: string;
     menu: string;
     contact: string;
@@ -22,34 +22,36 @@ export function WebsiteHeader({ brandShort, labels }: WebsiteHeaderProps) {
           {brandShort}
         </a>
 
-        <nav aria-label="Restaurant navigation" className="hidden md:block">
-          <ul className="flex items-center gap-1">
-            <li>
-              <a
-                href="#spaces"
-                className={buttonVariants({ variant: "ghost", size: "sm" })}
-              >
-                {labels.spaces}
-              </a>
-            </li>
-            <li>
-              <a
-                href="#menu"
-                className={buttonVariants({ variant: "ghost", size: "sm" })}
-              >
-                {labels.menu}
-              </a>
-            </li>
-            <li>
-              <a
-                href="#contact"
-                className={buttonVariants({ variant: "ghost", size: "sm" })}
-              >
-                {labels.contact}
-              </a>
-            </li>
-          </ul>
-        </nav>
+        {labels && (
+          <nav aria-label="Restaurant navigation" className="hidden md:block">
+            <ul className="flex items-center gap-1">
+              <li>
+                <a
+                  href="#spaces"
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}
+                >
+                  {labels.spaces}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#menu"
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}
+                >
+                  {labels.menu}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#contact"
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}
+                >
+                  {labels.contact}
+                </a>
+              </li>
+            </ul>
+          </nav>
+        )}
 
         <div className="flex items-center gap-1.5">
           <LanguageSwitcher />

@@ -211,6 +211,7 @@ export interface AdminTenantBusiness {
   businessTypeName: LocalizedText;
   isTemplate: boolean;
   status: "draft" | "published";
+  hasUnpublishedChanges: boolean;
   themePreset: string;
   createdAt: string;
   usersCount: number;
@@ -266,6 +267,10 @@ export async function listTenantsWithBusinesses(): Promise<
       },
       isTemplate: row.isTemplate,
       status: row.status,
+      hasUnpublishedChanges:
+        row.status === "published" &&
+        JSON.stringify(row.content) !==
+          JSON.stringify(row.publishedContent ?? null),
       themePreset: row.themePreset,
       createdAt: row.createdAt.toISOString(),
       usersCount: 0,
@@ -289,6 +294,7 @@ export interface TenantSidebarBusiness {
   id: string;
   slug: string;
   status: "draft" | "published";
+  hasUnpublishedChanges: boolean;
   businessTypeId: string;
   businessTypeName: LocalizedText;
 }
@@ -352,6 +358,10 @@ export async function getTenantDashboardData(
       id: row.id,
       slug: row.slug,
       status: row.status,
+      hasUnpublishedChanges:
+        row.status === "published" &&
+        JSON.stringify(row.content) !==
+          JSON.stringify(row.publishedContent ?? null),
       businessTypeId: row.businessTypeId,
       businessTypeName: typeMap.get(row.businessTypeId) ?? {
         ka: row.businessTypeId,

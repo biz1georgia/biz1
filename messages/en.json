@@ -256,5 +256,63 @@
       "quota_exceeded": "You have reached your tenant business limit.",
       "generic": "Something went wrong — please check your fields and try again."
     }
+  },
+  "BusinessAuth": {
+    "signInTitle": "Sign in",
+    "signInDescription": "Sign in to your account on this business site.",
+    "signUpTitle": "Create account",
+    "signUpDescription": "Create an account for this business.",
+    "nameLabel": "Name",
+    "namePlaceholder": "Your name",
+    "emailLabel": "Email",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Min. 8 characters",
+    "confirmPasswordLabel": "Confirm password",
+    "confirmPasswordPlaceholder": "Re-enter password",
+    "signInButton": "Sign in",
+    "signUpButton": "Sign up",
+    "submitting": "Please wait...",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?",
+    "signInSuccess": "Signed in successfully",
+    "signUpSuccess": "Account created",
+    "validation": {
+      "invalidEmail": "Enter a valid email.",
+      "passwordMin": "Password must be at least 8 characters.",
+      "passwordsMismatch": "Passwords do not match."
+    },
+    "errors": {
+      "invalid_input": "Please check the entered data.",
+      "business_not_found": "Business not found.",
+      "email_taken": "This email is already registered.",
+      "invalid_credentials": "Incorrect email or password."
+    }
+  },
+  "Members": {
+    "title": "Business members",
+    "description": "Invite platform users to access this business dashboard.",
+    "emailLabel": "User email",
+    "emailPlaceholder": "name@example.com",
+    "roleLabel": "Role",
+    "roles": {
+      "admin": "Admin",
+      "adminHint": "Manages site and billing",
+      "reviewer": "Reviewer",
+      "reviewerHint": "Read-only stats access"
+    },
+    "inviteButton": "Invite",
+    "inviting": "Sending...",
+    "invited": "Member added",
+    "removed": "Member removed",
+    "empty": "No members yet.",
+    "removeAria": "Remove member",
+    "errors": {
+      "invalidEmail": "Enter a valid email.",
+      "invalid_input": "Please check the entered data.",
+      "unauthorized": "Please sign in first.",
+      "forbidden": "You do not have permission for this action.",
+      "user_not_found": "No user found with this email."
+    }
   }
 }

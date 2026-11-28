@@ -256,5 +256,63 @@
       "quota_exceeded": "თქვენი ტენანტის ბიზნესების ლიმიტი ამოწურულია.",
       "generic": "დაფიქსირდა შეცდომა — შეამოწმეთ ველები და სცადეთ თავიდან."
     }
+  },
+  "BusinessAuth": {
+    "signInTitle": "შესვლა",
+    "signInDescription": "შედით თქვენს ანგარიშზე ამ ბიზნესის საიტზე.",
+    "signUpTitle": "რეგისტრაცია",
+    "signUpDescription": "შექმენით ანგარიში ამ ბიზნესისთვის.",
+    "nameLabel": "სახელი",
+    "namePlaceholder": "თქვენი სახელი",
+    "emailLabel": "ელფოსტა",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "პაროლი",
+    "passwordPlaceholder": "მინ. 8 სიმბოლო",
+    "confirmPasswordLabel": "გაიმეორეთ პაროლი",
+    "confirmPasswordPlaceholder": "გაიმეორეთ პაროლი",
+    "signInButton": "შესვლა",
+    "signUpButton": "რეგისტრაცია",
+    "submitting": "მიმდინარეობს...",
+    "noAccount": "არ გაქვთ ანგარიში?",
+    "haveAccount": "უკვე გაქვთ ანგარიში?",
+    "signInSuccess": "წარმატებით შეხვედით",
+    "signUpSuccess": "ანგარიში შეიქმნა",
+    "validation": {
+      "invalidEmail": "შეიყვანეთ სწორი ელფოსტა.",
+      "passwordMin": "პაროლი მინიმუმ 8 სიმბოლო უნდა იყოს.",
+      "passwordsMismatch": "პაროლები არ ემთხვევა."
+    },
+    "errors": {
+      "invalid_input": "შეამოწმეთ შეყვანილი მონაცემები.",
+      "business_not_found": "ბიზნესი ვერ მოიძებნა.",
+      "email_taken": "ეს ელფოსტა უკვე დარეგისტრირებულია.",
+      "invalid_credentials": "არასწორი ელფოსტა ან პაროლი."
+    }
+  },
+  "Members": {
+    "title": "ბიზნესის წევრები",
+    "description": "მიიწვიეთ პლატფორმის მომხმარებლები ამ ბიზნესის დაშბორდზე წვდომისთვის.",
+    "emailLabel": "მომხმარებლის ელფოსტა",
+    "emailPlaceholder": "name@example.com",
+    "roleLabel": "როლი",
+    "roles": {
+      "admin": "ადმინი",
+      "adminHint": "მართავს საიტს და ბილინგს",
+      "reviewer": "რევიუვერი",
+      "reviewerHint": "ხედავს მხოლოდ სტატისტიკას"
+    },
+    "inviteButton": "მიწვევა",
+    "inviting": "იგზავნება...",
+    "invited": "წევრი დაემატა",
+    "removed": "წევრი წაიშალა",
+    "empty": "წევრები ჯერ არ არის.",
+    "removeAria": "წევრის წაშლა",
+    "errors": {
+      "invalidEmail": "შეიყვანეთ სწორი ელფოსტა.",
+      "invalid_input": "შეამოწმეთ შეყვანილი მონაცემები.",
+      "unauthorized": "გთხოვთ, ჯერ შეხვიდეთ.",
+      "forbidden": "არ გაქვთ ამ მოქმედების უფლება.",
+      "user_not_found": "მომხმარებელი ამ ელფოსტით ვერ მოიძებნა."
+    }
   }
 }

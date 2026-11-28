@@ -256,5 +256,63 @@
       "quota_exceeded": "Достигнут лимит бизнесов для вашего тенанта.",
       "generic": "Произошла ошибка — проверьте поля и попробуйте снова."
     }
+  },
+  "BusinessAuth": {
+    "signInTitle": "Вход",
+    "signInDescription": "Войдите в свою учётную запись на сайте этого бизнеса.",
+    "signUpTitle": "Регистрация",
+    "signUpDescription": "Создайте учётную запись для этого бизнеса.",
+    "nameLabel": "Имя",
+    "namePlaceholder": "Ваше имя",
+    "emailLabel": "Эл. почта",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "Пароль",
+    "passwordPlaceholder": "Мин. 8 символов",
+    "confirmPasswordLabel": "Повторите пароль",
+    "confirmPasswordPlaceholder": "Введите пароль ещё раз",
+    "signInButton": "Войти",
+    "signUpButton": "Зарегистрироваться",
+    "submitting": "Подождите...",
+    "noAccount": "Нет аккаунта?",
+    "haveAccount": "Уже есть аккаунт?",
+    "signInSuccess": "Вы успешно вошли",
+    "signUpSuccess": "Аккаунт создан",
+    "validation": {
+      "invalidEmail": "Введите корректную эл. почту.",
+      "passwordMin": "Пароль должен быть не менее 8 символов.",
+      "passwordsMismatch": "Пароли не совпадают."
+    },
+    "errors": {
+      "invalid_input": "Проверьте введённые данные.",
+      "business_not_found": "Бизнес не найден.",
+      "email_taken": "Эта почта уже зарегистрирована.",
+      "invalid_credentials": "Неверная почта или пароль."
+    }
+  },
+  "Members": {
+    "title": "Участники бизнеса",
+    "description": "Приглашайте пользователей платформы для доступа к панели этого бизнеса.",
+    "emailLabel": "Эл. почта пользователя",
+    "emailPlaceholder": "name@example.com",
+    "roleLabel": "Роль",
+    "roles": {
+      "admin": "Админ",
+      "adminHint": "Управляет сайтом и биллингом",
+      "reviewer": "Ревьюер",
+      "reviewerHint": "Доступ только к статистике"
+    },
+    "inviteButton": "Пригласить",
+    "inviting": "Отправка...",
+    "invited": "Участник добавлен",
+    "removed": "Участник удалён",
+    "empty": "Участников пока нет.",
+    "removeAria": "Удалить участника",
+    "errors": {
+      "invalidEmail": "Введите корректную эл. почту.",
+      "invalid_input": "Проверьте введённые данные.",
+      "unauthorized": "Сначала войдите в систему.",
+      "forbidden": "У вас нет прав на это действие.",
+      "user_not_found": "Пользователь с такой почтой не найден."
+    }
   }
 }

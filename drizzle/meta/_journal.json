@@ -43,6 +43,13 @@
       "when": 1795803034064,
       "tag": "0005_blushing_norrin_radd",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795891247498,
+      "tag": "0006_shiny_major_mapleleaf",
+      "breakpoints": true
     }
   ]
 }

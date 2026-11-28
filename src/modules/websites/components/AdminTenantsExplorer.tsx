@@ -175,7 +175,7 @@ export function AdminTenantsExplorer({ tenants }: AdminTenantsExplorerProps) {
                                         </span>
                                       </div>
 
-                                      {biz.status === "published" && (
+                                      {biz.status === "published" && !biz.hasUnpublishedChanges && (
                                         <div className="flex items-end">
                                           <a
                                             href={siteUrl}
