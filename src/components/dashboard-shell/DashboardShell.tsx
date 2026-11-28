@@ -251,7 +251,10 @@ export function DashboardShell({
             ) : null}
           </div>
 
-          {userMenu ?? <UserMenu showNavigation={false} />}
+          {userMenu ??
+            (user.userType === "businessUser" ? null : (
+              <UserMenu showNavigation={false} />
+            ))}
         </div>
 
         <div className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">

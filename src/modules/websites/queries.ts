@@ -32,6 +32,42 @@ export interface BusinessTypeWithTemplate {
   template: ResolvedWebsite | null;
 }
 
+export interface BusinessWebsiteHeader {
+  id: string;
+  slug: string;
+  content: RestaurantContent;
+}
+
+export async function getBusinessWebsiteHeaderBySlug(
+  slug: string
+): Promise<BusinessWebsiteHeader | null> {
+  const normalized = slug.trim().toLowerCase();
+  if (!normalized) return null;
+
+  const rows = await db
+    .select({
+      id: business.id,
+      slug: business.slug,
+      content: business.content,
+    })
+    .from(business)
+    .where(eq(business.slug, normalized))
+    .limit(1);
+
+  const row = rows[0];
+  if (!row) return null;
+
+  const parsed = restaurantContentSchema.safeParse(row.content);
+  if (!parsed.success) {
+    console.error(
+      `[Websites] Invalid content JSON for business header with slug "${normalized}"`
+    );
+    return null;
+  }
+
+  return { id: row.id, slug: row.slug, content: parsed.data };
+}
+
 export async function getPublishedWebsiteBySlug(
   slug: string
 ): Promise<ResolvedWebsite | null> {

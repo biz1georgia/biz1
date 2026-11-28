@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import {
   businessUserSignInAction,
   businessUserSignUpAction,
@@ -37,8 +37,12 @@ type Mode = "signin" | "signup";
 
 export function BusinessLoginForm({ slug, brandShort }: BusinessLoginFormProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const t = useTranslations("BusinessAuth");
   const [mode, setMode] = useState<Mode>("signin");
+  const dashboardHref = pathname.startsWith(`/s/${slug}/`)
+    ? `/s/${slug}/dashboard`
+    : "/dashboard";
 
   const signInForm = useForm<BusinessUserSignInInput>({
     resolver: zodResolver(businessUserSignInSchema),
@@ -57,7 +61,7 @@ export function BusinessLoginForm({ slug, brandShort }: BusinessLoginFormProps) 
       return;
     }
     toast.success(t("signInSuccess"));
-    router.push(`/s/${slug}/dashboard`);
+    router.push(dashboardHref);
     router.refresh();
   };
 
@@ -68,7 +72,7 @@ export function BusinessLoginForm({ slug, brandShort }: BusinessLoginFormProps) 
       return;
     }
     toast.success(t("signUpSuccess"));
-    router.push(`/s/${slug}/dashboard`);
+    router.push(dashboardHref);
     router.refresh();
   };
 

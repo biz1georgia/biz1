@@ -1,6 +1,10 @@
 "use client";
 
-import { LogOutIcon, UserIcon } from "lucide-react";
+import {
+  LayoutDashboardIcon,
+  LogOutIcon,
+  UserIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -21,7 +25,8 @@ import type { BusinessUserSessionViewer } from "../session";
 
 interface BusinessUserMenuProps {
   user: BusinessUserSessionViewer;
-  slug: string;
+  dashboardHref: string;
+  signInHref: string;
 }
 
 function getInitials(name: string): string {
@@ -35,7 +40,11 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-export function BusinessUserMenu({ user, slug }: BusinessUserMenuProps) {
+export function BusinessUserMenu({
+  user,
+  dashboardHref,
+  signInHref,
+}: BusinessUserMenuProps) {
   const router = useRouter();
   const t = useTranslations("BusinessDashboard");
   const tUserMenu = useTranslations("UserMenu");
@@ -48,7 +57,7 @@ export function BusinessUserMenu({ user, slug }: BusinessUserMenuProps) {
     }
 
     toast.success(tUserMenu("signedOut"));
-    router.push(`/s/${slug}/signin`);
+    router.push(signInHref);
     router.refresh();
   };
 
@@ -96,6 +105,14 @@ export function BusinessUserMenu({ user, slug }: BusinessUserMenuProps) {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
 
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={() => router.push(dashboardHref)}
+          className="flex items-center gap-2"
+        >
+          <LayoutDashboardIcon className="size-4" />
+          <span>{t("dashboard")}</span>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"

@@ -1,7 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { DashboardShell } from "@/components/dashboard-shell/DashboardShell";
 import { requireBusinessUser } from "@/modules/business-users";
-import { BusinessUserMenu } from "@/modules/business-users/components/BusinessUserMenu";
 
 export const instant = false;
 
@@ -24,7 +23,6 @@ async function BusinessDashboardGuard({
         userType: "businessUser",
         businessSlug: tenant.trim().toLowerCase(),
       }}
-      userMenu={<BusinessUserMenu user={viewer} slug={tenant} />}
     >
       {children}
     </DashboardShell>

@@ -13,6 +13,7 @@ export {
   SLUG_REGEX,
 } from "./constants";
 export {
+  getBusinessWebsiteHeaderBySlug,
   getDraftWebsiteBySlug,
   getPublishedWebsiteBySlug,
   getTemplateByBusinessType,
@@ -24,6 +25,7 @@ export {
   type AdminTenantSummary,
   type AvailableBusinessTypeOption,
   type BusinessTypeWithTemplate,
+  type BusinessWebsiteHeader,
   type DraftPreviewAccess,
   type OwnedBusinessDetail,
   type ResolvedWebsite,

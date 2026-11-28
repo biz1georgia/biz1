@@ -10,7 +10,6 @@ import {
   getBusinessUserSession,
 } from "@/modules/business-users";
 import { BusinessLoginForm } from "@/modules/business-users/components/BusinessLoginForm";
-import { WebsiteHeader } from "@/modules/websites/components/WebsiteHeader";
 
 export const instant = false;
 
@@ -44,12 +43,9 @@ async function BusinessLoginContent({
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      <WebsiteHeader brandShort={context.brandShort} />
-      <main className="flex flex-1 items-center justify-center px-4 py-10">
-        <BusinessLoginForm slug={context.slug} brandShort={context.brandShort} />
-      </main>
-    </div>
+    <main className="flex flex-1 items-center justify-center bg-background px-4 py-10">
+      <BusinessLoginForm slug={context.slug} brandShort={context.brandShort} />
+    </main>
   );
 }
 

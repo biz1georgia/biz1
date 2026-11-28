@@ -124,6 +124,7 @@
   },
   "BusinessDashboard": {
     "accountMenu": "ბიზნესის ანგარიშის მენიუ",
+    "dashboard": "დაშბორდი",
     "welcome": "მოგესალმებით, {name}",
     "description": "თქვენი ბიზნესის პირადი სამუშაო სივრცე.",
     "accountTitle": "ანგარიშის ინფორმაცია",

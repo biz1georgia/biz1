@@ -124,6 +124,7 @@
   },
   "BusinessDashboard": {
     "accountMenu": "Business account menu",
+    "dashboard": "Dashboard",
     "welcome": "Welcome, {name}",
     "description": "Your private workspace for this business.",
     "accountTitle": "Account information",
