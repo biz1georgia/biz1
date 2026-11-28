@@ -152,7 +152,8 @@
     "phonesLabel": "Phone",
     "openMap": "Open in Maps",
     "draftPreviewBadge": "Draft",
-    "draftPreviewBanner": "Preview mode — this website is not published yet and is only visible to you."
+    "draftPreviewBanner": "Preview mode — this website is not published yet and is only visible to you.",
+    "signIn": "Sign in"
   },
   "AdminDemos": {
     "title": "Demo Templates",

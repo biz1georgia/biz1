@@ -9,9 +9,16 @@ interface WebsiteHeaderProps {
     menu: string;
     contact: string;
   };
+  authHref?: string;
+  authLabel?: string;
 }
 
-export function WebsiteHeader({ brandShort, labels }: WebsiteHeaderProps) {
+export function WebsiteHeader({
+  brandShort,
+  labels,
+  authHref,
+  authLabel,
+}: WebsiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -54,6 +61,14 @@ export function WebsiteHeader({ brandShort, labels }: WebsiteHeaderProps) {
         )}
 
         <div className="flex items-center gap-1.5">
+          {authHref && authLabel && (
+            <a
+              href={authHref}
+              className={buttonVariants({ variant: "default", size: "sm" })}
+            >
+              {authLabel}
+            </a>
+          )}
           <LanguageSwitcher />
           <ThemeToggle />
         </div>

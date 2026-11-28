@@ -27,7 +27,7 @@ export async function requireBusinessUser(
   const businessId = await getBusinessIdBySlug(slug);
 
   if (!viewer || !businessId || viewer.businessId !== businessId) {
-    redirect({ href: `/s/${slug}/login`, locale });
+    redirect({ href: `/s/${slug}/signin`, locale });
   }
 
   return viewer!;

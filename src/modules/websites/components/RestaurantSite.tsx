@@ -27,6 +27,7 @@ interface RestaurantSiteProps {
   locale: AppLocale;
   mode?: "public" | "editor";
   isDraftPreview?: boolean;
+  authHref?: string;
 }
 
 export async function RestaurantSite({
@@ -34,8 +35,10 @@ export async function RestaurantSite({
   locale,
   mode = "public",
   isDraftPreview = false,
+  authHref,
 }: RestaurantSiteProps) {
   const t = await getTranslations({ locale, namespace: "RestaurantSite" });
+  const authLabel = authHref ? t("signIn") : undefined;
   const copy = content.languages[locale] ?? content.languages.ka;
   const { shared } = content;
   const mapsUrl = `https://www.google.com/maps?q=${shared.coordinates.lat},${shared.coordinates.lng}`;
@@ -64,6 +67,8 @@ export async function RestaurantSite({
           menu: t("navMenu"),
           contact: t("navContact"),
         }}
+        authHref={mode === "public" && !isDraftPreview ? authHref : undefined}
+        authLabel={authLabel}
       />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-4 py-10 sm:px-6 sm:py-14">

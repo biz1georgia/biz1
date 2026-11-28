@@ -16,7 +16,6 @@ export const RESERVED_SLUGS = new Set([
   "onboarding",
   "signin",
   "signup",
-  "login",
   "s",
 ]);
 

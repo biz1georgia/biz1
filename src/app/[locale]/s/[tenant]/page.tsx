@@ -72,7 +72,16 @@ async function TenantSiteContent({
     notFound();
   }
 
-  return <RestaurantSite content={site.content} locale={locale} mode="public" />;
+  const localePath = locale === "ka" ? "" : `/${locale}`;
+
+  return (
+    <RestaurantSite
+      content={site.content}
+      locale={locale}
+      mode="public"
+      authHref={`${localePath}/signin`}
+    />
+  );
 }
 
 export default async function TenantPage({
