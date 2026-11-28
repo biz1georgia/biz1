@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { db } from "@/db";
 import { businessUser, businessUserSession } from "@/db/schema";
 import {
@@ -72,6 +73,9 @@ export async function getBusinessUserSession(): Promise<BusinessUserSessionViewe
   const token = cookieStore.get(BUSINESS_USER_SESSION_COOKIE)?.value;
   if (!token) return null;
 
+  await connection();
+  const now = new Date();
+
   const rows = await db
     .select({
       id: businessUser.id,
@@ -89,7 +93,7 @@ export async function getBusinessUserSession(): Promise<BusinessUserSessionViewe
     .where(
       and(
         eq(businessUserSession.token, token),
-        gt(businessUserSession.expiresAt, new Date())
+        gt(businessUserSession.expiresAt, now)
       )
     )
     .limit(1);
