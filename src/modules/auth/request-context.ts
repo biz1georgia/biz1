@@ -8,7 +8,8 @@ export type RequestContext =
   | { type: "business"; businessId: string };
 
 export function getRootHost(): string | null {
-  return process.env.NEXT_PUBLIC_ROOT_DOMAIN?.toLowerCase().trim() || null;
+  const rootDomainKey = "NEXT_PUBLIC_ROOT_DOMAIN";
+  return process.env[rootDomainKey]?.toLowerCase().trim() || null;
 }
 
 export async function resolveRequestContext(

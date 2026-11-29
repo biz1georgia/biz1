@@ -1,4 +1,11 @@
+import { connection } from "next/server";
 import { toNextJsHandler } from "better-auth/next-js";
-import { auth } from "@/modules/auth/auth";
+import { getAuth } from "@/modules/auth/auth";
 
-export const { GET, POST } = toNextJsHandler(auth);
+async function handle(request: Request): Promise<Response> {
+  await connection();
+  return toNextJsHandler(getAuth()).GET(request);
+}
+
+export const GET = handle;
+export const POST = handle;

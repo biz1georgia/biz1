@@ -1,6 +1,8 @@
 export {
   auth,
+  getAuth,
   isGoogleOAuthConfigured,
+  type AuthInstance,
   type AuthSession,
   type AuthUser,
 } from "./auth";

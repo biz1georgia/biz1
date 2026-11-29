@@ -1,7 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
-import { auth, type AuthSession } from "@/modules/auth/auth";
+import { getAuth, type AuthSession } from "@/modules/auth/auth";
 import {
   resolveRequestContext,
   type RequestContext,
@@ -15,7 +15,7 @@ export type HostSession = {
 
 export async function getHostSession(): Promise<HostSession | null> {
   const requestHeaders = await headers();
-  const data = await auth.api.getSession({ headers: requestHeaders });
+  const data = await getAuth().api.getSession({ headers: requestHeaders });
   if (!data) return null;
 
   const context = await resolveRequestContext(requestHeaders);
