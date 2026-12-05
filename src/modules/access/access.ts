@@ -485,3 +485,82 @@ async function roleHasPermission(
     .limit(1);
   return Boolean(grant);
 }
+
+export type AccessSummaryUserType =
+  | "platformAdmin"
+  | "tenant"
+  | "appUser"
+  | "businessStaff"
+  | "businessCustomer";
+
+export type AccessSummaryRoleKey = "super_admin" | "owner" | "customer";
+
+export interface MyAccessSummary {
+  userType: AccessSummaryUserType;
+  roleKey: AccessSummaryRoleKey | null;
+  roleName: string | null;
+}
+
+export async function getMyAccessSummary(): Promise<MyAccessSummary | null> {
+  const current = await getHostSession();
+  if (!current) return null;
+
+  if (current.context.type === "business") {
+    const membership = await getMyBusinessMembership();
+    if (membership?.staff) {
+      return {
+        userType: "businessStaff",
+        roleKey: null,
+        roleName: membership.staff.roleName,
+      };
+    }
+    return {
+      userType: "businessCustomer",
+      roleKey: "customer",
+      roleName: null,
+    };
+  }
+
+  const [pm] = await db
+    .select({
+      isSuperAdmin: platformMember.isSuperAdmin,
+      roleName: role.name,
+    })
+    .from(platformMember)
+    .leftJoin(role, eq(platformMember.roleId, role.id))
+    .where(eq(platformMember.userId, current.user.id))
+    .limit(1);
+
+  if (pm) {
+    return {
+      userType: "platformAdmin",
+      roleKey: pm.isSuperAdmin ? "super_admin" : null,
+      roleName: pm.isSuperAdmin ? null : pm.roleName,
+    };
+  }
+
+  const [tm] = await db
+    .select({
+      isSuperAdmin: tenantMember.isSuperAdmin,
+      roleName: role.name,
+    })
+    .from(tenantMember)
+    .leftJoin(role, eq(tenantMember.roleId, role.id))
+    .where(eq(tenantMember.userId, current.user.id))
+    .orderBy(asc(tenantMember.createdAt))
+    .limit(1);
+
+  if (tm) {
+    return {
+      userType: "tenant",
+      roleKey: tm.isSuperAdmin ? "owner" : null,
+      roleName: tm.isSuperAdmin ? null : tm.roleName,
+    };
+  }
+
+  return {
+    userType: "appUser",
+    roleKey: "customer",
+    roleName: null,
+  };
+}

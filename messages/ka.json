@@ -35,8 +35,10 @@
   },
   "UserTypes": {
     "platformAdmin": "პლატფორმის ადმინი",
-    "tenant": "ბიზნესის მფლობელი",
-    "appUser": "მომხმარებელი"
+    "tenant": "ტენანტი",
+    "appUser": "მომხმარებელი",
+    "businessStaff": "ბიზნესის გუნდი",
+    "businessCustomer": "ბიზნესის კლიენტი"
   },
   "UserRoles": {
     "super_admin": "Super Admin",

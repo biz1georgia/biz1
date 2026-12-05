@@ -35,8 +35,10 @@
   },
   "UserTypes": {
     "platformAdmin": "Админ платформы",
-    "tenant": "Владелец бизнеса",
-    "appUser": "Пользователь"
+    "tenant": "Тенант",
+    "appUser": "Пользователь",
+    "businessStaff": "Персонал бизнеса",
+    "businessCustomer": "Клиент бизнеса"
   },
   "UserRoles": {
     "super_admin": "Super Admin",

@@ -11,7 +11,6 @@ import {
   UsersIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { UserMenu } from "@/components/global-header/UserMenu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -307,8 +306,6 @@ export function DashboardShell(props: DashboardShellProps) {
               </>
             ) : null}
           </div>
-
-          {props.context === "platform" && <UserMenu showNavigation={false} />}
         </div>
 
         <div className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">

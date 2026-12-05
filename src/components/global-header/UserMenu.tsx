@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   LayoutDashboardIcon,
   LogOutIcon,
@@ -8,6 +9,7 @@ import {
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -38,6 +40,17 @@ function getInitials(name?: string | null, email?: string | null): string {
   return source.slice(0, 2).toUpperCase();
 }
 
+interface AccessSummary {
+  userType:
+    | "platformAdmin"
+    | "tenant"
+    | "appUser"
+    | "businessStaff"
+    | "businessCustomer";
+  roleKey: "super_admin" | "owner" | "customer" | null;
+  roleName: string | null;
+}
+
 export function UserMenu({
   showNavigation = true,
   dashboardHref: dashboardHrefProp,
@@ -47,6 +60,33 @@ export function UserMenu({
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations("UserMenu");
+  const tTypes = useTranslations("UserTypes");
+  const tRoles = useTranslations("UserRoles");
+  const [access, setAccess] = useState<AccessSummary | null>(null);
+
+  const userId = session?.user?.id;
+
+  useEffect(() => {
+    if (!userId) return;
+
+    let cancelled = false;
+    fetch("/api/access/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { access?: AccessSummary | null } | null) => {
+        if (!cancelled) {
+          setAccess(data?.access ?? null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAccess(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, pathname]);
 
   if (isPending) {
     return <Skeleton aria-hidden="true" className="size-7 rounded-full" />;
@@ -76,6 +116,10 @@ export function UserMenu({
     router.refresh();
   };
 
+  const roleLabel = access?.roleKey
+    ? tRoles(access.roleKey)
+    : access?.roleName ?? null;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -99,6 +143,18 @@ export function UserMenu({
       <DropdownMenuContent align="end" className="w-64 p-1.5">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-2.5 p-2 font-normal">
+            {access && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge variant="secondary" className="text-[11px]">
+                  {tTypes(access.userType)}
+                </Badge>
+                {roleLabel && (
+                  <Badge variant="outline" className="text-[11px]">
+                    {roleLabel}
+                  </Badge>
+                )}
+              </div>
+            )}
             <div className="flex items-center gap-2.5">
               <Avatar size="default">
                 {user.image && <AvatarImage src={user.image} alt={user.name} />}

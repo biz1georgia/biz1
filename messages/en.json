@@ -35,8 +35,10 @@
   },
   "UserTypes": {
     "platformAdmin": "Platform Admin",
-    "tenant": "Business Owner",
-    "appUser": "App User"
+    "tenant": "Tenant",
+    "appUser": "App User",
+    "businessStaff": "Business Staff",
+    "businessCustomer": "Business Customer"
   },
   "UserRoles": {
     "super_admin": "Super Admin",
