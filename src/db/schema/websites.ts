@@ -27,6 +27,12 @@ export const pluginEntitlementStatusEnum = pgEnum(
   ["free", "trial", "paid", "locked"]
 );
 
+export const bookingStatusEnum = pgEnum("booking_status", [
+  "pending",
+  "confirmed",
+  "cancelled",
+]);
+
 /**
  * Tenant container for businesses and their scoped memberships.
  */
@@ -161,4 +167,27 @@ export const businessPlugin = pgTable(
     ),
     index("business_plugin_business_id_idx").on(table.businessId),
   ]
+);
+
+/**
+ * Business-scoped reservations created via the Booking plugin.
+ */
+export const businessBooking = pgTable(
+  "business_booking",
+  {
+    id: text("id").primaryKey(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => business.id, { onDelete: "cascade" }),
+    guestName: text("guest_name").notNull(),
+    guestPhone: text("guest_phone").notNull(),
+    bookingDate: text("booking_date").notNull(),
+    bookingTime: text("booking_time").notNull(),
+    guestsCount: text("guests_count").notNull(),
+    zone: text("zone").notNull(),
+    notes: text("notes").default("").notNull(),
+    status: bookingStatusEnum("status").default("pending").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("business_booking_business_id_idx").on(table.businessId)]
 );

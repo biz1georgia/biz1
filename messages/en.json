@@ -301,5 +301,43 @@
       "paid": "Active",
       "locked": "Locked (Live)"
     }
+  },
+  "Booking": {
+    "badge": "Online Booking",
+    "title": "Reserve a Table",
+    "description": "Fill out the form and your reservation will be sent directly to the restaurant team.",
+    "perk1": "Confirmation within minutes",
+    "perk2": "Choose your preferred dining zone",
+    "perk3": "Direct contact with the host team",
+    "directCallLabel": "Or call us directly:",
+    "labelName": "Name *",
+    "placeholderName": "e.g. Giorgi",
+    "labelPhone": "Phone *",
+    "labelDate": "Date *",
+    "labelTime": "Time *",
+    "labelGuests": "Guests *",
+    "guestsSuffix": "guests",
+    "labelZone": "Zone",
+    "defaultZone": "Main Hall",
+    "labelNotes": "Additional notes",
+    "placeholderNotes": "e.g. Birthday, high chair...",
+    "submitButton": "Submit Reservation",
+    "submitting": "Submitting...",
+    "submitSuccess": "Reservation submitted successfully!",
+    "demoSuccess": "Draft preview: booking form validated (not saved to live database).",
+    "submitError": "Please fill in all required fields.",
+    "dashboardTitle": "Incoming Reservations",
+    "dashboardTotal": "Total: {count}",
+    "dashboardEmpty": "No reservations received for this business yet.",
+    "exportCsv": "Export CSV",
+    "confirmButton": "Confirm",
+    "cancelButton": "Cancel",
+    "statusUpdated": "Reservation status updated",
+    "statusUpdateError": "Could not update reservation status",
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled"
+    }
   }
 }

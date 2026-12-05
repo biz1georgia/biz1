@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing, type AppLocale } from "@/i18n/routing";
+import { RestaurantBookingSection } from "@/modules/booking/components/RestaurantBookingSection";
+import { isPluginActiveOnSite, listBusinessPlugins } from "@/modules/plugins";
 import {
   DRAFT_PREVIEW_COOKIE,
   DRAFT_SUBDOMAIN_SUFFIX,
@@ -50,12 +52,31 @@ async function TenantSiteContent({
       notFound();
     }
 
+    const plugins = await listBusinessPlugins(site.id);
+    const bookingPlugin = plugins.find((p) => p.pluginKey === "booking");
+    const showBooking =
+      Boolean(bookingPlugin) && isPluginActiveOnSite(bookingPlugin!, "draft");
+    const copy = site.content.languages[locale] ?? site.content.languages.ka;
+    const zones = copy.spaces
+      .filter((s) => s.key !== "exterior")
+      .map((s) => s.title);
+
     return (
       <RestaurantSite
         content={site.content}
         locale={locale}
         mode="public"
         isDraftPreview
+        bookingSlot={
+          showBooking ? (
+            <RestaurantBookingSection
+              businessId={site.id}
+              isDraftPreview
+              primaryPhone={site.content.shared.phones[0]}
+              zones={zones}
+            />
+          ) : undefined
+        }
       />
     );
   }
@@ -65,12 +86,30 @@ async function TenantSiteContent({
     notFound();
   }
 
+  const plugins = await listBusinessPlugins(site.id);
+  const bookingPlugin = plugins.find((p) => p.pluginKey === "booking");
+  const showBooking =
+    Boolean(bookingPlugin) && isPluginActiveOnSite(bookingPlugin!, "live");
+  const copy = site.content.languages[locale] ?? site.content.languages.ka;
+  const zones = copy.spaces
+    .filter((s) => s.key !== "exterior")
+    .map((s) => s.title);
+
   return (
     <RestaurantSite
       content={site.content}
       locale={locale}
       mode="public"
       showHeader={false}
+      bookingSlot={
+        showBooking ? (
+          <RestaurantBookingSection
+            businessId={site.id}
+            primaryPhone={site.content.shared.phones[0]}
+            zones={zones}
+          />
+        ) : undefined
+      }
     />
   );
 }

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getTenantAccess } from "@/modules/access/access";
 import { requireAuth } from "@/modules/auth";
+import { TenantBookingsManager } from "@/modules/booking/components/TenantBookingsManager";
+import { listBusinessBookings } from "@/modules/booking/queries";
 import { listBusinessPlugins } from "@/modules/plugins";
 import { PluginManagementCard } from "@/modules/plugins/components/PluginManagementCard";
 
@@ -21,8 +23,9 @@ async function BusinessBookingContent({
     notFound();
   }
 
-  const [plugins, t] = await Promise.all([
+  const [plugins, bookings, t] = await Promise.all([
     listBusinessPlugins(businessId),
+    listBusinessBookings(businessId),
     getTranslations({ locale, namespace: "Plugins" }),
   ]);
   const bookingPlugin = plugins.find((p) => p.pluginKey === "booking")!;
@@ -34,6 +37,10 @@ async function BusinessBookingContent({
         plugin={bookingPlugin}
         title={t("bookingTitle")}
         description={t("bookingDescription")}
+      />
+      <TenantBookingsManager
+        businessId={businessId}
+        initialBookings={bookings}
       />
     </div>
   );

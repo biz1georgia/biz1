@@ -15,6 +15,13 @@
       "when": 1796486568337,
       "tag": "0001_adorable_arclight",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796487641345,
+      "tag": "0002_funny_thunderball",
+      "breakpoints": true
     }
   ]
 }
