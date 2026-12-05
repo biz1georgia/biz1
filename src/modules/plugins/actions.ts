@@ -5,8 +5,9 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { businessPlugin } from "@/db/schema";
+import { business, businessPlugin, pluginTrialRequest } from "@/db/schema";
 import { getTenantAccess } from "@/modules/access/access";
+import { getHostSession } from "@/modules/access/session";
 import {
   canPublishPlugin,
   DEFAULT_BUSINESS_PLUGINS,
@@ -100,4 +101,74 @@ export async function toggleBusinessPluginAction(input: {
       entitlementStatus: entitlement,
     },
   };
+}
+
+const requestTrialSchema = z.object({
+  businessId: z.string().min(1),
+  pluginKey: z.enum(PLUGIN_KEYS),
+  reason: z.string().trim().min(5).max(500),
+});
+
+export async function requestPluginTrialAction(input: {
+  businessId: string;
+  pluginKey: (typeof PLUGIN_KEYS)[number];
+  reason: string;
+}): Promise<PluginActionResult<{ requestId: string }>> {
+  const parsed = requestTrialSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "invalid_reason" };
+  }
+
+  const [session, access] = await Promise.all([
+    getHostSession(),
+    getTenantAccess("business:update", { businessId: parsed.data.businessId }),
+  ]);
+  if (!session || !access) {
+    return { ok: false, error: "unauthorized" };
+  }
+
+  const [target] = await db
+    .select({ id: business.id, tenantId: business.tenantId })
+    .from(business)
+    .where(eq(business.id, parsed.data.businessId))
+    .limit(1);
+  if (!target) {
+    return { ok: false, error: "not_found" };
+  }
+
+  const [existingPending] = await db
+    .select({ id: pluginTrialRequest.id })
+    .from(pluginTrialRequest)
+    .where(
+      and(
+        eq(pluginTrialRequest.businessId, target.id),
+        eq(pluginTrialRequest.pluginKey, parsed.data.pluginKey),
+        eq(pluginTrialRequest.status, "pending")
+      )
+    )
+    .limit(1);
+
+  if (existingPending) {
+    await db
+      .update(pluginTrialRequest)
+      .set({ reason: parsed.data.reason })
+      .where(eq(pluginTrialRequest.id, existingPending.id));
+
+    revalidatePath("/dashboard/tenants", "layout");
+    return { ok: true, data: { requestId: existingPending.id } };
+  }
+
+  const requestId = randomUUID();
+  await db.insert(pluginTrialRequest).values({
+    id: requestId,
+    tenantId: target.tenantId,
+    businessId: target.id,
+    pluginKey: parsed.data.pluginKey,
+    requestedByUserId: session.user.id,
+    reason: parsed.data.reason,
+    status: "pending",
+  });
+
+  revalidatePath("/dashboard/tenants", "layout");
+  return { ok: true, data: { requestId } };
 }

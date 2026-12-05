@@ -335,6 +335,23 @@ export async function saveBusinessWebsiteAction(input: {
     return { ok: false, error: "slug_taken" };
   }
 
+  if (parsed.data.mode === "publish") {
+    const [websitePlugin] = await db
+      .select({ entitlementStatus: businessPlugin.entitlementStatus })
+      .from(businessPlugin)
+      .where(
+        and(
+          eq(businessPlugin.businessId, parsed.data.businessId),
+          eq(businessPlugin.pluginKey, "website")
+        )
+      )
+      .limit(1);
+
+    if (websitePlugin && !canPublishPlugin(websitePlugin.entitlementStatus)) {
+      return { ok: false, error: "publish_entitlement_required" };
+    }
+  }
+
   const nextStatus: "draft" | "published" =
     parsed.data.mode === "publish" ? "published" : owned.status;
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
   business,
@@ -9,6 +9,7 @@ import {
   businessStaff,
   businessType,
   platformSetting,
+  pluginTrialRequest,
   tenant,
   tenantMember,
   user,
@@ -19,6 +20,7 @@ import {
   type BusinessPluginRecord,
 } from "@/modules/plugins";
 import {
+  DEFAULT_PLUGIN_LIVE_POLICY,
   DEFAULT_TENANT_SETTINGS,
   tenantDefaultsSettingsSchema,
   type TenantDefaultsSettings,
@@ -36,7 +38,102 @@ export async function getTenantDefaultsSettings(): Promise<TenantDefaultsSetting
   if (!row) return DEFAULT_TENANT_SETTINGS;
 
   const parsed = tenantDefaultsSettingsSchema.safeParse(row.value);
-  return parsed.success ? parsed.data : DEFAULT_TENANT_SETTINGS;
+  if (!parsed.success) return DEFAULT_TENANT_SETTINGS;
+
+  const fallbackPolicies = {
+    website: {
+      ...DEFAULT_PLUGIN_LIVE_POLICY,
+      model:
+        parsed.data.defaultPluginEntitlements.website === "free"
+          ? ("free" as const)
+          : ("trial_monthly" as const),
+    },
+    users: {
+      ...DEFAULT_PLUGIN_LIVE_POLICY,
+      model:
+        parsed.data.defaultPluginEntitlements.users === "free"
+          ? ("free" as const)
+          : ("trial_monthly" as const),
+    },
+    ai_assistant: {
+      ...DEFAULT_PLUGIN_LIVE_POLICY,
+      model:
+        parsed.data.defaultPluginEntitlements.ai_assistant === "free"
+          ? ("free" as const)
+          : ("trial_monthly" as const),
+    },
+    booking: {
+      ...DEFAULT_PLUGIN_LIVE_POLICY,
+      model:
+        parsed.data.defaultPluginEntitlements.booking === "free"
+          ? ("free" as const)
+          : ("trial_monthly" as const),
+    },
+  };
+
+  return {
+    defaultMaxBusinessesPerTenant: parsed.data.defaultMaxBusinessesPerTenant,
+    defaultSharedCustomersEnabled: parsed.data.defaultSharedCustomersEnabled,
+    defaultPluginEntitlements: parsed.data.defaultPluginEntitlements,
+    pluginLivePolicies: parsed.data.pluginLivePolicies ?? fallbackPolicies,
+  };
+}
+
+export interface AdminTrialRequestItem {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  businessId: string;
+  businessSlug: string;
+  pluginKey: string;
+  requesterEmail: string | null;
+  requesterName: string | null;
+  reason: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+export async function listTrialRequestsForAdmin(): Promise<
+  AdminTrialRequestItem[]
+> {
+  const rows = await db
+    .select({
+      request: pluginTrialRequest,
+      tenantName: tenant.name,
+      businessSlug: business.slug,
+      requesterEmail: user.email,
+      requesterName: user.name,
+    })
+    .from(pluginTrialRequest)
+    .innerJoin(tenant, eq(pluginTrialRequest.tenantId, tenant.id))
+    .innerJoin(business, eq(pluginTrialRequest.businessId, business.id))
+    .leftJoin(user, eq(pluginTrialRequest.requestedByUserId, user.id))
+    .orderBy(desc(pluginTrialRequest.createdAt))
+    .limit(100);
+
+  return rows.map((row) => ({
+    id: row.request.id,
+    tenantId: row.request.tenantId,
+    tenantName: row.tenantName,
+    businessId: row.request.businessId,
+    businessSlug: row.businessSlug,
+    pluginKey: row.request.pluginKey,
+    requesterEmail: row.requesterEmail ?? null,
+    requesterName: row.requesterName ?? null,
+    reason: row.request.reason,
+    status: row.request.status,
+    createdAt: row.request.createdAt.toISOString(),
+    reviewedAt: row.request.reviewedAt?.toISOString() ?? null,
+  }));
+}
+
+export async function countPendingTrialRequests(): Promise<number> {
+  const [row] = await db
+    .select({ value: count() })
+    .from(pluginTrialRequest)
+    .where(eq(pluginTrialRequest.status, "pending"));
+  return row?.value ?? 0;
 }
 
 export interface AdminTenantCardItem {

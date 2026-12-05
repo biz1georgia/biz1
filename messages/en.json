@@ -280,6 +280,31 @@
       "users": "Registered customers and staff for this business.",
       "ai_assistant": "Website-grounded AI chat assistant widget.",
       "booking": "Online reservation form and incoming bookings."
+    },
+    "draftSectionTitle": "Draft (Demo / Preview)",
+    "draftSectionDescription": "Tenants can always build and preview all 4 modules in Draft for free (visible only to the authenticated owner).",
+    "draftAlwaysFreeBadge": "Draft: Always Free",
+    "liveSectionTitle": "Live (Publish Policy & Pricing)",
+    "liveSectionDescription": "Configure how each module is unlocked on Live publish: Free, Trial + Monthly/Yearly fee, or Paid only.",
+    "pricingModels": {
+      "free": "Free",
+      "trial_monthly": "Trial + Monthly Fee",
+      "trial_yearly": "Trial + Yearly Fee",
+      "paid_only": "Paid Fee Only"
+    },
+    "trialDaysLabel": "Trial days",
+    "priceAmountLabel": "Fee",
+    "trialRequestsCardTitle": "Trial Requests",
+    "trialRequestsCardDescription": "Review tenant trial requests and approve or reject them with one click.",
+    "trialRequestsEmpty": "No trial requests received yet.",
+    "approveTrialButton": "Approve Trial",
+    "rejectTrialButton": "Reject",
+    "trialApprovedToast": "Trial approved and unlocked!",
+    "trialRejectedToast": "Trial request rejected",
+    "trialStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
     }
   },
   "TenantDashboard": {
@@ -340,6 +365,16 @@
     "updateError": "Could not update plugin status",
     "entitlementRequired": "An active plan is required to enable this plugin on the live site (Draft preview is always free).",
     "draftAlwaysFreeHint": "Draft/Demo testing is always free; enabling on the live site requires an active plan.",
+    "draftFreeBadge": "Draft: Free",
+    "publishLockedTitle": "Unlock Live Publishing",
+    "publishLockedDescription": "Draft/Demo preview is always free. To publish this module live, upgrade your plan or request a trial.",
+    "trialReasonLabel": "Short description — why do you need a trial?",
+    "trialReasonPlaceholder": "e.g. Testing our restaurant menu and booking flow before launch...",
+    "trialReasonTooShort": "Please enter a short description (at least 5 characters).",
+    "requestTrialButton": "Request Trial",
+    "submittingTrial": "Submitting...",
+    "trialRequestedSuccess": "Trial request sent to the platform admin!",
+    "payComingSoon": "Pay / Upgrade (Soon)",
     "entitlement": {
       "free": "Free",
       "trial": "Trial",

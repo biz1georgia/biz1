@@ -33,6 +33,12 @@ export const bookingStatusEnum = pgEnum("booking_status", [
   "cancelled",
 ]);
 
+export const trialRequestStatusEnum = pgEnum("trial_request_status", [
+  "pending",
+  "approved",
+  "rejected",
+]);
+
 /**
  * Tenant container for businesses and their scoped memberships.
  */
@@ -207,3 +213,30 @@ export const platformSetting = pgTable("platform_setting", {
     .$onUpdate(() => new Date())
     .notNull(),
 });
+
+/**
+ * Tenant requests for trial access to publish locked plugins live.
+ */
+export const pluginTrialRequest = pgTable(
+  "plugin_trial_request",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenant.id, { onDelete: "cascade" }),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => business.id, { onDelete: "cascade" }),
+    pluginKey: text("plugin_key").notNull(),
+    requestedByUserId: text("requested_by_user_id").notNull(),
+    reason: text("reason").notNull(),
+    status: trialRequestStatusEnum("status").default("pending").notNull(),
+    reviewedByUserId: text("reviewed_by_user_id"),
+    reviewedAt: timestamp("reviewed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("plugin_trial_request_business_id_idx").on(table.businessId),
+    index("plugin_trial_request_status_idx").on(table.status),
+  ]
+);

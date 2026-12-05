@@ -280,6 +280,31 @@
       "users": "Клиенты и сотрудники этого бизнеса.",
       "ai_assistant": "AI-чат на основе контента сайта.",
       "booking": "Модуль онлайн-бронирования и входящие заявки."
+    },
+    "draftSectionTitle": "Черновик (Демо / Предпросмотр)",
+    "draftSectionDescription": "Тенант всегда может бесплатно настраивать и смотреть все 4 модуля в черновике (видит только владелец).",
+    "draftAlwaysFreeBadge": "Черновик: Всегда бесплатно",
+    "liveSectionTitle": "Публикация (Политика и тарифы)",
+    "liveSectionDescription": "Настройте условия публикации каждого модуля: Бесплатно, Пробный + Месяц/Год или Только платно.",
+    "pricingModels": {
+      "free": "Бесплатно",
+      "trial_monthly": "Пробный + Месяц",
+      "trial_yearly": "Пробный + Год",
+      "paid_only": "Только платно"
+    },
+    "trialDaysLabel": "Дней пробного",
+    "priceAmountLabel": "Цена",
+    "trialRequestsCardTitle": "Запросы пробного",
+    "trialRequestsCardDescription": "Рассматривайте заявки тенантов на пробный период и одобряйте в 1 клик.",
+    "trialRequestsEmpty": "Запросов на пробный период пока нет.",
+    "approveTrialButton": "Одобрить пробный",
+    "rejectTrialButton": "Отклонить",
+    "trialApprovedToast": "Пробный период активирован!",
+    "trialRejectedToast": "Запрос отклонён",
+    "trialStatus": {
+      "pending": "Ожидает",
+      "approved": "Одобрено",
+      "rejected": "Отклонено"
     }
   },
   "TenantDashboard": {
@@ -340,6 +365,16 @@
     "updateError": "Не удалось обновить статус плагина",
     "entitlementRequired": "Для публикации требуется активный тариф (тестирование в черновике бесплатно).",
     "draftAlwaysFreeHint": "Тестирование в черновике всегда бесплатно; публикация требует активного тарифа.",
+    "draftFreeBadge": "Черновик: Бесплатно",
+    "publishLockedTitle": "Активация публичного доступа",
+    "publishLockedDescription": "Тестирование в черновике всегда бесплатно. Для публикации оплатите тариф или запросите пробный период.",
+    "trialReasonLabel": "Короткое описание — зачем вам пробный период?",
+    "trialReasonPlaceholder": "Например: тестируем меню ресторана и онлайн-бронирование перед запуском...",
+    "trialReasonTooShort": "Введите короткое описание (минимум 5 символов).",
+    "requestTrialButton": "Запросить пробный",
+    "submittingTrial": "Отправка...",
+    "trialRequestedSuccess": "Запрос на пробный период отправлен администратору!",
+    "payComingSoon": "Оплата (скоро)",
     "entitlement": {
       "free": "Бесплатно",
       "trial": "Пробный",

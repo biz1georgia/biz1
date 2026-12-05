@@ -4,7 +4,12 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { businessPlugin, platformSetting, tenant } from "@/db/schema";
+import {
+  businessPlugin,
+  platformSetting,
+  pluginTrialRequest,
+  tenant,
+} from "@/db/schema";
 import { getPlatformAccess } from "@/modules/access/access";
 import {
   canPublishPlugin,
@@ -12,6 +17,8 @@ import {
   type PluginKey,
 } from "@/modules/plugins/registry";
 import {
+  policyToDefaultEntitlement,
+  reviewTrialRequestSchema,
   tenantDefaultsSettingsSchema,
   updateBusinessPluginAdminSchema,
   updateTenantRuntimeSchema,
@@ -37,23 +44,46 @@ export async function updateTenantDefaultsSettingsAction(
     return { ok: false, error: "invalid_input" };
   }
 
+  const normalized: TenantDefaultsSettings = {
+    defaultMaxBusinessesPerTenant: parsed.data.defaultMaxBusinessesPerTenant,
+    defaultSharedCustomersEnabled: parsed.data.defaultSharedCustomersEnabled,
+    pluginLivePolicies:
+      parsed.data.pluginLivePolicies ?? input.pluginLivePolicies,
+    defaultPluginEntitlements: parsed.data.pluginLivePolicies
+      ? {
+          website: policyToDefaultEntitlement(
+            parsed.data.pluginLivePolicies.website
+          ),
+          users: policyToDefaultEntitlement(
+            parsed.data.pluginLivePolicies.users
+          ),
+          ai_assistant: policyToDefaultEntitlement(
+            parsed.data.pluginLivePolicies.ai_assistant
+          ),
+          booking: policyToDefaultEntitlement(
+            parsed.data.pluginLivePolicies.booking
+          ),
+        }
+      : parsed.data.defaultPluginEntitlements,
+  };
+
   await db
     .insert(platformSetting)
     .values({
       key: TENANT_DEFAULTS_KEY,
-      value: parsed.data,
+      value: normalized as unknown as Record<string, unknown>,
     })
     .onConflictDoUpdate({
       target: platformSetting.key,
       set: {
-        value: parsed.data,
+        value: normalized as unknown as Record<string, unknown>,
         updatedAt: new Date(),
       },
     });
 
   revalidatePath("/dashboard/tenants", "layout");
 
-  return { ok: true, data: parsed.data };
+  return { ok: true, data: normalized };
 }
 
 export async function updateTenantRuntimeAction(input: {
@@ -165,4 +195,79 @@ export async function updateBusinessPluginAdminAction(input: {
       entitlementStatus: parsed.data.entitlementStatus,
     },
   };
+}
+
+export async function reviewPluginTrialRequestAction(input: {
+  requestId: string;
+  decision: "approved" | "rejected";
+}): Promise<
+  PlatformAdminActionResult<{ status: "approved" | "rejected" }>
+> {
+  const access = await getPlatformAccess("tenant:manage");
+  if (!access) {
+    return { ok: false, error: "unauthorized" };
+  }
+
+  const parsed = reviewTrialRequestSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "invalid_input" };
+  }
+
+  const [existingReq] = await db
+    .select()
+    .from(pluginTrialRequest)
+    .where(eq(pluginTrialRequest.id, parsed.data.requestId))
+    .limit(1);
+
+  if (!existingReq) {
+    return { ok: false, error: "not_found" };
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(pluginTrialRequest)
+      .set({
+        status: parsed.data.decision,
+        reviewedByUserId: access.userId,
+        reviewedAt: new Date(),
+      })
+      .where(eq(pluginTrialRequest.id, existingReq.id));
+
+    if (parsed.data.decision === "approved") {
+      const [existingPlugin] = await tx
+        .select({ id: businessPlugin.id })
+        .from(businessPlugin)
+        .where(
+          and(
+            eq(businessPlugin.businessId, existingReq.businessId),
+            eq(businessPlugin.pluginKey, existingReq.pluginKey)
+          )
+        )
+        .limit(1);
+
+      if (existingPlugin) {
+        await tx
+          .update(businessPlugin)
+          .set({
+            entitlementStatus: "trial",
+            enabledInLive: true,
+          })
+          .where(eq(businessPlugin.id, existingPlugin.id));
+      } else {
+        await tx.insert(businessPlugin).values({
+          id: randomUUID(),
+          businessId: existingReq.businessId,
+          pluginKey: existingReq.pluginKey,
+          enabledInDraft: true,
+          enabledInLive: true,
+          entitlementStatus: "trial",
+          config: {},
+        });
+      }
+    }
+  });
+
+  revalidatePath("/", "layout");
+
+  return { ok: true, data: { status: parsed.data.decision } };
 }

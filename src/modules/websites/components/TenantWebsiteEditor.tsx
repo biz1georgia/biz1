@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
+import { RequestTrialDialog } from "@/modules/plugins/components/RequestTrialDialog";
 import { deleteBusinessAction, saveBusinessWebsiteAction } from "../actions";
 import type { OwnedBusinessDetail } from "../queries";
 import {
@@ -84,6 +85,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
     "idle" | "saving" | "saved"
   >("idle");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [trialDialogOpen, setTrialDialogOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const [lastSavedContentJson, setLastSavedContentJson] = useState(() =>
@@ -267,6 +269,10 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
       });
 
       if (!result.ok) {
+        if (result.error === "publish_entitlement_required") {
+          setTrialDialogOpen(true);
+          return;
+        }
         const errorKey =
           result.error === "invalid_slug_format" ||
           result.error === "reserved_slug" ||
@@ -468,6 +474,14 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
         onContentChange={setContent}
         phonesInput={phonesInput}
         onPhonesInputChange={setPhonesInput}
+      />
+
+      <RequestTrialDialog
+        open={trialDialogOpen}
+        onOpenChange={setTrialDialogOpen}
+        businessId={business.id}
+        pluginKey="website"
+        pluginLabel={t("manageWebsite")}
       />
     </div>
   );
