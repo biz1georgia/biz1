@@ -244,6 +244,7 @@
     "addBusinessTitle": "Добавить бизнес",
     "addBusinessDescription": "Выберите тип бизнеса из готовых шаблонов и укажите имя поддомена.",
     "businessTypeLabel": "Тип бизнеса",
+    "templateLabel": "Шаблон сайта",
     "slugLabel": "Имя поддомена",
     "slugPlaceholder": "напр. belnik",
     "slugHint": "Только строчные латинские буквы, цифры и дефис (2–48 символов).",

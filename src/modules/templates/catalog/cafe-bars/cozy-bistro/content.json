@@ -1,0 +1,98 @@
+{
+  "shared": {
+    "currency": "₾",
+    "phones": ["+995 599 112 233"],
+    "email": "hello@cafebar.ge",
+    "coordinates": { "lat": 41.7151, "lng": 44.8271 },
+    "social": {
+      "facebook": "https://facebook.com",
+      "instagram": "https://instagram.com"
+    },
+    "spaceImages": {
+      "exterior": "/images/restaurant/zone-exterior.jpg",
+      "hall_bar": "/images/restaurant/zone-hall.jpg",
+      "kupe": "/images/restaurant/zone-kupe.jpg",
+      "veranda": "/images/restaurant/zone-veranda.jpg"
+    }
+  },
+  "languages": {
+    "ka": {
+      "brandShort": "კაფე დემო",
+      "name": "კაფე-ბარი „დემო“",
+      "badge": "სფეშალთი ყავა • კოქტეილები",
+      "subtitle": "არომატული ყავა, ავტორული კოქტეილები, დესერტები და მყუდრო ლაუნჯი ქალაქის ცენტრში.",
+      "address": "რუსთაველის გამზირი 24, თბილისი",
+      "hours": "ყოველდღე: 09:00 – 01:00",
+      "spaces": [
+        { "key": "exterior", "title": "ქუჩის ტერასა", "description": "ღია მაგიდები დილის ყავისთვის და საღამოს შეხვედრებისთვის." },
+        { "key": "hall_bar", "title": "ყავისა და კოქტეილის ბარი", "description": "ბარისტას ზონა და საავტორო სასმელები." },
+        { "key": "kupe", "title": "მყუდრო ლაუნჯი", "description": "რბილი სავარძლები სამუშაოდ და მეგობრული საუბრებისთვის." },
+        { "key": "veranda", "title": "ეზოს ბაღი", "description": "მწვანე, მშვიდი სივრცე მუსიკით და განათებით." }
+      ],
+      "categories": [
+        { "id": "all", "label": "ყველა" },
+        { "id": "coffee", "label": "ყავა და ჩაი" },
+        { "id": "cocktails", "label": "კოქტეილები" },
+        { "id": "desserts", "label": "დესერტები" }
+      ],
+      "menu": [
+        { "id": "cappuccino", "category": "coffee", "name": "კაპუჩინო", "price": 8, "description": "ორმაგი ესპრესო და ხავერდოვანი რძის ქაფი.", "tags": ["ჰიტი"], "highlight": true },
+        { "id": "flat-white", "category": "coffee", "name": "ფლეთ უაითი", "price": 9, "description": "ინტენსიური სფეშალთი ესპრესო ნაზი რძით.", "tags": ["100% არაბიკა"], "highlight": false },
+        { "id": "aperol", "category": "cocktails", "name": "აპეროლ შპრიცი", "price": 18, "description": "აპეროლი, პროსეკო, გაზიანი წყალი და ფორთოხალი.", "tags": ["საღამოს ჰიტი"], "highlight": true },
+        { "id": "cheesecake", "category": "desserts", "name": "ბასკური ჩიზქეიქი", "price": 14, "description": "კრემოვანი გამომცხვარი ჩიზქეიქი კენკრის სოუსით.", "tags": ["სახლური"], "highlight": true }
+      ]
+    },
+    "en": {
+      "brandShort": "Cafe Demo",
+      "name": "Cafe-Bar “Demo”",
+      "badge": "Specialty Coffee • Cocktails",
+      "subtitle": "Specialty coffee, signature cocktails, freshly baked desserts, and a cozy lounge.",
+      "address": "24 Rustaveli Ave, Tbilisi",
+      "hours": "Daily: 09:00 – 01:00",
+      "spaces": [
+        { "key": "exterior", "title": "Street Terrace", "description": "Open-air tables for morning coffee and evening drinks." },
+        { "key": "hall_bar", "title": "Coffee & Cocktail Bar", "description": "Specialty barista counter and craft cocktails." },
+        { "key": "kupe", "title": "Cozy Lounge", "description": "Comfortable seating for work and casual meetups." },
+        { "key": "veranda", "title": "Courtyard Garden", "description": "Quiet green courtyard with ambient evening lights." }
+      ],
+      "categories": [
+        { "id": "all", "label": "All" },
+        { "id": "coffee", "label": "Coffee & Tea" },
+        { "id": "cocktails", "label": "Cocktails" },
+        { "id": "desserts", "label": "Desserts" }
+      ],
+      "menu": [
+        { "id": "cappuccino", "category": "coffee", "name": "Cappuccino", "price": 8, "description": "Double espresso topped with velvety microfoam.", "tags": ["Popular"], "highlight": true },
+        { "id": "flat-white", "category": "coffee", "name": "Flat White", "price": 9, "description": "Rich specialty espresso with silky steamed milk.", "tags": ["100% Arabica"], "highlight": false },
+        { "id": "aperol", "category": "cocktails", "name": "Aperol Spritz", "price": 18, "description": "Aperol, Prosecco, soda splash, and fresh orange.", "tags": ["Evening Hit"], "highlight": true },
+        { "id": "cheesecake", "category": "desserts", "name": "Basque Cheesecake", "price": 14, "description": "Creamy caramelized cheesecake with berry coulis.", "tags": ["House-made"], "highlight": true }
+      ]
+    },
+    "ru": {
+      "brandShort": "Кафе Демо",
+      "name": "Кафе-бар «Демо»",
+      "badge": "Спешелти кофе • Коктейли",
+      "subtitle": "Авторский кофе, коктейли, свежие десерты и уютный лаунж в центре города.",
+      "address": "Пр. Руставели 24, Тбилиси",
+      "hours": "Ежедневно: 09:00 – 01:00",
+      "spaces": [
+        { "key": "exterior", "title": "Уличная терраса", "description": "Столики на свежем воздухе для утреннего кофе и вечеров." },
+        { "key": "hall_bar", "title": "Кофе и коктейль-бар", "description": "Барная стойка со спешелти кофе и авторскими коктейлями." },
+        { "key": "kupe", "title": "Уютный лаунж", "description": "Мягкие кресла для работы и встреч с друзьями." },
+        { "key": "veranda", "title": "Дворик-сад", "description": "Спокойный зелёный дворик с вечерней подсветкой." }
+      ],
+      "categories": [
+        { "id": "all", "label": "Все" },
+        { "id": "coffee", "label": "Кофе и чай" },
+        { "id": "cocktails", "label": "Коктейли" },
+        { "id": "desserts", "label": "Десерты" }
+      ],
+      "menu": [
+        { "id": "cappuccino", "category": "coffee", "name": "Капучино", "price": 8, "description": "Двойной эспрессо и нежная молочная пенка.", "tags": ["Хит"], "highlight": true },
+        { "id": "flat-white", "category": "coffee", "name": "Флэт Уайт", "price": 9, "description": "Насыщенный спешелти эспрессо с шёлковым молоком.", "tags": ["100% Арабика"], "highlight": false },
+        { "id": "aperol", "category": "cocktails", "name": "Апероль Шприц", "price": 18, "description": "Апероль, просекко, содовая и свежий апельсин.", "tags": ["Вечерний хит"], "highlight": true },
+        { "id": "cheesecake", "category": "desserts", "name": "Баскский чизкейк", "price": 14, "description": "Нежный запечённый чизкейк с ягодным соусом.", "tags": ["Домашний"], "highlight": true }
+      ]
+    }
+  }
+}

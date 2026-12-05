@@ -4,21 +4,23 @@ import { resolve } from "node:path";
 import postgres from "postgres";
 import { DEFAULT_ROLE_TEMPLATES } from "../src/modules/access/role-template-data.mjs";
 
-const seedPath = resolve(
-  process.cwd(),
-  "src/modules/websites/seed-data/restaurant-demo.json"
-);
-const {
-  businessType: DEMO_RESTAURANT_BUSINESS_TYPE,
-  content: DEMO_RESTAURANT_CONTENT,
-} = JSON.parse(readFileSync(seedPath, "utf8")) as {
-  businessType: {
-    id: string;
-    name: Record<string, string>;
-    description: Record<string, string>;
-  };
+function loadJson<T>(relativePath: string): T {
+  return JSON.parse(
+    readFileSync(resolve(process.cwd(), relativePath), "utf8")
+  ) as T;
+}
+
+const { content: DEMO_RESTAURANT_CONTENT } = loadJson<{
   content: Record<string, unknown>;
-};
+}>("src/modules/websites/seed-data/restaurant-demo.json");
+
+const COZY_BISTRO_CONTENT = loadJson<Record<string, unknown>>(
+  "src/modules/templates/catalog/cafe-bars/cozy-bistro/content.json"
+);
+
+const STUDIO_LUXE_CONTENT = loadJson<Record<string, unknown>>(
+  "src/modules/templates/catalog/beauty-salons/studio-luxe/content.json"
+);
 
 const ENV_FILE = resolve(process.cwd(), ".env.local");
 if (existsSync(ENV_FILE)) {
@@ -32,6 +34,163 @@ function getDatabaseUrl(): string {
   }
   return value;
 }
+
+const CATALOG_TO_SEED = [
+  {
+    id: "restaurants",
+    name: { ka: "რესტორნები", en: "Restaurants", ru: "Рестораны" },
+    description: {
+      ka: "რესტორნის ვიტრინა, ციფრული QR მენიუ, მაგიდის ჯავშანი და AI ასისტენტი.",
+      en: "Restaurant showcase, digital QR menu, table booking, and AI assistant.",
+      ru: "Витрина ресторана, цифровое QR-меню, бронирование столиков и AI-ассистент.",
+    },
+    websiteTemplates: [
+      {
+        key: "classic-warm",
+        demoSlug: "demo",
+        name: {
+          ka: "კლასიკური თბილი",
+          en: "Classic Warm",
+          ru: "Классический тёплый",
+        },
+        themePreset: "restaurant-warm",
+        defaultContent: DEMO_RESTAURANT_CONTENT,
+      },
+    ],
+    serviceTemplates: [
+      {
+        kind: "ai_assistant",
+        key: "default",
+        name: {
+          ka: "რესტორნის AI ასისტენტი",
+          en: "Restaurant AI Assistant",
+          ru: "AI-ассистент ресторана",
+        },
+        defaultConfig: {
+          mode: "demo_context",
+          moderation: { maxWarnings: 3, cooldownMinutes: 5 },
+        },
+      },
+      {
+        kind: "booking",
+        key: "default",
+        name: {
+          ka: "მაგიდის დაჯავშნა",
+          en: "Table Booking",
+          ru: "Бронирование столиков",
+        },
+        defaultConfig: {
+          defaultGuestOptions: ["2", "3", "4", "6", "8", "10+"],
+          defaultTime: "19:00",
+        },
+      },
+    ],
+  },
+  {
+    id: "cafe-bars",
+    name: { ka: "კაფე-ბარები", en: "Cafe & Bars", ru: "Кафе и бары" },
+    description: {
+      ka: "კაფესა და ბარის ციფრული მენიუ, ზონების პრეზენტაცია, ჯავშანი და AI ასისტენტი.",
+      en: "Cafe & bar digital menu, space showcase, booking, and AI assistant.",
+      ru: "Цифровое меню кафе-бара, витрина залов, бронирование и AI-ассистент.",
+    },
+    websiteTemplates: [
+      {
+        key: "cozy-bistro",
+        demoSlug: "cafe-demo",
+        name: {
+          ka: "მყუდრო ბისტრო",
+          en: "Cozy Bistro",
+          ru: "Уютное бистро",
+        },
+        themePreset: "cafe-bistro",
+        defaultContent: COZY_BISTRO_CONTENT,
+      },
+    ],
+    serviceTemplates: [
+      {
+        kind: "ai_assistant",
+        key: "default",
+        name: {
+          ka: "კაფე-ბარის AI ასისტენტი",
+          en: "Cafe & Bar AI Assistant",
+          ru: "AI-ассистент кафе-бара",
+        },
+        defaultConfig: {
+          mode: "demo_context",
+          moderation: { maxWarnings: 3, cooldownMinutes: 5 },
+        },
+      },
+      {
+        kind: "booking",
+        key: "default",
+        name: {
+          ka: "მაგიდის დაჯავშნა",
+          en: "Table & Lounge Booking",
+          ru: "Бронирование столиков",
+        },
+        defaultConfig: {
+          defaultGuestOptions: ["2", "3", "4", "6", "8+"],
+          defaultTime: "20:00",
+        },
+      },
+    ],
+  },
+  {
+    id: "beauty-salons",
+    name: {
+      ka: "სილამაზის სალონები",
+      en: "Beauty Salons",
+      ru: "Салоны красоты",
+    },
+    description: {
+      ka: "სილამაზის სალონის ვიტრინა, სერვისების კატალოგი, ონლაინ ჩაწერა და AI ასისტენტი.",
+      en: "Beauty salon showcase, services catalog, online booking, and AI assistant.",
+      ru: "Витрина салона красоты, каталог услуг, онлайн-запись и AI-ассистент.",
+    },
+    websiteTemplates: [
+      {
+        key: "studio-luxe",
+        demoSlug: "salon-demo",
+        name: {
+          ka: "სტუდიო ლუქსი",
+          en: "Studio Luxe",
+          ru: "Студио Люкс",
+        },
+        themePreset: "salon-luxe",
+        defaultContent: STUDIO_LUXE_CONTENT,
+      },
+    ],
+    serviceTemplates: [
+      {
+        kind: "ai_assistant",
+        key: "default",
+        name: {
+          ka: "სალონის AI ასისტენტი",
+          en: "Salon AI Assistant",
+          ru: "AI-ассистент салона",
+        },
+        defaultConfig: {
+          mode: "demo_context",
+          moderation: { maxWarnings: 3, cooldownMinutes: 5 },
+        },
+      },
+      {
+        kind: "booking",
+        key: "default",
+        name: {
+          ka: "ვიზიტზე ჩაწერა",
+          en: "Appointment Booking",
+          ru: "Запись на приём",
+        },
+        defaultConfig: {
+          defaultGuestOptions: ["1", "2"],
+          defaultTime: "14:00",
+        },
+      },
+    ],
+  },
+];
 
 const databaseUrl = getDatabaseUrl();
 
@@ -53,17 +212,6 @@ async function main(): Promise<void> {
       if (!admin) {
         throw new Error(
           "No platform super admin found. Run `pnpm admin:bootstrap` first."
-        );
-      }
-
-      const existingBusinesses = await tx<
-        { id: string; is_template: boolean }[]
-      >`
-        SELECT id, is_template FROM business WHERE slug = 'demo' LIMIT 1
-      `;
-      if (existingBusinesses[0] && !existingBusinesses[0].is_template) {
-        throw new Error(
-          'A non-template business already uses the "demo" slug; refusing to overwrite it.'
         );
       }
 
@@ -111,110 +259,142 @@ async function main(): Promise<void> {
             (${managerRoleId}, 'tenant', ${tenantId}, NULL, ${managerTemplate.key}, ${managerTemplate.name}, NOW(), NOW())
         `;
       }
-
       for (const permission of managerTemplate.permissions) {
         await tx`
-          INSERT INTO role_permission (role_id, permission, created_at)
-          VALUES (${managerRoleId}, ${permission}, NOW())
-          ON CONFLICT (role_id, permission) DO NOTHING
+          INSERT INTO role_permission (role_id, permission)
+          VALUES (${managerRoleId}, ${permission})
+          ON CONFLICT DO NOTHING
         `;
       }
 
+      // 1. Upsert all catalog business types first
+      for (const entry of CATALOG_TO_SEED) {
+        await tx`
+          INSERT INTO business_type (id, name, description, is_active, created_at, updated_at)
+          VALUES (
+            ${entry.id},
+            ${tx.json(entry.name)},
+            ${tx.json(entry.description)},
+            true,
+            NOW(),
+            NOW()
+          )
+          ON CONFLICT (id) DO UPDATE SET
+            name = EXCLUDED.name,
+            description = EXCLUDED.description,
+            is_active = true,
+            updated_at = NOW()
+        `;
+      }
+
+      // 2. Safely migrate any legacy singular "restaurant" rows -> "restaurants"
       await tx`
-        INSERT INTO business_type (id, name, description, is_active, created_at, updated_at)
-        VALUES (
-          ${DEMO_RESTAURANT_BUSINESS_TYPE.id},
-          ${tx.json(DEMO_RESTAURANT_BUSINESS_TYPE.name)},
-          ${tx.json(DEMO_RESTAURANT_BUSINESS_TYPE.description)},
-          true,
-          NOW(),
-          NOW()
-        )
-        ON CONFLICT (id) DO UPDATE SET
-          name = EXCLUDED.name,
-          description = EXCLUDED.description,
-          is_active = true,
-          updated_at = NOW()
+        UPDATE business
+        SET business_type_id = 'restaurants', updated_at = NOW()
+        WHERE business_type_id = 'restaurant'
+      `;
+      await tx`
+        DELETE FROM business_type_template
+        WHERE business_type_id = 'restaurant'
+      `;
+      await tx`
+        DELETE FROM business_type
+        WHERE id = 'restaurant'
       `;
 
-      if (existingBusinesses[0]) {
-        await tx`
-          UPDATE business
-          SET
-            tenant_id = ${tenantId},
-            business_type_id = ${DEMO_RESTAURANT_BUSINESS_TYPE.id},
-            is_template = true,
-            status = 'published',
-            theme_preset = 'restaurant-warm',
-            content = ${tx.json(DEMO_RESTAURANT_CONTENT)},
-            published_content = ${tx.json(DEMO_RESTAURANT_CONTENT)},
-            published_at = NOW(),
-            updated_at = NOW()
-          WHERE id = ${existingBusinesses[0].id}
-        `;
-      } else {
-        await tx`
-          INSERT INTO business
-            (id, tenant_id, business_type_id, slug, is_template, status, theme_preset, content, published_content, published_at, created_at, updated_at)
-          VALUES (
-            ${randomUUID()},
-            ${tenantId},
-            ${DEMO_RESTAURANT_BUSINESS_TYPE.id},
-            'demo',
-            true,
-            'published',
-            'restaurant-warm',
-            ${tx.json(DEMO_RESTAURANT_CONTENT)},
-            ${tx.json(DEMO_RESTAURANT_CONTENT)},
-            NOW(),
-            NOW(),
-            NOW()
-          )
-        `;
+      // 3. Seed each business type's dedicated website & service templates
+      for (const entry of CATALOG_TO_SEED) {
+        for (const tpl of entry.websiteTemplates) {
+          const existing = await tx<{ id: string; is_template: boolean }[]>`
+            SELECT id, is_template FROM business WHERE slug = ${tpl.demoSlug} LIMIT 1
+          `;
+          if (existing[0] && !existing[0].is_template) {
+            throw new Error(
+              `A non-template business already uses the "${tpl.demoSlug}" slug; refusing to overwrite it.`
+            );
+          }
+
+          if (existing[0]) {
+            await tx`
+              UPDATE business
+              SET
+                tenant_id = ${tenantId},
+                business_type_id = ${entry.id},
+                template_key = ${tpl.key},
+                is_template = true,
+                status = 'published',
+                theme_preset = ${tpl.themePreset},
+                content = ${tx.json(tpl.defaultContent)},
+                published_content = ${tx.json(tpl.defaultContent)},
+                published_at = NOW(),
+                updated_at = NOW()
+              WHERE id = ${existing[0].id}
+            `;
+          } else {
+            await tx`
+              INSERT INTO business
+                (id, tenant_id, business_type_id, template_key, slug, is_template, status, theme_preset, content, published_content, published_at, created_at, updated_at)
+              VALUES (
+                ${randomUUID()},
+                ${tenantId},
+                ${entry.id},
+                ${tpl.key},
+                ${tpl.demoSlug},
+                true,
+                'published',
+                ${tpl.themePreset},
+                ${tx.json(tpl.defaultContent)},
+                ${tx.json(tpl.defaultContent)},
+                NOW(),
+                NOW(),
+                NOW()
+              )
+            `;
+          }
+
+          await tx`
+            INSERT INTO business_type_template
+              (id, business_type_id, template_kind, template_key, name, default_config, created_at, updated_at)
+            VALUES (
+              ${randomUUID()},
+              ${entry.id},
+              'website',
+              ${tpl.key},
+              ${tx.json(tpl.name)},
+              ${tx.json({ layout: "viewport-4-sections", themePreset: tpl.themePreset })},
+              NOW(),
+              NOW()
+            )
+            ON CONFLICT (business_type_id, template_kind, template_key) DO UPDATE SET
+              name = EXCLUDED.name,
+              default_config = EXCLUDED.default_config,
+              updated_at = NOW()
+          `;
+        }
+
+        for (const svc of entry.serviceTemplates) {
+          await tx`
+            INSERT INTO business_type_template
+              (id, business_type_id, template_kind, template_key, name, default_config, created_at, updated_at)
+            VALUES (
+              ${randomUUID()},
+              ${entry.id},
+              ${svc.kind},
+              ${svc.key},
+              ${tx.json(svc.name)},
+              ${tx.json(svc.defaultConfig)},
+              NOW(),
+              NOW()
+            )
+            ON CONFLICT (business_type_id, template_kind, template_key) DO UPDATE SET
+              name = EXCLUDED.name,
+              default_config = EXCLUDED.default_config,
+              updated_at = NOW()
+          `;
+        }
       }
 
-      const defaultTypeTemplates: Array<{
-        kind: string;
-        config: Record<string, unknown>;
-      }> = [
-        {
-          kind: "website",
-          config: { layout: "viewport-4-sections", themePreset: "restaurant-warm" },
-        },
-        {
-          kind: "ai_assistant",
-          config: {
-            mode: "demo_context",
-            moderation: { maxWarnings: 3, cooldownMinutes: 5 },
-          },
-        },
-        {
-          kind: "booking",
-          config: {
-            defaultGuestOptions: ["2", "3", "4", "6", "8", "10+"],
-            defaultTime: "19:00",
-          },
-        },
-      ];
-
-      for (const tpl of defaultTypeTemplates) {
-        await tx`
-          INSERT INTO business_type_template
-            (id, business_type_id, template_kind, default_config, created_at, updated_at)
-          VALUES (
-            ${randomUUID()},
-            ${DEMO_RESTAURANT_BUSINESS_TYPE.id},
-            ${tpl.kind},
-            ${tx.json(tpl.config)},
-            NOW(),
-            NOW()
-          )
-          ON CONFLICT (business_type_id, template_kind) DO UPDATE SET
-            default_config = EXCLUDED.default_config,
-            updated_at = NOW()
-        `;
-      }
-
+      // 4. Backfill all 4 default plugins for every business
       const allBusinesses = await tx<{ id: string }[]>`
         SELECT id FROM business
       `;
@@ -244,9 +424,11 @@ async function main(): Promise<void> {
     });
 
     console.log(
-      `[db:seed:demo] Seeded tenant ${seedResult.tenantId} + business_type="restaurant" + business slug="demo" (admin: ${seedResult.adminEmail})`
+      `[db:seed:demo] Seeded tenant ${seedResult.tenantId} + business_types=[restaurants, cafe-bars, beauty-salons] (admin: ${seedResult.adminEmail})`
     );
-    console.log("[db:seed:demo] Local URL: http://demo.localhost:3000");
+    console.log(
+      "[db:seed:demo] Demo URLs: http://demo.localhost:3000 | http://cafe-demo.localhost:3000 | http://salon-demo.localhost:3000"
+    );
   } finally {
     await sql.end();
   }

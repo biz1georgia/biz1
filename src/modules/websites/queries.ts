@@ -3,6 +3,7 @@ import { db } from "@/db";
 import {
   business,
   businessType,
+  businessTypeTemplate,
   tenant,
   type LocalizedText,
 } from "@/db/schema";
@@ -28,12 +29,18 @@ export interface ResolvedWebsite {
   content: RestaurantContent;
 }
 
+export interface WebsiteTemplateVariant extends ResolvedWebsite {
+  templateKey: string;
+  templateName: LocalizedText | null;
+}
+
 export interface BusinessTypeWithTemplate {
   id: string;
   name: LocalizedText;
   description: LocalizedText;
   isActive: boolean;
   template: ResolvedWebsite | null;
+  websiteTemplates: WebsiteTemplateVariant[];
 }
 
 export interface BusinessWebsiteHeader {
@@ -207,34 +214,55 @@ export async function getTemplateByBusinessType(
 export async function listBusinessTypesWithTemplates(): Promise<
   BusinessTypeWithTemplate[]
 > {
-  const [types, templates] = await Promise.all([
+  const [types, templates, typeTemplates] = await Promise.all([
     db.select().from(businessType).orderBy(asc(businessType.createdAt)),
-    db.select().from(business).where(eq(business.isTemplate, true)),
+    db
+      .select()
+      .from(business)
+      .where(eq(business.isTemplate, true))
+      .orderBy(asc(business.createdAt)),
+    db
+      .select()
+      .from(businessTypeTemplate)
+      .where(eq(businessTypeTemplate.templateKind, "website")),
   ]);
 
-  const templateByType = new Map<string, ResolvedWebsite>();
+  const templateNameMap = new Map<string, LocalizedText | null>(
+    typeTemplates.map((t) => [`${t.businessTypeId}:${t.templateKey}`, t.name ?? null])
+  );
+
+  const templatesByType = new Map<string, WebsiteTemplateVariant[]>();
   for (const row of templates) {
     const parsed = restaurantContentSchema.safeParse(row.content);
     if (parsed.success) {
-      templateByType.set(row.businessTypeId, {
+      const list = templatesByType.get(row.businessTypeId) ?? [];
+      list.push({
         id: row.id,
         tenantId: row.tenantId,
         slug: row.slug,
         businessTypeId: row.businessTypeId,
+        templateKey: row.templateKey,
+        templateName:
+          templateNameMap.get(`${row.businessTypeId}:${row.templateKey}`) ?? null,
         isTemplate: row.isTemplate,
         themePreset: row.themePreset,
         content: parsed.data,
       });
+      templatesByType.set(row.businessTypeId, list);
     }
   }
 
-  return types.map((item) => ({
-    id: item.id,
-    name: item.name,
-    description: item.description,
-    isActive: item.isActive,
-    template: templateByType.get(item.id) ?? null,
-  }));
+  return types.map((item) => {
+    const variants = templatesByType.get(item.id) ?? [];
+    return {
+      id: item.id,
+      name: item.name,
+      description: item.description,
+      isActive: item.isActive,
+      template: variants[0] ?? null,
+      websiteTemplates: variants,
+    };
+  });
 }
 
 export interface AdminTenantBusiness {
@@ -322,10 +350,17 @@ export interface TenantSidebarBusiness {
   businessTypeName: LocalizedText;
 }
 
+export interface AvailableWebsiteTemplateOption {
+  key: string;
+  name: LocalizedText;
+  demoSlug: string;
+}
+
 export interface AvailableBusinessTypeOption {
   id: string;
   name: LocalizedText;
   description: LocalizedText;
+  templates: AvailableWebsiteTemplateOption[];
 }
 
 export interface TenantDashboardData {
@@ -356,35 +391,67 @@ export async function getTenantDashboardData(
     .filter((item) => !item.isTemplate)
     .map((item) => item.id);
 
-  const [ownedBusinesses, activeTypes, templates] = await Promise.all([
-    accessibleBusinessIds.length > 0
-      ? db
-          .select()
-          .from(business)
-          .where(
-            and(
-              eq(business.tenantId, currentTenant.id),
-              eq(business.isTemplate, false),
-              inArray(business.id, accessibleBusinessIds)
+  const [ownedBusinesses, activeTypes, templates, typeTemplates] =
+    await Promise.all([
+      accessibleBusinessIds.length > 0
+        ? db
+            .select()
+            .from(business)
+            .where(
+              and(
+                eq(business.tenantId, currentTenant.id),
+                eq(business.isTemplate, false),
+                inArray(business.id, accessibleBusinessIds)
+              )
             )
-          )
-          .orderBy(asc(business.createdAt))
-      : Promise.resolve([]),
-    db
-      .select()
-      .from(businessType)
-      .where(eq(businessType.isActive, true))
-      .orderBy(asc(businessType.createdAt)),
-    db
-      .select({ businessTypeId: business.businessTypeId })
-      .from(business)
-      .where(eq(business.isTemplate, true)),
-  ]);
+            .orderBy(asc(business.createdAt))
+        : Promise.resolve([]),
+      db
+        .select()
+        .from(businessType)
+        .where(eq(businessType.isActive, true))
+        .orderBy(asc(businessType.createdAt)),
+      db
+        .select({
+          businessTypeId: business.businessTypeId,
+          templateKey: business.templateKey,
+          slug: business.slug,
+        })
+        .from(business)
+        .where(eq(business.isTemplate, true))
+        .orderBy(asc(business.createdAt)),
+      db
+        .select()
+        .from(businessTypeTemplate)
+        .where(eq(businessTypeTemplate.templateKind, "website")),
+    ]);
 
   const typeMap = new Map<string, LocalizedText>(
     activeTypes.map((t) => [t.id, t.name])
   );
-  const templatedTypeIds = new Set(templates.map((t) => t.businessTypeId));
+  const templateNameMap = new Map<string, LocalizedText | null>(
+    typeTemplates.map((t) => [
+      `${t.businessTypeId}:${t.templateKey}`,
+      t.name ?? null,
+    ])
+  );
+  const templatesByType = new Map<string, AvailableWebsiteTemplateOption[]>();
+  for (const tpl of templates) {
+    const list = templatesByType.get(tpl.businessTypeId) ?? [];
+    const fallbackName: LocalizedText = {
+      ka: tpl.templateKey,
+      en: tpl.templateKey,
+      ru: tpl.templateKey,
+    };
+    list.push({
+      key: tpl.templateKey,
+      name:
+        templateNameMap.get(`${tpl.businessTypeId}:${tpl.templateKey}`) ??
+        fallbackName,
+      demoSlug: tpl.slug,
+    });
+    templatesByType.set(tpl.businessTypeId, list);
+  }
 
   return {
     tenantId: currentTenant.id,
@@ -405,11 +472,12 @@ export async function getTenantDashboardData(
       },
     })),
     availableBusinessTypes: activeTypes
-      .filter((t) => templatedTypeIds.has(t.id))
+      .filter((t) => (templatesByType.get(t.id)?.length ?? 0) > 0)
       .map((t) => ({
         id: t.id,
         name: t.name,
         description: t.description,
+        templates: templatesByType.get(t.id) ?? [],
       })),
   };
 }

@@ -45,20 +45,12 @@ import type {
   AvailableBusinessTypeOption,
   TenantDashboardData,
 } from "../queries";
+import { buildSubdomainUrl, getDisplayHostSuffix } from "../urls";
 
 interface TenantOverviewProps {
   data: TenantDashboardData;
   canCreateBusiness?: boolean;
   workspaceName?: string;
-}
-
-function getBusinessUrl(slug: string, locale: AppLocale): string {
-  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim();
-  const localePath = locale === "ka" ? "" : `/${locale}`;
-  if (rootDomain) {
-    return `https://${slug}.${rootDomain}${localePath}`;
-  }
-  return `http://${slug}.localhost:3000${localePath}`;
 }
 
 function CreateBusinessForm({
@@ -76,21 +68,35 @@ function CreateBusinessForm({
   const [selectedTypeId, setSelectedTypeId] = useState(
     availableTypes[0]?.id ?? ""
   );
+  const [selectedTemplateKey, setSelectedTemplateKey] = useState(
+    availableTypes[0]?.templates[0]?.key ?? ""
+  );
   const [slug, setSlug] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const selectedType =
     availableTypes.find((item) => item.id === selectedTypeId) ??
     availableTypes[0];
+  const templatesForType = selectedType?.templates ?? [];
+  const selectedTemplate =
+    templatesForType.find((tpl) => tpl.key === selectedTemplateKey) ??
+    templatesForType[0];
+
+  const handleSelectType = (typeId: string) => {
+    setSelectedTypeId(typeId);
+    const nextType = availableTypes.find((item) => item.id === typeId);
+    setSelectedTemplateKey(nextType?.templates[0]?.key ?? "");
+  };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!selectedType) return;
+    if (!selectedType || !selectedTemplate) return;
 
     startTransition(async () => {
       const result = await createBusinessAction({
         tenantId,
         businessTypeId: selectedType.id,
+        templateKey: selectedTemplate.key,
         slug,
       });
 
@@ -120,6 +126,7 @@ function CreateBusinessForm({
   }
 
   const previewSlug = slug.trim().toLowerCase() || "your-name";
+  const hostSuffix = getDisplayHostSuffix();
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -142,11 +149,45 @@ function CreateBusinessForm({
             {availableTypes.map((item) => (
               <DropdownMenuItem
                 key={item.id}
-                onClick={() => setSelectedTypeId(item.id)}
+                onClick={() => handleSelectType(item.id)}
                 className="flex items-center justify-between gap-2"
               >
                 <span>{item.name[locale] ?? item.id}</span>
                 {item.id === selectedType?.id && (
+                  <CheckIcon className="size-3.5" />
+                )}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label>{t("templateLabel")}</Label>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full justify-between"
+              />
+            }
+          >
+            <span>
+              {selectedTemplate?.name[locale] ?? selectedTemplate?.key}
+            </span>
+            <ChevronDownIcon className="size-4 text-muted-foreground" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-64">
+            {templatesForType.map((tpl) => (
+              <DropdownMenuItem
+                key={tpl.key}
+                onClick={() => setSelectedTemplateKey(tpl.key)}
+                className="flex items-center justify-between gap-2"
+              >
+                <span>{tpl.name[locale] ?? tpl.key}</span>
+                {tpl.key === selectedTemplate?.key && (
                   <CheckIcon className="size-3.5" />
                 )}
               </DropdownMenuItem>
@@ -168,7 +209,7 @@ function CreateBusinessForm({
           required
         />
         <p className="font-mono text-xs text-muted-foreground">
-          {previewSlug}.localhost:3000
+          {previewSlug}.{hostSuffix}
         </p>
         <p className="text-xs text-muted-foreground">{t("slugHint")}</p>
       </div>
@@ -193,43 +234,27 @@ export function TenantOverview({
 
   const canCreateMore =
     canCreateBusiness && data.businesses.length < data.maxBusinesses;
+  const hostSuffix = getDisplayHostSuffix();
 
-  if (data.businesses.length === 0) {
-    if (!canCreateBusiness) {
-      return (
-        <Card>
-          {workspaceName && (
-            <CardHeader>
-              <CardTitle className="text-base">{workspaceName}</CardTitle>
-            </CardHeader>
-          )}
-          <CardContent className="py-8 text-center text-sm text-muted-foreground">
-            {tDash("noAccessibleBusinesses")}
-          </CardContent>
-        </Card>
-      );
-    }
-
-    return (
-      <div className="flex flex-1 items-center justify-center py-8">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <div className="mb-1 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <StoreIcon className="size-5" />
-            </div>
-            <CardTitle className="text-lg">{t("addBusinessTitle")}</CardTitle>
-            <CardDescription>{t("addBusinessDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <CreateBusinessForm
-              tenantId={data.tenantId}
-              availableTypes={data.availableBusinessTypes}
-            />
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  const addBusinessDialog = canCreateMore ? (
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <DialogTrigger render={<Button size="sm" className="gap-1.5" />}>
+        <PlusIcon className="size-4" />
+        <span>{t("addBusinessTitle")}</span>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("addBusinessTitle")}</DialogTitle>
+          <DialogDescription>{t("addBusinessDescription")}</DialogDescription>
+        </DialogHeader>
+        <CreateBusinessForm
+          tenantId={data.tenantId}
+          availableTypes={data.availableBusinessTypes}
+          onCreated={() => setDialogOpen(false)}
+        />
+      </DialogContent>
+    </Dialog>
+  ) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -247,108 +272,114 @@ export function TenantOverview({
           <Badge variant="outline" className="font-mono text-xs">
             {data.businesses.length} / {data.maxBusinesses}
           </Badge>
-
-          {canCreateMore && (
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger
-                render={<Button size="sm" className="gap-1.5" />}
-              >
-                <PlusIcon className="size-4" />
-                <span>{t("addBusinessTitle")}</span>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle>{t("addBusinessTitle")}</DialogTitle>
-                  <DialogDescription>
-                    {t("addBusinessDescription")}
-                  </DialogDescription>
-                </DialogHeader>
-                <CreateBusinessForm
-                  tenantId={data.tenantId}
-                  availableTypes={data.availableBusinessTypes}
-                  onCreated={() => setDialogOpen(false)}
-                />
-              </DialogContent>
-            </Dialog>
-          )}
+          {addBusinessDialog}
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {data.businesses.map((biz) => {
-          const siteUrl = getBusinessUrl(biz.slug, locale);
+      {data.businesses.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
+            <div className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <StoreIcon className="size-5" />
+            </div>
+            <div className="max-w-sm space-y-1">
+              <p className="text-sm font-medium text-foreground">
+                {tDash("noAccessibleBusinesses")}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t("addBusinessDescription")}
+              </p>
+            </div>
+            {canCreateMore && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setDialogOpen(true)}
+                className="gap-1.5"
+              >
+                <PlusIcon className="size-4" />
+                <span>{t("addBusinessTitle")}</span>
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data.businesses.map((biz) => {
+            const siteUrl = buildSubdomainUrl(biz.slug, locale);
 
-          return (
-            <Card key={biz.id} size="sm">
-              <CardHeader>
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="flex items-center gap-2 font-mono text-base">
-                    <StoreIcon className="size-4 text-muted-foreground" />
-                    <span>{biz.slug}</span>
-                  </CardTitle>
-                  <Badge
-                    variant={
-                      biz.status === "published" ? "default" : "outline"
-                    }
-                    className="text-[11px]"
-                  >
-                    {biz.status === "published"
-                      ? tDash("statusPublishedShort")
-                      : tDash("statusDraftShort")}
-                  </Badge>
-                </div>
-                <CardDescription>
-                  {biz.businessTypeName[locale] ?? biz.businessTypeId} ·{" "}
-                  <span className="font-mono text-xs">
-                    {biz.slug}.localhost:3000
-                  </span>
-                </CardDescription>
-              </CardHeader>
+            return (
+              <Card key={biz.id} size="sm">
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="flex items-center gap-2 font-mono text-base">
+                      <StoreIcon className="size-4 text-muted-foreground" />
+                      <span>{biz.slug}</span>
+                    </CardTitle>
+                    <Badge
+                      variant={
+                        biz.status === "published" ? "default" : "outline"
+                      }
+                      className="text-[11px]"
+                    >
+                      {biz.status === "published"
+                        ? tDash("statusPublishedShort")
+                        : tDash("statusDraftShort")}
+                    </Badge>
+                  </div>
+                  <CardDescription>
+                    {biz.businessTypeName[locale] ?? biz.businessTypeId} ·{" "}
+                    <span className="font-mono text-xs">
+                      {biz.slug}.{hostSuffix}
+                    </span>
+                  </CardDescription>
+                </CardHeader>
 
-              <CardFooter className="flex flex-wrap items-center gap-2 border-t py-3">
-                <Link
-                  href={`/dashboard/b/${biz.id}/website`}
-                  className={buttonVariants({
-                    size: "xs",
-                    className: "gap-1.5",
-                  })}
-                >
-                  <GlobeIcon className="size-3.5" />
-                  <span>{t("manageWebsite")}</span>
-                </Link>
-
-                <Link
-                  href={`/dashboard/b/${biz.id}/users`}
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "xs",
-                    className: "gap-1.5",
-                  })}
-                >
-                  <UsersIcon className="size-3.5" />
-                  <span>{t("manageUsers")}</span>
-                </Link>
-
-                {biz.status === "published" && !biz.hasUnpublishedChanges && (
-                  <a
-                    href={siteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                <CardFooter className="flex flex-wrap items-center gap-2 border-t py-3">
+                  <Link
+                    href={`/dashboard/b/${biz.id}/website`}
                     className={buttonVariants({
-                      variant: "ghost",
                       size: "xs",
-                      className: "ml-auto gap-1",
+                      className: "gap-1.5",
                     })}
                   >
-                    <span>{t("openSite")}</span>
-                    <ExternalLinkIcon className="size-3" />
-                  </a>
-                )}
-              </CardFooter>
-            </Card>
-          );
-        })}
-      </div>
+                    <GlobeIcon className="size-3.5" />
+                    <span>{t("manageWebsite")}</span>
+                  </Link>
+
+                  <Link
+                    href={`/dashboard/b/${biz.id}/users`}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "xs",
+                      className: "gap-1.5",
+                    })}
+                  >
+                    <UsersIcon className="size-3.5" />
+                    <span>{t("manageUsers")}</span>
+                  </Link>
+
+                  {biz.status === "published" && !biz.hasUnpublishedChanges && (
+                    <a
+                      href={siteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonVariants({
+                        variant: "ghost",
+                        size: "xs",
+                        className: "ml-auto gap-1",
+                      })}
+                    >
+                      <span>{t("openSite")}</span>
+                      <ExternalLinkIcon className="size-3" />
+                    </a>
+                  )}
+                </CardFooter>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

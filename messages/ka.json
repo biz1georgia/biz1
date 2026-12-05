@@ -244,6 +244,7 @@
     "addBusinessTitle": "დაამატე ბიზნესი",
     "addBusinessDescription": "აირჩიეთ ბიზნესის ტიპი გამზადებული შაბლონიდან და მიუთითეთ საბდომენის სახელი.",
     "businessTypeLabel": "ბიზნესის ტიპი",
+    "templateLabel": "ვებსაიტის შაბლონი",
     "slugLabel": "საბდომენის სახელი",
     "slugPlaceholder": "მაგ. belnik",
     "slugHint": "მხოლოდ ლათინური ასოები, ციფრები და ტირე (2–48 სიმბოლო).",

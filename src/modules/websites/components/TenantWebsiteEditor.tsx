@@ -28,13 +28,17 @@ import { Label } from "@/components/ui/label";
 import { useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { deleteBusinessAction, saveBusinessWebsiteAction } from "../actions";
-import { DRAFT_SUBDOMAIN_SUFFIX } from "../constants";
 import type { OwnedBusinessDetail } from "../queries";
 import {
   restaurantContentSchema,
   websiteSlugSchema,
   type RestaurantContent,
 } from "../schemas";
+import {
+  buildDraftSubdomainUrl,
+  buildSubdomainUrl,
+  getDisplayHostSuffix,
+} from "../urls";
 import { RestaurantContentEditor } from "./RestaurantContentEditor";
 
 interface TenantWebsiteEditorProps {
@@ -42,29 +46,6 @@ interface TenantWebsiteEditorProps {
 }
 
 const AUTO_SAVE_DELAY_MS = 1500;
-
-function getBusinessUrl(slug: string, locale: AppLocale): string {
-  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim();
-  const localePath = locale === "ka" ? "" : `/${locale}`;
-  if (rootDomain) {
-    return `https://${slug}.${rootDomain}${localePath}`;
-  }
-  return `http://${slug}.localhost:3000${localePath}`;
-}
-
-function getDraftSubdomainUrl(
-  slug: string,
-  locale: AppLocale,
-  previewToken: string
-): string {
-  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim();
-  const localePath = locale === "ka" ? "" : `/${locale}`;
-  const draftHost = `${slug}${DRAFT_SUBDOMAIN_SUFFIX}`;
-  const base = rootDomain
-    ? `https://${draftHost}.${rootDomain}${localePath}`
-    : `http://${draftHost}.localhost:3000${localePath}`;
-  return `${base}?preview=${encodeURIComponent(previewToken)}`;
-}
 
 function buildPayload(
   content: RestaurantContent,
@@ -233,7 +214,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
 
     if (!isDirty && previewToken) {
       window.open(
-        getDraftSubdomainUrl(committedSlug, editLocale, previewToken),
+        buildDraftSubdomainUrl(committedSlug, editLocale, previewToken),
         "_blank",
         "noopener,noreferrer"
       );
@@ -252,7 +233,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
         return;
       }
 
-      const targetUrl = getDraftSubdomainUrl(
+      const targetUrl = buildDraftSubdomainUrl(
         saved.slug,
         editLocale,
         saved.previewToken
@@ -328,7 +309,8 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
     });
   };
 
-  const liveSiteUrl = getBusinessUrl(committedSlug, editLocale);
+  const liveSiteUrl = buildSubdomainUrl(committedSlug, editLocale);
+  const hostSuffix = getDisplayHostSuffix();
 
   return (
     <div className="flex flex-col gap-6">
@@ -468,7 +450,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
               />
             </div>
             <p className="pb-1.5 font-mono text-xs text-muted-foreground">
-              {slug || "..."}.localhost:3000
+              {slug || "..."}.{hostSuffix}
             </p>
           </div>
           {slugError && (

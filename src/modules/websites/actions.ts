@@ -39,6 +39,7 @@ const updateTemplateInputSchema = z.object({
 const createBusinessInputSchema = z.object({
   tenantId: nonEmptyStringSchema,
   businessTypeId: nonEmptyStringSchema,
+  templateKey: nonEmptyStringSchema.optional(),
   slug: websiteSlugSchema,
 });
 
@@ -108,6 +109,7 @@ export async function updateTemplateContentAction(input: {
 export async function createBusinessAction(input: {
   tenantId: string;
   businessTypeId: string;
+  templateKey?: string;
   slug: string;
 }): Promise<WebsiteActionResult<{ id: string; slug: string }>> {
   const parsed = createBusinessInputSchema.safeParse(input);
@@ -174,15 +176,20 @@ export async function createBusinessAction(input: {
         return { ok: false as const, error: "slug_taken" };
       }
 
+      const templateConditions = [
+        eq(business.businessTypeId, parsed.data.businessTypeId),
+        eq(business.isTemplate, true),
+      ];
+      if (parsed.data.templateKey) {
+        templateConditions.push(
+          eq(business.templateKey, parsed.data.templateKey)
+        );
+      }
+
       const [template] = await tx
         .select()
         .from(business)
-        .where(
-          and(
-            eq(business.businessTypeId, parsed.data.businessTypeId),
-            eq(business.isTemplate, true)
-          )
-        )
+        .where(and(...templateConditions))
         .limit(1);
       if (!template) {
         return { ok: false as const, error: "template_not_found" };
@@ -193,6 +200,7 @@ export async function createBusinessAction(input: {
         id: newId,
         tenantId: currentTenant.id,
         businessTypeId: template.businessTypeId,
+        templateKey: template.templateKey,
         slug: parsed.data.slug,
         isTemplate: false,
         status: "draft",

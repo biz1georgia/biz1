@@ -78,6 +78,7 @@ export const business = pgTable(
     businessTypeId: text("business_type_id")
       .notNull()
       .references(() => businessType.id, { onDelete: "restrict" }),
+    templateKey: text("template_key").default("classic-warm").notNull(),
     slug: text("slug").notNull(),
     isTemplate: boolean("is_template").default(false).notNull(),
     status: businessStatusEnum("status").default("draft").notNull(),
@@ -115,6 +116,8 @@ export const businessTypeTemplate = pgTable(
       .notNull()
       .references(() => businessType.id, { onDelete: "cascade" }),
     templateKind: text("template_kind").notNull(),
+    templateKey: text("template_key").default("default").notNull(),
+    name: jsonb("name").$type<LocalizedText>(),
     defaultConfig: jsonb("default_config")
       .$type<Record<string, unknown>>()
       .default({})
@@ -126,9 +129,10 @@ export const businessTypeTemplate = pgTable(
       .notNull(),
   },
   (table) => [
-    uniqueIndex("business_type_template_type_kind_uidx").on(
+    uniqueIndex("business_type_template_type_kind_key_uidx").on(
       table.businessTypeId,
-      table.templateKind
+      table.templateKind,
+      table.templateKey
     ),
   ]
 );

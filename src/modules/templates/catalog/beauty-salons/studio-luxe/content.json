@@ -1,0 +1,98 @@
+{
+  "shared": {
+    "currency": "₾",
+    "phones": ["+995 577 334 455"],
+    "email": "hello@beautysalon.ge",
+    "coordinates": { "lat": 41.7099, "lng": 44.7697 },
+    "social": {
+      "facebook": "https://facebook.com",
+      "instagram": "https://instagram.com"
+    },
+    "spaceImages": {
+      "exterior": "/images/restaurant/zone-exterior.jpg",
+      "hall_bar": "/images/restaurant/zone-hall.jpg",
+      "kupe": "/images/restaurant/zone-kupe.jpg",
+      "veranda": "/images/restaurant/zone-veranda.jpg"
+    }
+  },
+  "languages": {
+    "ka": {
+      "brandShort": "სალონი დემო",
+      "name": "სილამაზის სალონი „დემო“",
+      "badge": "თმა • ფრჩხილი • მაკიაჟი",
+      "subtitle": "პროფესიონალური სტილისტები, კოლორისტიკა, მანიკიური და ესთეტიკური მოვლა მშვიდ, პრემიუმ გარემოში.",
+      "address": "ჭავჭავაძის გამზირი 37, თბილისი",
+      "hours": "ყოველდღე: 10:00 – 21:00",
+      "spaces": [
+        { "key": "exterior", "title": "სალონის სივრცე", "description": "ნათელი, მყუდრო მისაღები და კომფორტული ლოდინის ზონა." },
+        { "key": "hall_bar", "title": "თმის სტუდია", "description": "შეჭრა, ვარცხნილობა და პრემიუმ კოლორისტიკის ზონა." },
+        { "key": "kupe", "title": "VIP კაბინეტი", "description": "იზოლირებული კაბინეტი კოსმეტოლოგიისა და რელაქსისთვის." },
+        { "key": "veranda", "title": "ფრჩხილის ბარი", "description": "სტერილური მანიკიურისა და პედიკიურის სტუდია." }
+      ],
+      "categories": [
+        { "id": "all", "label": "ყველა სერვისი" },
+        { "id": "hair", "label": "თმა" },
+        { "id": "nails", "label": "ფრჩხილი" },
+        { "id": "makeup", "label": "მაკიაჟი" }
+      ],
+      "menu": [
+        { "id": "haircut", "category": "hair", "name": "ქალის შეჭრა და დავარცხნა", "price": 65, "description": "ინდივიდუალური კონსულტაცია, დაბანა, შეჭრა და სტაილინგი.", "tags": ["პოპულარული"], "highlight": true },
+        { "id": "balayage", "category": "hair", "name": "ბალაიაჟი / კოლორისტიკა", "price": 180, "description": "ნაზი ტონირება და თმის დამცავი მოვლა.", "tags": ["პრემიუმ"], "highlight": true },
+        { "id": "manicure", "category": "nails", "name": "აპარატული მანიკიური + შილაკი", "price": 55, "description": "სრული სტერილიზაცია და გამძლე გელ-ლაქი.", "tags": ["ჰიტი"], "highlight": true },
+        { "id": "evening-makeup", "category": "makeup", "name": "საღამოს მაკიაჟი", "price": 110, "description": "გამძლე პროფესიონალური მაკიაჟი ღონისძიებებისთვის.", "tags": ["პრო"], "highlight": false }
+      ]
+    },
+    "en": {
+      "brandShort": "Salon Demo",
+      "name": "Beauty Salon “Demo”",
+      "badge": "Hair • Nails • Makeup",
+      "subtitle": "Expert stylists, coloring, nail care, and aesthetic treatments in a calm boutique space.",
+      "address": "37 Chavchavadze Ave, Tbilisi",
+      "hours": "Daily: 10:00 – 21:00",
+      "spaces": [
+        { "key": "exterior", "title": "Salon Reception", "description": "Bright welcome lounge with complimentary coffee & tea." },
+        { "key": "hall_bar", "title": "Hair Studio", "description": "Precision cuts, blowouts, and signature coloring." },
+        { "key": "kupe", "title": "Private Suite", "description": "Quiet private cabin for skincare and beauty rituals." },
+        { "key": "veranda", "title": "Nail Bar", "description": "Hygienic manicure and pedicure studio." }
+      ],
+      "categories": [
+        { "id": "all", "label": "All Services" },
+        { "id": "hair", "label": "Hair" },
+        { "id": "nails", "label": "Nails" },
+        { "id": "makeup", "label": "Makeup" }
+      ],
+      "menu": [
+        { "id": "haircut", "category": "hair", "name": "Haircut & Styling", "price": 65, "description": "Consultation, wash, tailored cut, and blowout.", "tags": ["Popular"], "highlight": true },
+        { "id": "balayage", "category": "hair", "name": "Balayage & Coloring", "price": 180, "description": "Custom dimensional color with bond-protecting care.", "tags": ["Premium"], "highlight": true },
+        { "id": "manicure", "category": "nails", "name": "Gel Manicure", "price": 55, "description": "Precision cuticle care and long-lasting gel polish.", "tags": ["Top Pick"], "highlight": true },
+        { "id": "evening-makeup", "category": "makeup", "name": "Evening Makeup", "price": 110, "description": "Long-wear editorial makeup for special occasions.", "tags": ["Pro"], "highlight": false }
+      ]
+    },
+    "ru": {
+      "brandShort": "Салон Демо",
+      "name": "Салон красоты «Демо»",
+      "badge": "Волосы • Ногти • Макияж",
+      "subtitle": "Профессиональные стилисты, колористика, маникюр и уход в спокойной бутик-атмосфере.",
+      "address": "Пр. Чавчавадзе 37, Тбилиси",
+      "hours": "Ежедневно: 10:00 – 21:00",
+      "spaces": [
+        { "key": "exterior", "title": "Ресепшн салона", "description": "Светлая зона ожидания с кофе и чаем для гостей." },
+        { "key": "hall_bar", "title": "Студия волос", "description": "Стрижки, укладки и премиальная колористика." },
+        { "key": "kupe", "title": "VIP-кабинет", "description": "Приватный кабинет для косметологии и ухода." },
+        { "key": "veranda", "title": "Нейл-бар", "description": "Стерильная студия маникюра и педикюра." }
+      ],
+      "categories": [
+        { "id": "all", "label": "Все услуги" },
+        { "id": "hair", "label": "Волосы" },
+        { "id": "nails", "label": "Ногти" },
+        { "id": "makeup", "label": "Макияж" }
+      ],
+      "menu": [
+        { "id": "haircut", "category": "hair", "name": "Стрижка и укладка", "price": 65, "description": "Консультация, мытьё, стрижка и профессиональная укладка.", "tags": ["Хит"], "highlight": true },
+        { "id": "balayage", "category": "hair", "name": "Балаяж / окрашивание", "price": 180, "description": "Сложное окрашивание с восстанавливающим уходом.", "tags": ["Премиум"], "highlight": true },
+        { "id": "manicure", "category": "nails", "name": "Аппаратный маникюр + гель-лак", "price": 55, "description": "Полная стерилизация и стойкое покрытие.", "tags": ["Популярное"], "highlight": true },
+        { "id": "evening-makeup", "category": "makeup", "name": "Вечерний макияж", "price": 110, "description": "Стойкий макияж для особых мероприятий.", "tags": ["Про"], "highlight": false }
+      ]
+    }
+  }
+}

@@ -2,7 +2,11 @@ import "server-only";
 
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { businessPlugin, businessTypeTemplate } from "@/db/schema";
+import {
+  businessPlugin,
+  businessTypeTemplate,
+  type LocalizedText,
+} from "@/db/schema";
 import {
   DEFAULT_BUSINESS_PLUGINS,
   type PluginEntitlementStatus,
@@ -44,6 +48,8 @@ export interface BusinessTypeTemplateItem {
   id: string;
   businessTypeId: string;
   templateKind: string;
+  templateKey: string;
+  name: LocalizedText | null;
   defaultConfig: Record<string, unknown>;
 }
 
@@ -55,13 +61,16 @@ export async function listBusinessTypeTemplates(): Promise<
     .from(businessTypeTemplate)
     .orderBy(
       asc(businessTypeTemplate.businessTypeId),
-      asc(businessTypeTemplate.templateKind)
+      asc(businessTypeTemplate.templateKind),
+      asc(businessTypeTemplate.templateKey)
     );
 
   return rows.map((row) => ({
     id: row.id,
     businessTypeId: row.businessTypeId,
     templateKind: row.templateKind,
+    templateKey: row.templateKey,
+    name: row.name ?? null,
     defaultConfig: row.defaultConfig,
   }));
 }

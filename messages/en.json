@@ -244,6 +244,7 @@
     "addBusinessTitle": "Add Business",
     "addBusinessDescription": "Pick a business type from the admin demo templates and choose your subdomain name.",
     "businessTypeLabel": "Business Type",
+    "templateLabel": "Website Template",
     "slugLabel": "Subdomain Name",
     "slugPlaceholder": "e.g. belnik",
     "slugHint": "Lowercase letters, numbers, and hyphens only (2–48 characters).",

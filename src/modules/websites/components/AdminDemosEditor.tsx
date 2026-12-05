@@ -23,20 +23,12 @@ import type { BusinessTypeTemplateItem } from "@/modules/plugins";
 import { updateTemplateContentAction } from "../actions";
 import type { BusinessTypeWithTemplate } from "../queries";
 import { restaurantContentSchema, type RestaurantContent } from "../schemas";
+import { buildSubdomainUrl } from "../urls";
 import { RestaurantContentEditor } from "./RestaurantContentEditor";
 
 interface AdminDemosEditorProps {
   businessTypes: BusinessTypeWithTemplate[];
   typeTemplates?: BusinessTypeTemplateItem[];
-}
-
-function getDemoPreviewUrl(slug: string, locale: AppLocale): string {
-  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim();
-  const localePath = locale === "ka" ? "" : `/${locale}`;
-  if (rootDomain) {
-    return `https://${slug}.${rootDomain}${localePath}`;
-  }
-  return `http://${slug}.localhost:3000${localePath}`;
 }
 
 export function AdminDemosEditor({
@@ -53,25 +45,46 @@ export function AdminDemosEditor({
     businessTypes.find((item) => item.id === selectedTypeId) ??
     businessTypes[0];
 
+  const [selectedTemplateKey, setSelectedTemplateKey] = useState(
+    selectedType?.websiteTemplates[0]?.templateKey ?? ""
+  );
+  const activeTemplate =
+    selectedType?.websiteTemplates.find(
+      (item) => item.templateKey === selectedTemplateKey
+    ) ?? selectedType?.websiteTemplates[0];
+
   const [editLocale, setEditLocale] = useState<AppLocale>(appLocale);
   const [content, setContent] = useState<RestaurantContent | null>(
-    selectedType?.template?.content ?? null
+    activeTemplate?.content ?? null
   );
   const [phonesInput, setPhonesInput] = useState(
-    selectedType?.template?.content.shared.phones.join(", ") ?? ""
+    activeTemplate?.content.shared.phones.join(", ") ?? ""
   );
   const [isPending, startTransition] = useTransition();
+
+  const applySelectedTemplate = (
+    nextTemplate: BusinessTypeWithTemplate["websiteTemplates"][number] | undefined
+  ) => {
+    setSelectedTemplateKey(nextTemplate?.templateKey ?? "");
+    setContent(nextTemplate?.content ?? null);
+    setPhonesInput(nextTemplate?.content.shared.phones.join(", ") ?? "");
+  };
 
   const handleSelectBusinessType = (nextTypeId: string) => {
     setSelectedTypeId(nextTypeId);
     const nextType = businessTypes.find((item) => item.id === nextTypeId);
-    const nextContent = nextType?.template?.content ?? null;
-    setContent(nextContent);
-    setPhonesInput(nextContent?.shared.phones.join(", ") ?? "");
+    applySelectedTemplate(nextType?.websiteTemplates[0]);
+  };
+
+  const handleSelectTemplate = (templateKey: string) => {
+    const nextTpl = selectedType?.websiteTemplates.find(
+      (item) => item.templateKey === templateKey
+    );
+    applySelectedTemplate(nextTpl);
   };
 
   const handleSave = () => {
-    if (!selectedType?.template || !content) return;
+    if (!activeTemplate || !content) return;
 
     const phones = phonesInput
       .split(",")
@@ -89,10 +102,9 @@ export function AdminDemosEditor({
       return;
     }
 
-    const websiteId = selectedType.template.id;
     startTransition(async () => {
       const result = await updateTemplateContentAction({
-        websiteId,
+        websiteId: activeTemplate.id,
         content: validated.data,
       });
 
@@ -106,12 +118,13 @@ export function AdminDemosEditor({
     });
   };
 
-  const previewUrl = selectedType?.template
-    ? getDemoPreviewUrl(selectedType.template.slug, editLocale)
+  const previewUrl = activeTemplate
+    ? buildSubdomainUrl(activeTemplate.slug, editLocale)
     : null;
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
@@ -134,7 +147,7 @@ export function AdminDemosEditor({
                 <ChevronDownIcon className="size-3.5 text-muted-foreground" />
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent align="start" className="w-52">
+              <DropdownMenuContent align="start" className="w-56">
                 {businessTypes.map((item) => (
                   <DropdownMenuItem
                     key={item.id}
@@ -143,6 +156,37 @@ export function AdminDemosEditor({
                   >
                     <span>{item.name[appLocale] ?? item.id}</span>
                     {item.id === selectedType?.id && (
+                      <CheckIcon className="size-3.5" />
+                    )}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          {selectedType && selectedType.websiteTemplates.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="outline" size="sm" className="gap-2" />
+                }
+              >
+                <span className="font-mono text-xs">
+                  {activeTemplate?.templateName?.[appLocale] ??
+                    activeTemplate?.templateKey}
+                </span>
+                <ChevronDownIcon className="size-3.5 text-muted-foreground" />
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent align="start" className="w-56">
+                {selectedType.websiteTemplates.map((tpl) => (
+                  <DropdownMenuItem
+                    key={tpl.id}
+                    onClick={() => handleSelectTemplate(tpl.templateKey)}
+                    className="flex items-center justify-between gap-2"
+                  >
+                    <span>{tpl.templateName?.[appLocale] ?? tpl.templateKey}</span>
+                    {tpl.templateKey === activeTemplate?.templateKey && (
                       <CheckIcon className="size-3.5" />
                     )}
                   </DropdownMenuItem>
@@ -169,7 +213,7 @@ export function AdminDemosEditor({
             </a>
           )}
 
-          {selectedType?.template && (
+          {activeTemplate && (
             <Button
               type="button"
               size="sm"
@@ -194,13 +238,13 @@ export function AdminDemosEditor({
                 variant={tpl.templateKind === "website" ? "default" : "outline"}
                 className="font-mono text-xs"
               >
-                {selectedType.id} · {tpl.templateKind}
+                {selectedType.id} · {tpl.templateKind} · {tpl.templateKey}
               </Badge>
             ))}
         </div>
       )}
 
-      {!selectedType?.template || !content ? (
+      {!activeTemplate || !content ? (
         <Card>
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
             {t("noTemplates")}
@@ -208,7 +252,7 @@ export function AdminDemosEditor({
         </Card>
       ) : (
         <RestaurantContentEditor
-          slug={selectedType.template.slug}
+          slug={activeTemplate.slug}
           editLocale={editLocale}
           onEditLocaleChange={setEditLocale}
           content={content}
