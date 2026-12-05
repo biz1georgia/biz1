@@ -48,6 +48,8 @@ import type {
 
 interface TenantOverviewProps {
   data: TenantDashboardData;
+  canCreateBusiness?: boolean;
+  workspaceName?: string;
 }
 
 function getBusinessUrl(slug: string, locale: AppLocale): string {
@@ -179,15 +181,35 @@ function CreateBusinessForm({
   );
 }
 
-export function TenantOverview({ data }: TenantOverviewProps) {
+export function TenantOverview({
+  data,
+  canCreateBusiness = true,
+  workspaceName,
+}: TenantOverviewProps) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations("TenantDashboard");
   const tDash = useTranslations("Dashboard");
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const canCreateMore = data.businesses.length < data.maxBusinesses;
+  const canCreateMore =
+    canCreateBusiness && data.businesses.length < data.maxBusinesses;
 
   if (data.businesses.length === 0) {
+    if (!canCreateBusiness) {
+      return (
+        <Card>
+          {workspaceName && (
+            <CardHeader>
+              <CardTitle className="text-base">{workspaceName}</CardTitle>
+            </CardHeader>
+          )}
+          <CardContent className="py-8 text-center text-sm text-muted-foreground">
+            {tDash("noAccessibleBusinesses")}
+          </CardContent>
+        </Card>
+      );
+    }
+
     return (
       <div className="flex flex-1 items-center justify-center py-8">
         <Card className="w-full max-w-md">
@@ -214,7 +236,7 @@ export function TenantOverview({ data }: TenantOverviewProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            {t("overviewTitle")}
+            {workspaceName ?? t("overviewTitle")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("overviewDescription")}

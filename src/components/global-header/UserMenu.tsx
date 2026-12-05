@@ -106,8 +106,9 @@ export function UserMenu({
   const dashboardHref =
     dashboardHrefProp ??
     (businessSlug ? `/s/${businessSlug}/dashboard` : "/dashboard");
-  const showDashboardLink =
-    showNavigation && pathname !== dashboardHref;
+  const isInsideDashboard =
+    pathname === dashboardHref || pathname.startsWith(`${dashboardHref}/`);
+  const showDashboardLink = showNavigation && !isInsideDashboard;
 
   const handleSignOut = async () => {
     await signOut();
@@ -174,6 +175,17 @@ export function UserMenu({
           </DropdownMenuLabel>
         </DropdownMenuGroup>
 
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={handleSignOut}
+          className="flex items-center gap-2"
+        >
+          <LogOutIcon className="size-4" />
+          <span>{t("signOut")}</span>
+        </DropdownMenuItem>
+
         {showDashboardLink && (
           <>
             <DropdownMenuSeparator />
@@ -188,17 +200,6 @@ export function UserMenu({
             </DropdownMenuGroup>
           </>
         )}
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={handleSignOut}
-          className="flex items-center gap-2"
-        >
-          <LogOutIcon className="size-4" />
-          <span>{t("signOut")}</span>
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

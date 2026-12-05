@@ -1,12 +1,13 @@
 import { Suspense } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { setRequestLocale } from "next-intl/server";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Card, CardContent } from "@/components/ui/card";
 import {
-  listAccessibleBusinesses,
+  getTenantAccess,
   listMyMemberships,
 } from "@/modules/access/access";
 import { requireAuth } from "@/modules/auth";
+import { getTenantDashboardData } from "@/modules/websites";
+import { TenantOverview } from "@/modules/websites/components/TenantOverview";
 
 export const instant = false;
 
@@ -16,13 +17,51 @@ async function DashboardOverviewContent({ locale }: { locale: string }) {
     listMyMemberships(),
     getTranslations({ locale, namespace: "Dashboard" }),
   ]);
-  const tenantGroups = await Promise.all(
-    (memberships?.tenants ?? []).map(async (membership) => ({
-      name: membership.tenantName,
-      businesses:
-        (await listAccessibleBusinesses(membership.tenantId)) ?? [],
-    }))
-  );
+
+  const tenantSections = (
+    await Promise.all(
+      (memberships?.tenants ?? []).map(async (membership) => {
+        const [data, canCreate] = await Promise.all([
+          getTenantDashboardData(membership.tenantId),
+          getTenantAccess("business:create", {
+            tenantId: membership.tenantId,
+          }),
+        ]);
+        if (!data) return null;
+        return {
+          tenantId: membership.tenantId,
+          tenantName: membership.tenantName,
+          data,
+          canCreateBusiness: Boolean(canCreate),
+        };
+      })
+    )
+  ).filter((section): section is NonNullable<typeof section> => section !== null);
+
+  if (tenantSections.length === 1) {
+    const single = tenantSections[0];
+    return (
+      <TenantOverview
+        data={single.data}
+        canCreateBusiness={single.canCreateBusiness}
+      />
+    );
+  }
+
+  if (tenantSections.length > 1) {
+    return (
+      <div className="flex flex-col gap-8">
+        {tenantSections.map((section) => (
+          <TenantOverview
+            key={section.tenantId}
+            data={section.data}
+            canCreateBusiness={section.canCreateBusiness}
+            workspaceName={section.tenantName}
+          />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,39 +74,11 @@ async function DashboardOverviewContent({ locale }: { locale: string }) {
         </p>
       </div>
 
-      {tenantGroups.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            {t("noTenantWorkspaces")}
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {tenantGroups.map((group) => (
-            <Card key={group.name}>
-              <CardHeader>
-                <CardTitle className="text-base">{group.name}</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                {group.businesses.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {t("noAccessibleBusinesses")}
-                  </p>
-                ) : (
-                  group.businesses.map((business) => (
-                    <p
-                      key={business.id}
-                      className="font-mono text-sm text-foreground"
-                    >
-                      {business.slug}
-                    </p>
-                  ))
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+      <Card>
+        <CardContent className="py-10 text-center text-sm text-muted-foreground">
+          {t("noTenantWorkspaces")}
+        </CardContent>
+      </Card>
     </div>
   );
 }
