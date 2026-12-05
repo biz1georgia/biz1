@@ -339,5 +339,15 @@
       "confirmed": "Confirmed",
       "cancelled": "Cancelled"
     }
+  },
+  "AiAssistant": {
+    "toggleLabel": "AI Assistant",
+    "modeBadge": "Demo Context (Website JSON)",
+    "welcome": "Hello! Ask me about {brand}'s menu, prices, hours, address, or booking.",
+    "placeholder": "Ask a question...",
+    "send": "Send",
+    "close": "Close",
+    "thinking": "Thinking...",
+    "error": "Could not get a reply, please try again."
   }
 }
