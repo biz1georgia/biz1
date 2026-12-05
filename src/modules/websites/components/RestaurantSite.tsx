@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import {
   ClockIcon,
@@ -28,6 +29,8 @@ interface RestaurantSiteProps {
   mode?: "public" | "editor";
   isDraftPreview?: boolean;
   showHeader?: boolean;
+  bookingSlot?: ReactNode;
+  floatingSlot?: ReactNode;
 }
 
 export async function RestaurantSite({
@@ -36,11 +39,16 @@ export async function RestaurantSite({
   mode = "public",
   isDraftPreview = false,
   showHeader = true,
+  bookingSlot,
+  floatingSlot,
 }: RestaurantSiteProps) {
   const t = await getTranslations({ locale, namespace: "RestaurantSite" });
   const copy = content.languages[locale] ?? content.languages.ka;
   const { shared } = content;
-  const mapsUrl = `https://www.google.com/maps?q=${shared.coordinates.lat},${shared.coordinates.lng}`;
+  const { lat, lng } = shared.coordinates;
+  const delta = 0.0045;
+  const osmEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - delta},${lat - delta},${lng + delta},${lat + delta}&layer=mapnik&marker=${lat},${lng}`;
+  const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
 
   return (
     <div
@@ -70,155 +78,258 @@ export async function RestaurantSite({
         />
       )}
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-4 py-10 sm:px-6 sm:py-14">
-        {/* Hero */}
-        <section className="flex flex-col items-start gap-5">
-          <Badge variant="secondary">{copy.badge}</Badge>
-          <h1 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">
-            {copy.name}
-          </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            {copy.subtitle}
-          </p>
+      <main className="flex flex-1 flex-col">
+        {/* Viewport 1: Hero + 4 Spaces */}
+        <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
+          <section className="border-b border-border bg-card/60 py-8 sm:py-10">
+            <div className="mx-auto flex max-w-3xl flex-col items-center gap-3.5 px-4 text-center sm:px-6">
+              <Badge variant="secondary">{copy.badge}</Badge>
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                {copy.name}
+              </h1>
+              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                {copy.subtitle}
+              </p>
 
-          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <ClockIcon className="size-4 shrink-0" />
-              {copy.hours}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPinIcon className="size-4 shrink-0" />
-              {copy.address}
-            </span>
-          </div>
+              <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground sm:text-sm">
+                <span className="inline-flex items-center gap-1.5">
+                  <ClockIcon className="size-4 shrink-0" />
+                  {copy.hours}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPinIcon className="size-4 shrink-0" />
+                  {copy.address}
+                </span>
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <a href="#menu" className={buttonVariants({ size: "lg" })}>
-              {t("viewMenu")}
-            </a>
-            {shared.phones[0] && (
-              <a
-                href={`tel:${shared.phones[0].replace(/\s+/g, "")}`}
-                className={buttonVariants({ variant: "outline", size: "lg" })}
-              >
-                <PhoneIcon className="size-4" />
-                <span>{t("callNow")}</span>
-              </a>
-            )}
-          </div>
-        </section>
-
-        {/* Spaces Showcase */}
-        <section id="spaces" className="scroll-mt-20 flex flex-col gap-5">
-          <h2 className="text-2xl font-semibold tracking-tight">
-            {t("spacesTitle")}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {copy.spaces.map((space) => (
-              <Card key={space.key} size="sm" className="overflow-hidden pt-0">
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
-                  <Image
-                    src={shared.spaceImages[space.key]}
-                    alt={space.title}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    className="object-cover"
-                  />
-                </div>
-                <CardHeader>
-                  <CardTitle>{space.title}</CardTitle>
-                  <CardDescription>{space.description}</CardDescription>
-                </CardHeader>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        <Separator />
-
-        {/* Menu Catalog */}
-        <section id="menu" className="scroll-mt-20 flex flex-col gap-5">
-          <h2 className="text-2xl font-semibold tracking-tight">
-            {t("menuTitle")}
-          </h2>
-          <MenuCatalog
-            categories={copy.categories}
-            items={copy.menu}
-            currency={shared.currency}
-            searchPlaceholder={t("searchPlaceholder")}
-            emptyMessage={t("emptyMenu")}
-          />
-        </section>
-
-        <Separator />
-
-        {/* Contact */}
-        <section id="contact" className="scroll-mt-20 flex flex-col gap-5">
-          <h2 className="text-2xl font-semibold tracking-tight">
-            {t("contactTitle")}
-          </h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card size="sm">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-sm">
-                  <ClockIcon className="size-4 text-muted-foreground" />
-                  {t("hoursLabel")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-sm text-muted-foreground">
-                {copy.hours}
-              </CardContent>
-            </Card>
-
-            <Card size="sm">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-sm">
-                  <MapPinIcon className="size-4 text-muted-foreground" />
-                  {t("addressLabel")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3 text-sm text-muted-foreground">
-                <span>{copy.address}</span>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "xs",
-                    className: "w-fit gap-1.5",
-                  })}
-                >
-                  <span>{t("openMap")}</span>
-                  <ExternalLinkIcon className="size-3" />
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <a href="#menu" className={buttonVariants({ size: "lg" })}>
+                  {t("viewMenu")}
                 </a>
-              </CardContent>
-            </Card>
-
-            <Card size="sm">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-sm">
-                  <PhoneIcon className="size-4 text-muted-foreground" />
-                  {t("phonesLabel")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-1.5 text-sm">
-                {shared.phones.map((phone) => (
+                {bookingSlot ? (
                   <a
-                    key={phone}
-                    href={`tel:${phone.replace(/\s+/g, "")}`}
-                    className="text-muted-foreground transition-colors hover:text-foreground"
+                    href="#booking"
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "lg",
+                    })}
                   >
-                    {phone}
+                    {t("navBooking")}
                   </a>
+                ) : (
+                  shared.phones[0] && (
+                    <a
+                      href={`tel:${shared.phones[0].replace(/\s+/g, "")}`}
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "lg",
+                      })}
+                    >
+                      <PhoneIcon className="size-4" />
+                      <span>{t("callNow")}</span>
+                    </a>
+                  )
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section
+            id="spaces"
+            className="flex flex-1 scroll-mt-14 items-center py-6 sm:py-8"
+          >
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 sm:px-6">
+              <h2 className="text-center text-lg font-semibold tracking-tight sm:text-xl">
+                {t("spacesTitle")}
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {copy.spaces.map((space) => (
+                  <Card
+                    key={space.key}
+                    size="sm"
+                    className="overflow-hidden pt-0"
+                  >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+                      <Image
+                        src={shared.spaceImages[space.key]}
+                        alt={space.title}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        className="object-cover"
+                      />
+                    </div>
+                    <CardHeader>
+                      <CardTitle>{space.title}</CardTitle>
+                      <CardDescription>{space.description}</CardDescription>
+                    </CardHeader>
+                  </Card>
                 ))}
-                <a
-                  href={`mailto:${shared.email}`}
-                  className="mt-1 inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <MailIcon className="size-3.5" />
-                  <span>{shared.email}</span>
-                </a>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <Separator />
+
+        {/* Viewport 2: Menu Catalog */}
+        <section
+          id="menu"
+          className="min-h-[calc(100dvh-3.5rem)] scroll-mt-14 py-12"
+        >
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 sm:px-6">
+            <h2 className="text-2xl font-semibold tracking-tight">
+              {t("menuTitle")}
+            </h2>
+            <MenuCatalog
+              categories={copy.categories}
+              items={copy.menu}
+              currency={shared.currency}
+              searchPlaceholder={t("searchPlaceholder")}
+              emptyMessage={t("emptyMenu")}
+            />
+          </div>
+        </section>
+
+        {/* Viewport 3: Booking Plugin Slot (rendered when enabled) */}
+        {bookingSlot && (
+          <>
+            <Separator />
+            <section
+              id="booking"
+              className="flex min-h-[calc(100dvh-3.5rem)] scroll-mt-14 items-center bg-muted/30 py-12"
+            >
+              <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+                {bookingSlot}
+              </div>
+            </section>
+          </>
+        )}
+
+        <Separator />
+
+        {/* Viewport 4: Contact & OpenStreetMap Showcase */}
+        <section
+          id="contact"
+          className="flex min-h-[calc(100dvh-3.5rem)] scroll-mt-14 items-center py-12"
+        >
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+            <Card className="overflow-hidden">
+              <CardContent className="grid gap-6 p-5 md:grid-cols-[1.15fr_1fr] md:items-center md:p-6">
+                <div className="relative h-80 w-full overflow-hidden rounded-xl border border-border bg-muted">
+                  <iframe
+                    src={osmEmbedUrl}
+                    title={copy.name}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    className="size-full border-0"
+                  />
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonVariants({
+                      size: "sm",
+                      className: "absolute bottom-3 left-3 gap-1.5 shadow-md",
+                    })}
+                  >
+                    <span>{t("openMap")}</span>
+                    <ExternalLinkIcon className="size-3.5" />
+                  </a>
+                </div>
+
+                <div className="flex flex-col gap-4">
+                  <h2 className="text-2xl font-semibold tracking-tight">
+                    {t("contactTitle")}
+                  </h2>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1 rounded-lg border border-border bg-muted/40 p-3.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <ClockIcon className="size-3.5" />
+                        {t("hoursLabel")}
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {copy.hours}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-1 rounded-lg border border-border bg-muted/40 p-3.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <MapPinIcon className="size-3.5" />
+                        {t("addressLabel")}
+                      </span>
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm font-medium text-foreground hover:underline"
+                      >
+                        {copy.address}
+                      </a>
+                    </div>
+
+                    <div className="flex flex-col gap-1 rounded-lg border border-border bg-muted/40 p-3.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <PhoneIcon className="size-3.5" />
+                        {t("phonesLabel")}
+                      </span>
+                      <div className="flex flex-col gap-0.5 text-sm font-medium">
+                        {shared.phones.map((phone) => (
+                          <a
+                            key={phone}
+                            href={`tel:${phone.replace(/\s+/g, "")}`}
+                            className="text-foreground hover:underline"
+                          >
+                            {phone}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1 rounded-lg border border-border bg-muted/40 p-3.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <MailIcon className="size-3.5" />
+                        Email
+                      </span>
+                      <a
+                        href={`mailto:${shared.email}`}
+                        className="break-all text-sm font-medium text-foreground hover:underline"
+                      >
+                        {shared.email}
+                      </a>
+                      {(shared.social.facebook || shared.social.instagram) && (
+                        <div className="mt-1.5 flex items-center gap-1.5">
+                          {shared.social.facebook && (
+                            <a
+                              href={shared.social.facebook}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={buttonVariants({
+                                variant: "outline",
+                                size: "xs",
+                              })}
+                            >
+                              FB
+                            </a>
+                          )}
+                          {shared.social.instagram && (
+                            <a
+                              href={shared.social.instagram}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={buttonVariants({
+                                variant: "outline",
+                                size: "xs",
+                              })}
+                            >
+                              IG
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -228,6 +339,8 @@ export async function RestaurantSite({
       <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
         © {new Date().getFullYear()} {copy.name}
       </footer>
+
+      {floatingSlot}
     </div>
   );
 }

@@ -162,6 +162,7 @@
   "RestaurantSite": {
     "navSpaces": "Spaces",
     "navMenu": "Menu",
+    "navBooking": "Book a Table",
     "navContact": "Contact",
     "viewMenu": "View Menu",
     "callNow": "Call Now",

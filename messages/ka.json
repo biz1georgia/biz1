@@ -162,6 +162,7 @@
   "RestaurantSite": {
     "navSpaces": "სივრცეები",
     "navMenu": "მენიუ",
+    "navBooking": "მაგიდის დაჯავშნა",
     "navContact": "კონტაქტი",
     "viewMenu": "მენიუს ნახვა",
     "callNow": "დარეკვა",

@@ -162,6 +162,7 @@
   "RestaurantSite": {
     "navSpaces": "Залы",
     "navMenu": "Меню",
+    "navBooking": "Забронировать столик",
     "navContact": "Контакты",
     "viewMenu": "Смотреть меню",
     "callNow": "Позвонить",
