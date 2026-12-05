@@ -1,5 +1,5 @@
 export const permissionCatalog = {
-  platform: ["tenant:read", "template:manage", "staff:manage"],
+  platform: ["tenant:read", "tenant:manage", "template:manage", "staff:manage"],
   tenant: [
     "business:read",
     "business:create",

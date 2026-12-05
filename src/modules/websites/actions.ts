@@ -17,7 +17,11 @@ import {
   getTenantAccess,
 } from "@/modules/access/access";
 import { createDefaultRoles } from "@/modules/access/templates";
-import { DEFAULT_BUSINESS_PLUGINS } from "@/modules/plugins";
+import {
+  canPublishPlugin,
+  DEFAULT_BUSINESS_PLUGINS,
+} from "@/modules/plugins";
+import { getTenantDefaultsSettings } from "@/modules/platform-admin/queries";
 import { createDraftPreviewToken } from "./preview-token";
 import {
   restaurantContentSchema,
@@ -223,16 +227,23 @@ export async function createBusinessAction(input: {
         typeTemplates.map((item) => [item.templateKind, item.defaultConfig])
       );
 
+      const platformDefaults = await getTenantDefaultsSettings();
       await tx.insert(businessPlugin).values(
-        DEFAULT_BUSINESS_PLUGINS.map((plugin) => ({
-          id: generateRandomString(24),
-          businessId: newId,
-          pluginKey: plugin.key,
-          enabledInDraft: plugin.defaultEnabledInDraft,
-          enabledInLive: plugin.defaultEnabledInLive,
-          entitlementStatus: plugin.defaultEntitlement,
-          config: configByKind.get(plugin.key) ?? {},
-        }))
+        DEFAULT_BUSINESS_PLUGINS.map((plugin) => {
+          const entitlement =
+            platformDefaults.defaultPluginEntitlements[plugin.key] ??
+            plugin.defaultEntitlement;
+          return {
+            id: generateRandomString(24),
+            businessId: newId,
+            pluginKey: plugin.key,
+            enabledInDraft: plugin.defaultEnabledInDraft,
+            enabledInLive:
+              plugin.defaultEnabledInLive && canPublishPlugin(entitlement),
+            entitlementStatus: entitlement,
+            config: configByKind.get(plugin.key) ?? {},
+          };
+        })
       );
 
       return { ok: true as const, id: newId, slug: parsed.data.slug };

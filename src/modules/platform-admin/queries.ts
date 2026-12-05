@@ -1,0 +1,288 @@
+import "server-only";
+
+import { and, asc, count, eq } from "drizzle-orm";
+import { db } from "@/db";
+import {
+  business,
+  businessBooking,
+  businessCustomer,
+  businessStaff,
+  businessType,
+  platformSetting,
+  tenant,
+  tenantMember,
+  user,
+  type LocalizedText,
+} from "@/db/schema";
+import {
+  listBusinessPlugins,
+  type BusinessPluginRecord,
+} from "@/modules/plugins";
+import {
+  DEFAULT_TENANT_SETTINGS,
+  tenantDefaultsSettingsSchema,
+  type TenantDefaultsSettings,
+} from "./schemas";
+
+const TENANT_DEFAULTS_KEY = "tenant_defaults";
+
+export async function getTenantDefaultsSettings(): Promise<TenantDefaultsSettings> {
+  const [row] = await db
+    .select()
+    .from(platformSetting)
+    .where(eq(platformSetting.key, TENANT_DEFAULTS_KEY))
+    .limit(1);
+
+  if (!row) return DEFAULT_TENANT_SETTINGS;
+
+  const parsed = tenantDefaultsSettingsSchema.safeParse(row.value);
+  return parsed.success ? parsed.data : DEFAULT_TENANT_SETTINGS;
+}
+
+export interface AdminTenantCardItem {
+  id: string;
+  name: string;
+  maxBusinesses: number;
+  sharedCustomersEnabled: boolean;
+  ownerName: string | null;
+  ownerEmail: string | null;
+  businessesCount: number;
+  liveBusinessesCount: number;
+  isSystemDemo: boolean;
+  createdAt: string;
+}
+
+export async function listExistingTenantsForAdmin(): Promise<
+  AdminTenantCardItem[]
+> {
+  const [tenants, owners, businesses] = await Promise.all([
+    db.select().from(tenant).orderBy(asc(tenant.createdAt)),
+    db
+      .select({
+        tenantId: tenantMember.tenantId,
+        name: user.name,
+        email: user.email,
+      })
+      .from(tenantMember)
+      .innerJoin(user, eq(tenantMember.userId, user.id))
+      .where(eq(tenantMember.isSuperAdmin, true)),
+    db
+      .select({
+        id: business.id,
+        tenantId: business.tenantId,
+        isTemplate: business.isTemplate,
+        status: business.status,
+      })
+      .from(business),
+  ]);
+
+  const ownerByTenant = new Map(owners.map((o) => [o.tenantId, o]));
+  const bizByTenant = new Map<
+    string,
+    { total: number; live: number; templates: number }
+  >();
+
+  for (const b of businesses) {
+    const entry = bizByTenant.get(b.tenantId) ?? {
+      total: 0,
+      live: 0,
+      templates: 0,
+    };
+    entry.total += 1;
+    if (b.status === "published") entry.live += 1;
+    if (b.isTemplate) entry.templates += 1;
+    bizByTenant.set(b.tenantId, entry);
+  }
+
+  return tenants.map((t) => {
+    const owner = ownerByTenant.get(t.id);
+    const stats = bizByTenant.get(t.id) ?? { total: 0, live: 0, templates: 0 };
+    const isSystemDemo =
+      t.name === "Platform Demo" ||
+      (stats.total > 0 && stats.templates === stats.total);
+
+    return {
+      id: t.id,
+      name: t.name,
+      maxBusinesses: t.maxBusinesses,
+      sharedCustomersEnabled: t.sharedCustomersEnabled,
+      ownerName: owner?.name ?? null,
+      ownerEmail: owner?.email ?? null,
+      businessesCount: stats.total,
+      liveBusinessesCount: stats.live,
+      isSystemDemo,
+      createdAt: t.createdAt.toISOString(),
+    };
+  });
+}
+
+export interface AdminTenantBusinessCard {
+  id: string;
+  slug: string;
+  businessTypeId: string;
+  businessTypeName: LocalizedText;
+  templateKey: string;
+  isTemplate: boolean;
+  status: "draft" | "published";
+  hasUnpublishedChanges: boolean;
+}
+
+export interface AdminTenantDetail {
+  id: string;
+  name: string;
+  maxBusinesses: number;
+  sharedCustomersEnabled: boolean;
+  ownerName: string | null;
+  ownerEmail: string | null;
+  businesses: AdminTenantBusinessCard[];
+}
+
+export async function getTenantAdminDetail(
+  tenantId: string
+): Promise<AdminTenantDetail | null> {
+  const [tenantRow] = await db
+    .select()
+    .from(tenant)
+    .where(eq(tenant.id, tenantId))
+    .limit(1);
+  if (!tenantRow) return null;
+
+  const [owners, bizRows, typeRows] = await Promise.all([
+    db
+      .select({ name: user.name, email: user.email })
+      .from(tenantMember)
+      .innerJoin(user, eq(tenantMember.userId, user.id))
+      .where(
+        and(
+          eq(tenantMember.tenantId, tenantId),
+          eq(tenantMember.isSuperAdmin, true)
+        )
+      )
+      .limit(1),
+    db
+      .select()
+      .from(business)
+      .where(eq(business.tenantId, tenantId))
+      .orderBy(asc(business.createdAt)),
+    db.select().from(businessType),
+  ]);
+
+  const typeMap = new Map<string, LocalizedText>(
+    typeRows.map((t) => [t.id, t.name])
+  );
+
+  return {
+    id: tenantRow.id,
+    name: tenantRow.name,
+    maxBusinesses: tenantRow.maxBusinesses,
+    sharedCustomersEnabled: tenantRow.sharedCustomersEnabled,
+    ownerName: owners[0]?.name ?? null,
+    ownerEmail: owners[0]?.email ?? null,
+    businesses: bizRows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      businessTypeId: row.businessTypeId,
+      businessTypeName: typeMap.get(row.businessTypeId) ?? {
+        ka: row.businessTypeId,
+        en: row.businessTypeId,
+        ru: row.businessTypeId,
+      },
+      templateKey: row.templateKey,
+      isTemplate: row.isTemplate,
+      status: row.status,
+      hasUnpublishedChanges:
+        row.status === "published" &&
+        JSON.stringify(row.content) !==
+          JSON.stringify(row.publishedContent ?? null),
+    })),
+  };
+}
+
+export interface AdminBusinessDetail {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  slug: string;
+  businessTypeId: string;
+  businessTypeName: LocalizedText;
+  templateKey: string;
+  isTemplate: boolean;
+  status: "draft" | "published";
+  hasUnpublishedChanges: boolean;
+  customersCount: number;
+  staffCount: number;
+  bookingsCount: number;
+  pendingBookingsCount: number;
+  plugins: BusinessPluginRecord[];
+}
+
+export async function getBusinessAdminDetail(
+  tenantId: string,
+  businessId: string
+): Promise<AdminBusinessDetail | null> {
+  const [row] = await db
+    .select({
+      business,
+      tenantName: tenant.name,
+      businessTypeName: businessType.name,
+    })
+    .from(business)
+    .innerJoin(tenant, eq(business.tenantId, tenant.id))
+    .innerJoin(businessType, eq(business.businessTypeId, businessType.id))
+    .where(and(eq(business.id, businessId), eq(business.tenantId, tenantId)))
+    .limit(1);
+
+  if (!row) return null;
+
+  const [
+    [customerCountRow],
+    [staffCountRow],
+    [bookingCountRow],
+    [pendingBookingCountRow],
+    plugins,
+  ] = await Promise.all([
+    db
+      .select({ value: count() })
+      .from(businessCustomer)
+      .where(eq(businessCustomer.businessId, businessId)),
+    db
+      .select({ value: count() })
+      .from(businessStaff)
+      .where(eq(businessStaff.businessId, businessId)),
+    db
+      .select({ value: count() })
+      .from(businessBooking)
+      .where(eq(businessBooking.businessId, businessId)),
+    db
+      .select({ value: count() })
+      .from(businessBooking)
+      .where(
+        and(
+          eq(businessBooking.businessId, businessId),
+          eq(businessBooking.status, "pending")
+        )
+      ),
+    listBusinessPlugins(businessId),
+  ]);
+
+  return {
+    id: row.business.id,
+    tenantId: row.business.tenantId,
+    tenantName: row.tenantName,
+    slug: row.business.slug,
+    businessTypeId: row.business.businessTypeId,
+    businessTypeName: row.businessTypeName,
+    templateKey: row.business.templateKey,
+    isTemplate: row.business.isTemplate,
+    status: row.business.status,
+    hasUnpublishedChanges:
+      row.business.status === "published" &&
+      JSON.stringify(row.business.content) !==
+        JSON.stringify(row.business.publishedContent ?? null),
+    customersCount: customerCountRow?.value ?? 0,
+    staffCount: staffCountRow?.value ?? 0,
+    bookingsCount: bookingCountRow?.value ?? 0,
+    pendingBookingsCount: pendingBookingCountRow?.value ?? 0,
+    plugins,
+  };
+}

@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { createDefaultRoles } from "@/modules/access/templates";
 import { getHostSession } from "@/modules/access/session";
+import { getTenantDefaultsSettings } from "@/modules/platform-admin/queries";
 import {
   createWorkspaceSchema,
   updateProfileSchema,
@@ -54,10 +55,13 @@ export async function createWorkspaceAction(
         .limit(1);
       if (existingMembership) return;
 
+      const defaults = await getTenantDefaultsSettings();
       const newTenantId = randomUUID();
       await tx.insert(tenantTable).values({
         id: newTenantId,
         name: parsed.data.name,
+        maxBusinesses: defaults.defaultMaxBusinessesPerTenant,
+        sharedCustomersEnabled: defaults.defaultSharedCustomersEnabled,
       });
       await tx.insert(tenantMember).values({
         tenantId: newTenantId,

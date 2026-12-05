@@ -114,7 +114,10 @@ export function DashboardShell(props: DashboardShellProps) {
       <div className="flex flex-col gap-1">
         {topNavItems.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname === item.href;
+          const isActive =
+            item.href === "/dashboard"
+              ? pathname === item.href
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
           return (
             <Button

@@ -195,3 +195,15 @@ export const businessBooking = pgTable(
   },
   (table) => [index("business_booking_business_id_idx").on(table.businessId)]
 );
+
+/**
+ * Runtime platform-level configuration key/value store managed by platformAdmin.
+ */
+export const platformSetting = pgTable("platform_setting", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
