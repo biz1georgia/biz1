@@ -2,7 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import {
+  BotIcon,
   Building2Icon,
+  CalendarCheck2Icon,
   GlobeIcon,
   LayoutDashboardIcon,
   LayoutTemplateIcon,
@@ -143,6 +145,8 @@ export function DashboardShell(props: DashboardShellProps) {
                   const isSelected = activeBusinessId === business.id;
                   const websiteHref = `/dashboard/b/${business.id}/website`;
                   const usersHref = `/dashboard/b/${business.id}/users`;
+                  const aiAssistantHref = `/dashboard/b/${business.id}/ai-assistant`;
+                  const bookingHref = `/dashboard/b/${business.id}/booking`;
                   const defaultHref = business.canEditWebsite
                     ? websiteHref
                     : business.canManageStaff
@@ -228,6 +232,45 @@ export function DashboardShell(props: DashboardShellProps) {
                               <UsersIcon className="size-3.5" />
                               <span>{t("nav.users")}</span>
                             </Button>
+                          )}
+                          {business.canEditWebsite && (
+                            <>
+                              <Button
+                                variant={
+                                  pathname === aiAssistantHref
+                                    ? "secondary"
+                                    : "ghost"
+                                }
+                                size="sm"
+                                nativeButton={false}
+                                className="w-full justify-start gap-2"
+                                render={
+                                  <Link
+                                    href={aiAssistantHref}
+                                    onClick={onSelect}
+                                  />
+                                }
+                              >
+                                <BotIcon className="size-3.5" />
+                                <span>{t("nav.aiAssistant")}</span>
+                              </Button>
+                              <Button
+                                variant={
+                                  pathname === bookingHref
+                                    ? "secondary"
+                                    : "ghost"
+                                }
+                                size="sm"
+                                nativeButton={false}
+                                className="w-full justify-start gap-2"
+                                render={
+                                  <Link href={bookingHref} onClick={onSelect} />
+                                }
+                              >
+                                <CalendarCheck2Icon className="size-3.5" />
+                                <span>{t("nav.booking")}</span>
+                              </Button>
+                            </>
                           )}
                         </div>
                       )}

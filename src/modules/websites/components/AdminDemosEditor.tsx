@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -18,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { AppLocale } from "@/i18n/routing";
+import type { BusinessTypeTemplateItem } from "@/modules/plugins";
 import { updateTemplateContentAction } from "../actions";
 import type { BusinessTypeWithTemplate } from "../queries";
 import { restaurantContentSchema, type RestaurantContent } from "../schemas";
@@ -25,6 +27,7 @@ import { RestaurantContentEditor } from "./RestaurantContentEditor";
 
 interface AdminDemosEditorProps {
   businessTypes: BusinessTypeWithTemplate[];
+  typeTemplates?: BusinessTypeTemplateItem[];
 }
 
 function getDemoPreviewUrl(slug: string, locale: AppLocale): string {
@@ -36,7 +39,10 @@ function getDemoPreviewUrl(slug: string, locale: AppLocale): string {
   return `http://${slug}.localhost:3000${localePath}`;
 }
 
-export function AdminDemosEditor({ businessTypes }: AdminDemosEditorProps) {
+export function AdminDemosEditor({
+  businessTypes,
+  typeTemplates = [],
+}: AdminDemosEditorProps) {
   const appLocale = useLocale() as AppLocale;
   const t = useTranslations("AdminDemos");
 
@@ -177,6 +183,22 @@ export function AdminDemosEditor({ businessTypes }: AdminDemosEditorProps) {
           )}
         </div>
       </div>
+
+      {selectedType && (
+        <div className="flex flex-wrap items-center gap-2">
+          {typeTemplates
+            .filter((tpl) => tpl.businessTypeId === selectedType.id)
+            .map((tpl) => (
+              <Badge
+                key={tpl.id}
+                variant={tpl.templateKind === "website" ? "default" : "outline"}
+                className="font-mono text-xs"
+              >
+                {selectedType.id} · {tpl.templateKind}
+              </Badge>
+            ))}
+        </div>
+      )}
 
       {!selectedType?.template || !content ? (
         <Card>

@@ -6,12 +6,18 @@ import { revalidatePath } from "next/cache";
 import { PostgresError } from "postgres";
 import { z } from "zod";
 import { db } from "@/db";
-import { business, tenant } from "@/db/schema";
+import {
+  business,
+  businessPlugin,
+  businessTypeTemplate,
+  tenant,
+} from "@/db/schema";
 import {
   getBusinessManageAccess,
   getTenantAccess,
 } from "@/modules/access/access";
 import { createDefaultRoles } from "@/modules/access/templates";
+import { DEFAULT_BUSINESS_PLUGINS } from "@/modules/plugins";
 import { createDraftPreviewToken } from "./preview-token";
 import {
   restaurantContentSchema,
@@ -197,6 +203,29 @@ export async function createBusinessAction(input: {
         scope: "business",
         businessId: newId,
       });
+
+      const typeTemplates = await tx
+        .select({
+          templateKind: businessTypeTemplate.templateKind,
+          defaultConfig: businessTypeTemplate.defaultConfig,
+        })
+        .from(businessTypeTemplate)
+        .where(eq(businessTypeTemplate.businessTypeId, template.businessTypeId));
+      const configByKind = new Map(
+        typeTemplates.map((item) => [item.templateKind, item.defaultConfig])
+      );
+
+      await tx.insert(businessPlugin).values(
+        DEFAULT_BUSINESS_PLUGINS.map((plugin) => ({
+          id: generateRandomString(24),
+          businessId: newId,
+          pluginKey: plugin.key,
+          enabledInDraft: plugin.defaultEnabledInDraft,
+          enabledInLive: plugin.defaultEnabledInLive,
+          entitlementStatus: plugin.defaultEntitlement,
+          config: configByKind.get(plugin.key) ?? {},
+        }))
+      );
 
       return { ok: true as const, id: newId, slug: parsed.data.slug };
     });

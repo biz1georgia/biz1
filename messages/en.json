@@ -112,6 +112,8 @@
       "businesses": "Businesses",
       "website": "Website",
       "users": "Users",
+      "aiAssistant": "AI Assistant",
+      "booking": "Booking",
       "profile": "Profile"
     },
     "statusPublishedShort": "Live",
@@ -277,6 +279,26 @@
       "slug_taken": "This subdomain is already taken — try another name.",
       "quota_exceeded": "You have reached your tenant business limit.",
       "generic": "Something went wrong — please check your fields and try again."
+    }
+  },
+  "Plugins": {
+    "aiAssistantTitle": "AI Assistant",
+    "aiAssistantDescription": "Floating AI chat widget grounded in this business's website content (always testable in Draft).",
+    "bookingTitle": "Booking",
+    "bookingDescription": "Online booking form on the website and reservations management in the dashboard.",
+    "draftEnabled": "Draft: Enabled",
+    "draftDisabled": "Draft: Disabled",
+    "liveEnabled": "Live: Enabled",
+    "liveDisabled": "Live: Disabled",
+    "updated": "Plugin status updated",
+    "updateError": "Could not update plugin status",
+    "entitlementRequired": "An active plan is required to enable this plugin on the live site (Draft preview is always free).",
+    "draftAlwaysFreeHint": "Draft/Demo testing is always free; enabling on the live site requires an active plan.",
+    "entitlement": {
+      "free": "Free",
+      "trial": "Trial",
+      "paid": "Active",
+      "locked": "Locked (Live)"
     }
   }
 }

@@ -173,6 +173,73 @@ async function main(): Promise<void> {
         `;
       }
 
+      const defaultTypeTemplates: Array<{
+        kind: string;
+        config: Record<string, unknown>;
+      }> = [
+        {
+          kind: "website",
+          config: { layout: "viewport-4-sections", themePreset: "restaurant-warm" },
+        },
+        {
+          kind: "ai_assistant",
+          config: {
+            mode: "demo_context",
+            moderation: { maxWarnings: 3, cooldownMinutes: 5 },
+          },
+        },
+        {
+          kind: "booking",
+          config: {
+            defaultGuestOptions: ["2", "3", "4", "6", "8", "10+"],
+            defaultTime: "19:00",
+          },
+        },
+      ];
+
+      for (const tpl of defaultTypeTemplates) {
+        await tx`
+          INSERT INTO business_type_template
+            (id, business_type_id, template_kind, default_config, created_at, updated_at)
+          VALUES (
+            ${randomUUID()},
+            ${DEMO_RESTAURANT_BUSINESS_TYPE.id},
+            ${tpl.kind},
+            ${tx.json(tpl.config)},
+            NOW(),
+            NOW()
+          )
+          ON CONFLICT (business_type_id, template_kind) DO UPDATE SET
+            default_config = EXCLUDED.default_config,
+            updated_at = NOW()
+        `;
+      }
+
+      const allBusinesses = await tx<{ id: string }[]>`
+        SELECT id FROM business
+      `;
+      const pluginKeys = ["website", "users", "ai_assistant", "booking"];
+      for (const biz of allBusinesses) {
+        for (const key of pluginKeys) {
+          await tx`
+            INSERT INTO business_plugin
+              (id, business_id, plugin_key, enabled_in_draft, enabled_in_live, entitlement_status, config, created_at, updated_at)
+            VALUES (
+              ${randomUUID()},
+              ${biz.id},
+              ${key},
+              true,
+              true,
+              'free',
+              '{}'::jsonb,
+              NOW(),
+              NOW()
+            )
+            ON CONFLICT (business_id, plugin_key) DO NOTHING
+          `;
+        }
+      }
+
       return { adminEmail: admin.email, tenantId };
     });
 

@@ -22,6 +22,11 @@ export const businessStatusEnum = pgEnum("business_status", [
   "published",
 ]);
 
+export const pluginEntitlementStatusEnum = pgEnum(
+  "plugin_entitlement_status",
+  ["free", "trial", "paid", "locked"]
+);
+
 /**
  * Tenant container for businesses and their scoped memberships.
  */
@@ -89,5 +94,71 @@ export const business = pgTable(
       table.businessTypeId,
       table.isTemplate
     ),
+  ]
+);
+
+/**
+ * Modular template registry keyed by (business_type_id, template_kind),
+ * e.g. ("restaurant", "website" | "ai_assistant" | "booking").
+ */
+export const businessTypeTemplate = pgTable(
+  "business_type_template",
+  {
+    id: text("id").primaryKey(),
+    businessTypeId: text("business_type_id")
+      .notNull()
+      .references(() => businessType.id, { onDelete: "cascade" }),
+    templateKind: text("template_kind").notNull(),
+    defaultConfig: jsonb("default_config")
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("business_type_template_type_kind_uidx").on(
+      table.businessTypeId,
+      table.templateKind
+    ),
+  ]
+);
+
+/**
+ * Per-business plugin/service attachments with Draft/Live toggles and
+ * future billing/entitlement gating on Publish.
+ */
+export const businessPlugin = pgTable(
+  "business_plugin",
+  {
+    id: text("id").primaryKey(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => business.id, { onDelete: "cascade" }),
+    pluginKey: text("plugin_key").notNull(),
+    enabledInDraft: boolean("enabled_in_draft").default(true).notNull(),
+    enabledInLive: boolean("enabled_in_live").default(true).notNull(),
+    entitlementStatus: pluginEntitlementStatusEnum("entitlement_status")
+      .default("free")
+      .notNull(),
+    config: jsonb("config")
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("business_plugin_business_key_uidx").on(
+      table.businessId,
+      table.pluginKey
+    ),
+    index("business_plugin_business_id_idx").on(table.businessId),
   ]
 );
