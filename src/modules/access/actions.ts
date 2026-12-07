@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { business, businessCustomer, tenantCustomer } from "@/db/schema";
+import { business, businessCustomer, role, tenantCustomer } from "@/db/schema";
 import { getHostSession } from "./session";
 
 export type JoinBusinessResult =
@@ -102,6 +102,18 @@ export async function joinBusinessAction(): Promise<JoinBusinessResult> {
     }
 
     if (!existingBusinessCustomer) {
+      const [customerRole] = await tx
+        .select({ id: role.id })
+        .from(role)
+        .where(
+          and(
+            eq(role.scope, "business"),
+            eq(role.businessId, businessId),
+            eq(role.key, "customer")
+          )
+        )
+        .limit(1);
+
       await tx
         .insert(businessCustomer)
         .values({
@@ -109,6 +121,7 @@ export async function joinBusinessAction(): Promise<JoinBusinessResult> {
           tenantId: targetBusiness.tenantId,
           businessId,
           userId,
+          roleId: customerRole?.id ?? null,
           status: "active",
         })
         .onConflictDoNothing({

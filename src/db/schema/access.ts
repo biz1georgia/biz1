@@ -4,6 +4,7 @@ import {
   check,
   foreignKey,
   index,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -13,13 +14,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth";
-import { business, tenant } from "./websites";
-
-export const roleScopeEnum = pgEnum("role_scope", [
-  "platform",
-  "tenant",
-  "business",
-]);
+import { business, tenant, type LocalizedText } from "./websites";
 
 export const businessScopeEnum = pgEnum("business_scope", [
   "all",
@@ -31,11 +26,49 @@ export const customerStatusEnum = pgEnum("customer_status", [
   "blocked",
 ]);
 
+export const userScope = pgTable("user_scope", {
+  key: text("key").primaryKey(),
+  name: jsonb("name").$type<LocalizedText>().notNull(),
+  description: jsonb("description").$type<LocalizedText>().notNull(),
+  isSystem: boolean("is_system").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
+
+export const permission = pgTable(
+  "permission",
+  {
+    scopeKey: text("scope_key")
+      .notNull()
+      .references(() => userScope.key, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    category: text("category").default("general").notNull(),
+    name: jsonb("name").$type<LocalizedText>().notNull(),
+    isSystem: boolean("is_system").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "permission_pk",
+      columns: [table.scopeKey, table.key],
+    }),
+  ]
+);
+
 export const role = pgTable(
   "role",
   {
     id: text("id").primaryKey(),
-    scope: roleScopeEnum("scope").notNull(),
+    scope: text("scope")
+      .notNull()
+      .references(() => userScope.key, { onDelete: "restrict" }),
     tenantId: text("tenant_id").references(() => tenant.id, {
       onDelete: "cascade",
     }),
@@ -56,15 +89,15 @@ export const role = pgTable(
     unique("role_business_id_id_uq").on(table.businessId, table.id),
     unique("role_tenant_id_key_uq").on(table.tenantId, table.key),
     unique("role_business_id_key_uq").on(table.businessId, table.key),
-    uniqueIndex("role_platform_key_uidx")
-      .on(table.key)
-      .where(sql`${table.scope} = 'platform'`),
+    uniqueIndex("role_global_scope_key_uidx")
+      .on(table.scope, table.key)
+      .where(sql`${table.tenantId} IS NULL AND ${table.businessId} IS NULL`),
     check(
       "role_scope_ids_chk",
       sql`(
-        (${table.scope} = 'platform' AND ${table.tenantId} IS NULL AND ${table.businessId} IS NULL) OR
         (${table.scope} = 'tenant' AND ${table.tenantId} IS NOT NULL AND ${table.businessId} IS NULL) OR
-        (${table.scope} = 'business' AND ${table.tenantId} IS NULL AND ${table.businessId} IS NOT NULL)
+        (${table.scope} = 'business' AND ${table.tenantId} IS NULL AND ${table.businessId} IS NOT NULL) OR
+        (${table.scope} NOT IN ('tenant', 'business') AND ${table.tenantId} IS NULL AND ${table.businessId} IS NULL)
       )`
     ),
   ]
@@ -73,9 +106,8 @@ export const role = pgTable(
 export const rolePermission = pgTable(
   "role_permission",
   {
-    roleId: text("role_id")
-      .notNull()
-      .references(() => role.id, { onDelete: "cascade" }),
+    roleId: text("role_id").notNull(),
+    scopeKey: text("scope_key").notNull(),
     permission: text("permission").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
@@ -84,6 +116,17 @@ export const rolePermission = pgTable(
       name: "role_permission_pk",
       columns: [table.roleId, table.permission],
     }),
+    foreignKey({
+      name: "role_permission_role_scope_fk",
+      columns: [table.roleId, table.scopeKey],
+      foreignColumns: [role.id, role.scope],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "role_permission_permission_fk",
+      columns: [table.scopeKey, table.permission],
+      foreignColumns: [permission.scopeKey, permission.key],
+    }).onDelete("cascade"),
+    index("role_permission_scope_perm_idx").on(table.scopeKey, table.permission),
   ]
 );
 
@@ -95,7 +138,7 @@ export const platformMember = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     isSuperAdmin: boolean("is_super_admin").default(false).notNull(),
     roleId: text("role_id"),
-    roleScope: roleScopeEnum("role_scope").default("platform").notNull(),
+    roleScope: text("role_scope").default("platform").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -264,6 +307,7 @@ export const businessCustomer = pgTable(
     tenantId: text("tenant_id").notNull(),
     businessId: text("business_id").notNull(),
     userId: text("user_id").notNull(),
+    roleId: text("role_id"),
     status: customerStatusEnum("status").default("active").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
@@ -282,6 +326,11 @@ export const businessCustomer = pgTable(
       columns: [table.tenantId, table.userId],
       foreignColumns: [tenantCustomer.tenantId, tenantCustomer.userId],
     }).onDelete("cascade"),
+    foreignKey({
+      name: "business_customer_role_fk",
+      columns: [table.businessId, table.roleId],
+      foreignColumns: [role.businessId, role.id],
+    }).onDelete("set null"),
     unique("business_customer_business_customer_uq").on(
       table.businessId,
       table.userId

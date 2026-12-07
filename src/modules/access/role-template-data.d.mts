@@ -12,5 +12,6 @@ export const DEFAULT_ROLE_TEMPLATES: {
   };
   readonly business: {
     readonly manager: RoleTemplate<"business">;
+    readonly customer: RoleTemplate<"business">;
   };
 };

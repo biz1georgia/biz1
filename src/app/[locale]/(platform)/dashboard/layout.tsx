@@ -32,10 +32,12 @@ async function DashboardGuard({
   }
   const resolvedMemberships = memberships!;
 
-  const [canReadTenants, canManageTemplates, tenants] = await Promise.all([
-    getPlatformAccess("tenant:read"),
-    getPlatformAccess("template:manage"),
-    Promise.all(
+  const [canReadTenants, canManageTemplates, canManageRoles, tenants] =
+    await Promise.all([
+      getPlatformAccess("tenant:read"),
+      getPlatformAccess("template:manage"),
+      getPlatformAccess("role:manage"),
+      Promise.all(
       resolvedMemberships.tenants.map(async (membership) => ({
         tenantId: membership.tenantId,
         tenantName: membership.tenantName,
@@ -71,6 +73,7 @@ async function DashboardGuard({
       }}
       canReadTenants={Boolean(canReadTenants)}
       canManageTemplates={Boolean(canManageTemplates)}
+      canManageRoles={Boolean(canManageRoles)}
       tenants={tenants}
     >
       {children}

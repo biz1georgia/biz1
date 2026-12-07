@@ -43,6 +43,13 @@
       "when": 1796498081441,
       "tag": "0005_groovy_hellion",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796669106592,
+      "tag": "0006_shallow_jean_grey",
+      "breakpoints": true
     }
   ]
 }

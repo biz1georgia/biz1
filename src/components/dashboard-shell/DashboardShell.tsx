@@ -9,6 +9,7 @@ import {
   LayoutDashboardIcon,
   LayoutTemplateIcon,
   PanelLeftIcon,
+  ShieldCheckIcon,
   StoreIcon,
   UsersIcon,
 } from "lucide-react";
@@ -45,6 +46,7 @@ type DashboardShellProps =
       user: { name: string; email: string };
       canReadTenants: boolean;
       canManageTemplates: boolean;
+      canManageRoles?: boolean;
       tenants: SidebarTenant[];
       children: ReactNode;
     }
@@ -104,6 +106,15 @@ export function DashboardShell(props: DashboardShellProps) {
                   href: "/dashboard/demos",
                   label: t("nav.demos"),
                   icon: LayoutTemplateIcon,
+                },
+              ]
+            : []),
+          ...(props.canManageRoles
+            ? [
+                {
+                  href: "/dashboard/roles",
+                  label: t("nav.roles"),
+                  icon: ShieldCheckIcon,
                 },
               ]
             : []),

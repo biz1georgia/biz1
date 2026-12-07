@@ -2,7 +2,13 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getTenantAccess } from "@/modules/access/access";
+import { ScopedRolesManager } from "@/modules/access/components/ScopedRolesManager";
+import {
+  listPermissionsByScope,
+  listRolesWithPermissions,
+} from "@/modules/access/rbac-queries";
 import { requireAuth } from "@/modules/auth";
 
 export const instant = false;
@@ -18,7 +24,12 @@ async function BusinessUsersContent({
   const access = await getTenantAccess("staff:manage", { businessId });
   if (!access) notFound();
 
-  const t = await getTranslations({ locale, namespace: "TenantDashboard" });
+  const [t, tRbac, permissions, roles] = await Promise.all([
+    getTranslations({ locale, namespace: "TenantDashboard" }),
+    getTranslations({ locale, namespace: "Rbac" }),
+    listPermissionsByScope("business"),
+    listRolesWithPermissions({ scopeKey: "business", businessId }),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -31,11 +42,30 @@ async function BusinessUsersContent({
         </p>
       </div>
 
-      <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          {t("usersEmpty")}
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="roles" className="flex flex-col gap-4">
+        <TabsList className="w-fit">
+          <TabsTrigger value="roles">{tRbac("rolesTab")}</TabsTrigger>
+          <TabsTrigger value="members">{tRbac("membersTab")}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="roles" className="mt-0">
+          <ScopedRolesManager
+            scopeKey="business"
+            businessId={businessId}
+            permissions={permissions}
+            initialRoles={roles}
+            locale={locale}
+          />
+        </TabsContent>
+
+        <TabsContent value="members" className="mt-0">
+          <Card>
+            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+              {t("usersEmpty")}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

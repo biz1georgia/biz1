@@ -261,8 +261,8 @@ async function main(): Promise<void> {
       }
       for (const permission of managerTemplate.permissions) {
         await tx`
-          INSERT INTO role_permission (role_id, permission)
-          VALUES (${managerRoleId}, ${permission})
+          INSERT INTO role_permission (role_id, scope_key, permission)
+          VALUES (${managerRoleId}, 'tenant', ${permission})
           ON CONFLICT DO NOTHING
         `;
       }
