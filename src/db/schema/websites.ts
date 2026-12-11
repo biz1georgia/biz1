@@ -47,7 +47,9 @@ export const tenant = pgTable(
   {
     id: text("id").primaryKey(),
     name: text("name").notNull(),
-    maxBusinesses: integer("max_businesses").default(1).notNull(),
+    maxDraftDemoBusinesses: integer("max_draft_demo_businesses"),
+    maxTrialBusinesses: integer("max_trial_businesses"),
+    maxPaidBusinesses: integer("max_paid_businesses"),
     sharedCustomersEnabled: boolean("shared_customers_enabled")
       .default(false)
       .notNull(),

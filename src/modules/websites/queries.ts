@@ -2,11 +2,18 @@ import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
   business,
+  businessPlugin,
   businessType,
   businessTypeTemplate,
   tenant,
   type LocalizedText,
 } from "@/db/schema";
+import { getTenantDefaultsSettings } from "@/modules/platform-admin/queries";
+import {
+  resolveTenantQuotas,
+  type TenantQuotaLimits,
+  type TenantQuotaUsage,
+} from "@/modules/platform-admin/schemas";
 import {
   getBusinessManageAccess,
   getTenantAccess,
@@ -289,12 +296,15 @@ export interface AdminTenantSummary {
 export async function listTenantsWithBusinesses(): Promise<
   AdminTenantSummary[]
 > {
-  const [tenantRows, businessRows, typeRows] = await Promise.all([
+  const [defaults, tenantRows, businessRows, typeRows] = await Promise.all([
+    getTenantDefaultsSettings(),
     db
       .select({
         id: tenant.id,
         name: tenant.name,
-        maxBusinesses: tenant.maxBusinesses,
+        maxDraftDemoBusinesses: tenant.maxDraftDemoBusinesses,
+        maxTrialBusinesses: tenant.maxTrialBusinesses,
+        maxPaidBusinesses: tenant.maxPaidBusinesses,
         createdAt: tenant.createdAt,
       })
       .from(tenant)
@@ -332,13 +342,16 @@ export async function listTenantsWithBusinesses(): Promise<
     businessesByTenant.set(row.tenantId, list);
   }
 
-  return tenantRows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    maxBusinesses: row.maxBusinesses,
-    createdAt: row.createdAt.toISOString(),
-    businesses: businessesByTenant.get(row.id) ?? [],
-  }));
+  return tenantRows.map((row) => {
+    const quotas = resolveTenantQuotas(row, defaults);
+    return {
+      id: row.id,
+      name: row.name,
+      maxBusinesses: quotas.paid,
+      createdAt: row.createdAt.toISOString(),
+      businesses: businessesByTenant.get(row.id) ?? [],
+    };
+  });
 }
 
 export interface TenantSidebarBusiness {
@@ -365,7 +378,8 @@ export interface AvailableBusinessTypeOption {
 
 export interface TenantDashboardData {
   tenantId: string;
-  maxBusinesses: number;
+  quotas: TenantQuotaLimits;
+  usage: TenantQuotaUsage;
   businesses: TenantSidebarBusiness[];
   availableBusinessTypes: AvailableBusinessTypeOption[];
 }
@@ -376,11 +390,10 @@ export async function getTenantDashboardData(
   const access = await getTenantAccess("business:read", { tenantId });
   if (!access) return null;
 
-  const tenantRows = await db
-    .select()
-    .from(tenant)
-    .where(eq(tenant.id, tenantId))
-    .limit(1);
+  const [tenantRows, defaults] = await Promise.all([
+    db.select().from(tenant).where(eq(tenant.id, tenantId)).limit(1),
+    getTenantDefaultsSettings(),
+  ]);
 
   const currentTenant = tenantRows[0];
   if (!currentTenant) return null;
@@ -391,40 +404,85 @@ export async function getTenantDashboardData(
     .filter((item) => !item.isTemplate)
     .map((item) => item.id);
 
-  const [ownedBusinesses, activeTypes, templates, typeTemplates] =
-    await Promise.all([
-      accessibleBusinessIds.length > 0
-        ? db
-            .select()
-            .from(business)
-            .where(
-              and(
-                eq(business.tenantId, currentTenant.id),
-                eq(business.isTemplate, false),
-                inArray(business.id, accessibleBusinessIds)
-              )
+  const [
+    allTenantNonTemplateBusinesses,
+    ownedBusinesses,
+    activeTypes,
+    templates,
+    typeTemplates,
+  ] = await Promise.all([
+    db
+      .select({
+        id: business.id,
+        status: business.status,
+        websiteEntitlement: businessPlugin.entitlementStatus,
+      })
+      .from(business)
+      .leftJoin(
+        businessPlugin,
+        and(
+          eq(businessPlugin.businessId, business.id),
+          eq(businessPlugin.pluginKey, "website")
+        )
+      )
+      .where(
+        and(
+          eq(business.tenantId, currentTenant.id),
+          eq(business.isTemplate, false)
+        )
+      ),
+    accessibleBusinessIds.length > 0
+      ? db
+          .select()
+          .from(business)
+          .where(
+            and(
+              eq(business.tenantId, currentTenant.id),
+              eq(business.isTemplate, false),
+              inArray(business.id, accessibleBusinessIds)
             )
-            .orderBy(asc(business.createdAt))
-        : Promise.resolve([]),
-      db
-        .select()
-        .from(businessType)
-        .where(eq(businessType.isActive, true))
-        .orderBy(asc(businessType.createdAt)),
-      db
-        .select({
-          businessTypeId: business.businessTypeId,
-          templateKey: business.templateKey,
-          slug: business.slug,
-        })
-        .from(business)
-        .where(eq(business.isTemplate, true))
-        .orderBy(asc(business.createdAt)),
-      db
-        .select()
-        .from(businessTypeTemplate)
-        .where(eq(businessTypeTemplate.templateKind, "website")),
-    ]);
+          )
+          .orderBy(asc(business.createdAt))
+      : Promise.resolve([]),
+    db
+      .select()
+      .from(businessType)
+      .where(eq(businessType.isActive, true))
+      .orderBy(asc(businessType.createdAt)),
+    db
+      .select({
+        businessTypeId: business.businessTypeId,
+        templateKey: business.templateKey,
+        slug: business.slug,
+      })
+      .from(business)
+      .where(eq(business.isTemplate, true))
+      .orderBy(asc(business.createdAt)),
+    db
+      .select()
+      .from(businessTypeTemplate)
+      .where(eq(businessTypeTemplate.templateKind, "website")),
+  ]);
+
+  const usage: TenantQuotaUsage = { draftDemo: 0, trial: 0, paid: 0 };
+  for (const row of allTenantNonTemplateBusinesses) {
+    if (row.status === "draft") {
+      usage.draftDemo += 1;
+    } else if (row.websiteEntitlement === "trial") {
+      usage.trial += 1;
+    } else {
+      usage.paid += 1;
+    }
+  }
+
+  const quotas = resolveTenantQuotas(
+    {
+      maxDraftDemoBusinesses: currentTenant.maxDraftDemoBusinesses,
+      maxTrialBusinesses: currentTenant.maxTrialBusinesses,
+      maxPaidBusinesses: currentTenant.maxPaidBusinesses,
+    },
+    defaults
+  );
 
   const typeMap = new Map<string, LocalizedText>(
     activeTypes.map((t) => [t.id, t.name])
@@ -455,7 +513,8 @@ export async function getTenantDashboardData(
 
   return {
     tenantId: currentTenant.id,
-    maxBusinesses: currentTenant.maxBusinesses,
+    quotas,
+    usage,
     businesses: ownedBusinesses.map((row) => ({
       id: row.id,
       slug: row.slug,

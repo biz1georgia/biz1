@@ -60,7 +60,9 @@ export async function createWorkspaceAction(
       await tx.insert(tenantTable).values({
         id: newTenantId,
         name: parsed.data.name,
-        maxBusinesses: defaults.defaultMaxBusinessesPerTenant,
+        maxDraftDemoBusinesses: null,
+        maxTrialBusinesses: null,
+        maxPaidBusinesses: null,
         sharedCustomersEnabled: defaults.defaultSharedCustomersEnabled,
       });
       await tx.insert(tenantMember).values({

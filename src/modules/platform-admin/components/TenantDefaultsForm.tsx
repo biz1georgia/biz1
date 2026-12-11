@@ -41,8 +41,14 @@ export function TenantDefaultsForm({
   initialSettings,
 }: TenantDefaultsFormProps) {
   const t = useTranslations("AdminTenants");
-  const [maxBusinesses, setMaxBusinesses] = useState(
-    String(initialSettings.defaultMaxBusinessesPerTenant)
+  const [draftDemoLimit, setDraftDemoLimit] = useState(
+    String(initialSettings.defaultMaxDraftDemoBusinesses)
+  );
+  const [trialLimit, setTrialLimit] = useState(
+    String(initialSettings.defaultMaxTrialBusinesses)
+  );
+  const [paidLimit, setPaidLimit] = useState(
+    String(initialSettings.defaultMaxPaidBusinesses)
   );
   const [sharedCustomers, setSharedCustomers] = useState(
     initialSettings.defaultSharedCustomersEnabled
@@ -64,15 +70,30 @@ export function TenantDefaultsForm({
 
   const handleSave = (event: React.FormEvent) => {
     event.preventDefault();
-    const parsedMax = Number.parseInt(maxBusinesses, 10);
-    if (Number.isNaN(parsedMax) || parsedMax < 1 || parsedMax > 100) {
+    const parsedDraftDemo = Number.parseInt(draftDemoLimit, 10);
+    const parsedTrial = Number.parseInt(trialLimit, 10);
+    const parsedPaid = Number.parseInt(paidLimit, 10);
+
+    if (
+      Number.isNaN(parsedDraftDemo) ||
+      parsedDraftDemo < 0 ||
+      parsedDraftDemo > 100 ||
+      Number.isNaN(parsedTrial) ||
+      parsedTrial < 0 ||
+      parsedTrial > 100 ||
+      Number.isNaN(parsedPaid) ||
+      parsedPaid < 1 ||
+      parsedPaid > 1000
+    ) {
       toast.error(t("settingsSaveError"));
       return;
     }
 
     startTransition(async () => {
       const result = await updateTenantDefaultsSettingsAction({
-        defaultMaxBusinessesPerTenant: parsedMax,
+        defaultMaxDraftDemoBusinesses: parsedDraftDemo,
+        defaultMaxTrialBusinesses: parsedTrial,
+        defaultMaxPaidBusinesses: parsedPaid,
         defaultSharedCustomersEnabled: sharedCustomers,
         pluginLivePolicies: policies,
         defaultPluginEntitlements: {
@@ -101,41 +122,86 @@ export function TenantDefaultsForm({
         </CardHeader>
 
         <CardContent className="flex flex-col gap-6">
-          {/* General Tenant Limits */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="default-max-businesses">
-                {t("defaultMaxBusinessesLabel")}
-              </Label>
-              <Input
-                id="default-max-businesses"
-                type="number"
-                min={1}
-                max={100}
-                value={maxBusinesses}
-                onChange={(e) => setMaxBusinesses(e.target.value)}
-              />
+          {/* 3-Bucket Global Quotas */}
+          <div className="flex flex-col gap-3">
+            <div>
+              <h3 className="text-sm font-medium text-foreground">
+                {t("globalQuotasSectionTitle")}
+              </h3>
               <p className="text-xs text-muted-foreground">
-                {t("defaultMaxBusinessesHint")}
+                {t("globalQuotasSectionDescription")}
               </p>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label>{t("sharedCustomersLabel")}</Label>
-              <div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={sharedCustomers ? "default" : "outline"}
-                  onClick={() => setSharedCustomers((prev) => !prev)}
-                >
-                  {sharedCustomers ? t("enabled") : t("disabled")}
-                </Button>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="flex flex-col gap-1.5 rounded-lg border border-border p-3.5">
+                <Label htmlFor="default-draft-demo-limit">
+                  {t("globalDraftDemoLabel")}
+                </Label>
+                <Input
+                  id="default-draft-demo-limit"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={draftDemoLimit}
+                  onChange={(e) => setDraftDemoLimit(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t("globalDraftDemoHint")}
+                </p>
               </div>
+
+              <div className="flex flex-col gap-1.5 rounded-lg border border-border p-3.5">
+                <Label htmlFor="default-trial-limit">
+                  {t("globalTrialLabel")}
+                </Label>
+                <Input
+                  id="default-trial-limit"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={trialLimit}
+                  onChange={(e) => setTrialLimit(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t("globalTrialHint")}
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-1.5 rounded-lg border border-border p-3.5">
+                <Label htmlFor="default-paid-limit">
+                  {t("globalPaidLabel")}
+                </Label>
+                <Input
+                  id="default-paid-limit"
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={paidLimit}
+                  onChange={(e) => setPaidLimit(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t("globalPaidHint")}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3.5">
+            <div className="flex flex-col gap-0.5">
+              <Label>{t("sharedCustomersLabel")}</Label>
               <p className="text-xs text-muted-foreground">
                 {t("sharedCustomersHint")}
               </p>
             </div>
+            <Button
+              type="button"
+              size="sm"
+              variant={sharedCustomers ? "default" : "outline"}
+              onClick={() => setSharedCustomers((prev) => !prev)}
+            >
+              {sharedCustomers ? t("enabled") : t("disabled")}
+            </Button>
           </div>
 
           <Separator />

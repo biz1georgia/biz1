@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import {
-  CheckIcon,
-  ChevronDownIcon,
+  ExternalLinkIcon,
   PlusIcon,
   StoreIcon,
 } from "lucide-react";
@@ -25,14 +24,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { createBusinessAction } from "../actions";
@@ -40,7 +34,7 @@ import type {
   AvailableBusinessTypeOption,
   TenantDashboardData,
 } from "../queries";
-import { getDisplayHostSuffix } from "../urls";
+import { buildSubdomainUrl, getDisplayHostSuffix } from "../urls";
 
 interface TenantOverviewProps {
   data: TenantDashboardData;
@@ -51,10 +45,12 @@ interface TenantOverviewProps {
 function CreateBusinessForm({
   tenantId,
   availableTypes,
+  existingCountByType,
   onCreated,
 }: {
   tenantId: string;
   availableTypes: AvailableBusinessTypeOption[];
+  existingCountByType: Record<string, number>;
   onCreated?: () => void;
 }) {
   const locale = useLocale() as AppLocale;
@@ -100,7 +96,7 @@ function CreateBusinessForm({
           result.error === "invalid_slug_format" ||
           result.error === "reserved_slug" ||
           result.error === "slug_taken" ||
-          result.error === "quota_exceeded"
+          result.error === "draft_quota_exceeded"
             ? result.error
             : "generic";
         toast.error(t(`errors.${errorKey}`));
@@ -124,73 +120,103 @@ function CreateBusinessForm({
   const hostSuffix = getDisplayHostSuffix();
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {/* Step 1: Business Type (always selectable, duplicates allowed) */}
+      <div className="flex flex-col gap-2">
         <Label>{t("businessTypeLabel")}</Label>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full justify-between"
-              />
-            }
-          >
-            <span>{selectedType?.name[locale] ?? selectedType?.id}</span>
-            <ChevronDownIcon className="size-4 text-muted-foreground" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-64">
-            {availableTypes.map((item) => (
-              <DropdownMenuItem
+        <RadioGroup
+          value={selectedType?.id ?? ""}
+          onValueChange={(value) => handleSelectType(String(value))}
+          className="grid gap-2"
+        >
+          {availableTypes.map((item) => {
+            const radioId = `biz-type-${item.id}`;
+            const isSelected = item.id === selectedType?.id;
+            const existingCount = existingCountByType[item.id] ?? 0;
+
+            return (
+              <Label
                 key={item.id}
-                onClick={() => handleSelectType(item.id)}
-                className="flex items-center justify-between gap-2"
+                htmlFor={radioId}
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                  isSelected
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:bg-muted/40"
+                }`}
               >
-                <span>{item.name[locale] ?? item.id}</span>
-                {item.id === selectedType?.id && (
-                  <CheckIcon className="size-3.5" />
-                )}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+                <RadioGroupItem
+                  id={radioId}
+                  value={item.id}
+                  className="mt-0.5"
+                />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-foreground">
+                      {item.name[locale] ?? item.id}
+                    </span>
+                    {existingCount > 0 && (
+                      <Badge variant="secondary" className="text-[10px]">
+                        {t("existingTypeCountBadge", { count: existingCount })}
+                      </Badge>
+                    )}
+                  </div>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {item.description[locale] ?? ""}
+                  </span>
+                </div>
+              </Label>
+            );
+          })}
+        </RadioGroup>
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      {/* Step 2: Website Template */}
+      <div className="flex flex-col gap-2">
         <Label>{t("templateLabel")}</Label>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full justify-between"
-              />
-            }
-          >
-            <span>
-              {selectedTemplate?.name[locale] ?? selectedTemplate?.key}
-            </span>
-            <ChevronDownIcon className="size-4 text-muted-foreground" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-64">
-            {templatesForType.map((tpl) => (
-              <DropdownMenuItem
+        <RadioGroup
+          value={selectedTemplate?.key ?? ""}
+          onValueChange={(value) => setSelectedTemplateKey(String(value))}
+          className="grid gap-2"
+        >
+          {templatesForType.map((tpl) => {
+            const tplId = `biz-tpl-${tpl.key}`;
+            const isSelected = tpl.key === selectedTemplate?.key;
+            const demoUrl = buildSubdomainUrl(tpl.demoSlug, locale);
+
+            return (
+              <div
                 key={tpl.key}
-                onClick={() => setSelectedTemplateKey(tpl.key)}
-                className="flex items-center justify-between gap-2"
+                className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 transition-colors ${
+                  isSelected
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:bg-muted/40"
+                }`}
               >
-                <span>{tpl.name[locale] ?? tpl.key}</span>
-                {tpl.key === selectedTemplate?.key && (
-                  <CheckIcon className="size-3.5" />
-                )}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+                <Label
+                  htmlFor={tplId}
+                  className="flex flex-1 cursor-pointer items-center gap-2.5"
+                >
+                  <RadioGroupItem id={tplId} value={tpl.key} />
+                  <span className="text-sm font-medium text-foreground">
+                    {tpl.name[locale] ?? tpl.key}
+                  </span>
+                </Label>
+                <a
+                  href={demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <span>{t("previewTemplateDemo")}</span>
+                  <ExternalLinkIcon className="size-3" />
+                </a>
+              </div>
+            );
+          })}
+        </RadioGroup>
       </div>
 
+      {/* Step 3: Subdomain Name */}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="new-business-slug">{t("slugLabel")}</Label>
         <Input
@@ -209,6 +235,10 @@ function CreateBusinessForm({
         <p className="text-xs text-muted-foreground">{t("slugHint")}</p>
       </div>
 
+      <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        {t("draftDemoFlowNotice")}
+      </p>
+
       <Button type="submit" disabled={isPending} className="w-full gap-1.5">
         <PlusIcon className="size-4" />
         <span>{isPending ? t("creating") : t("createButton")}</span>
@@ -226,15 +256,25 @@ export function TenantOverview({
   const t = useTranslations("TenantDashboard");
   const tDash = useTranslations("Dashboard");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogSession, setDialogSession] = useState(0);
 
-  const isAtQuota = data.businesses.length >= data.maxBusinesses;
+  const isDraftQuotaFull = data.usage.draftDemo >= data.quotas.draftDemo;
   const hostSuffix = getDisplayHostSuffix();
 
+  const existingCountByType = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const biz of data.businesses) {
+      counts[biz.businessTypeId] = (counts[biz.businessTypeId] ?? 0) + 1;
+    }
+    return counts;
+  }, [data.businesses]);
+
   const handleOpenAddDialog = () => {
-    if (isAtQuota) {
-      toast.error(t("errors.quota_exceeded"));
+    if (isDraftQuotaFull) {
+      toast.error(t("errors.draft_quota_exceeded"));
       return;
     }
+    setDialogSession((prev) => prev + 1);
     setDialogOpen(true);
   };
 
@@ -250,9 +290,28 @@ export function TenantOverview({
           </p>
         </div>
 
-        <Badge variant="outline" className="font-mono text-xs">
-          {data.businesses.length} / {data.maxBusinesses}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+          <Badge variant="outline">
+            {t("quotaDraftsBadge", {
+              used: data.usage.draftDemo,
+              limit: data.quotas.draftDemo,
+            })}
+          </Badge>
+          {data.usage.trial > 0 && (
+            <Badge variant="outline">
+              {t("quotaTrialBadge", {
+                used: data.usage.trial,
+                limit: data.quotas.trial,
+              })}
+            </Badge>
+          )}
+          <Badge variant="secondary">
+            {t("quotaLiveBadge", {
+              used: data.usage.paid,
+              limit: data.quotas.paid,
+            })}
+          </Badge>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -270,7 +329,10 @@ export function TenantOverview({
               {t("addBusinessTitle")}
             </span>
             <span className="font-mono text-xs text-muted-foreground">
-              {data.businesses.length} / {data.maxBusinesses}
+              {t("quotaDraftsBadge", {
+                used: data.usage.draftDemo,
+                limit: data.quotas.draftDemo,
+              })}
             </span>
           </Button>
         )}
@@ -323,14 +385,16 @@ export function TenantOverview({
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("addBusinessTitle")}</DialogTitle>
             <DialogDescription>{t("addBusinessDescription")}</DialogDescription>
           </DialogHeader>
           <CreateBusinessForm
+            key={dialogSession}
             tenantId={data.tenantId}
             availableTypes={data.availableBusinessTypes}
+            existingCountByType={existingCountByType}
             onCreated={() => setDialogOpen(false)}
           />
         </DialogContent>

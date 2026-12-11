@@ -66,16 +66,33 @@ async function AdminTenantDetailContent({
               </p>
             )}
           </div>
-          <Badge variant="outline" className="font-mono text-xs">
-            {detail.businesses.length} / {detail.maxBusinesses}{" "}
-            {t("businessesQuota")}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+            <Badge variant="outline">
+              {t("quotaShortDraft", {
+                used: detail.usage.draftDemo,
+                limit: detail.effectiveQuotas.draftDemo,
+              })}
+            </Badge>
+            <Badge variant="outline">
+              {t("quotaShortTrial", {
+                used: detail.usage.trial,
+                limit: detail.effectiveQuotas.trial,
+              })}
+            </Badge>
+            <Badge variant="secondary">
+              {t("quotaShortPaid", {
+                used: detail.usage.paid,
+                limit: detail.effectiveQuotas.paid,
+              })}
+            </Badge>
+          </div>
         </div>
       </div>
 
       <TenantRuntimeSettingsCard
         tenantId={detail.id}
-        initialMaxBusinesses={detail.maxBusinesses}
+        initialOverrides={detail.overrides}
+        globalDefaults={detail.globalDefaults}
         initialSharedCustomers={detail.sharedCustomersEnabled}
       />
 

@@ -82,14 +82,32 @@ async function AdminTenantsListContent({ locale }: { locale: string }) {
                   )}
                 </CardHeader>
 
-                <CardContent className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="font-mono">
-                    {item.businessesCount} / {item.maxBusinesses}{" "}
-                    {t("businessesQuota")}
-                  </span>
-                  <Badge variant="secondary" className="font-mono text-[10px]">
-                    {item.liveBusinessesCount} Live
-                  </Badge>
+                <CardContent className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                    <Badge variant="outline" className="text-[10px]">
+                      {t("quotaShortDraft", {
+                        used: item.usage.draftDemo,
+                        limit: item.effectiveQuotas.draftDemo,
+                      })}
+                    </Badge>
+                    <Badge variant="outline" className="text-[10px]">
+                      {t("quotaShortTrial", {
+                        used: item.usage.trial,
+                        limit: item.effectiveQuotas.trial,
+                      })}
+                    </Badge>
+                    <Badge variant="secondary" className="text-[10px]">
+                      {t("quotaShortPaid", {
+                        used: item.usage.paid,
+                        limit: item.effectiveQuotas.paid,
+                      })}
+                    </Badge>
+                  </div>
+                  {item.hasCustomOverride && (
+                    <Badge variant="default" className="text-[10px]">
+                      {t("customOverrideBadge")}
+                    </Badge>
+                  )}
                 </CardContent>
               </Card>
             </Link>

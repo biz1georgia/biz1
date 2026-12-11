@@ -22,6 +22,7 @@ import {
   DEFAULT_BUSINESS_PLUGINS,
 } from "@/modules/plugins";
 import { getTenantDefaultsSettings } from "@/modules/platform-admin/queries";
+import { resolveTenantQuotas } from "@/modules/platform-admin/schemas";
 import { createDraftPreviewToken } from "./preview-token";
 import {
   restaurantContentSchema,
@@ -139,17 +140,21 @@ export async function createBusinessAction(input: {
         ok: false;
         error:
           | "tenant_not_found"
-          | "quota_exceeded"
+          | "draft_quota_exceeded"
           | "slug_taken"
           | "template_not_found";
       }
     | { ok: true; id: string; slug: string };
   try {
+    const platformDefaults = await getTenantDefaultsSettings();
+
     outcome = await db.transaction(async (tx) => {
       const [currentTenant] = await tx
         .select({
           id: tenant.id,
-          maxBusinesses: tenant.maxBusinesses,
+          maxDraftDemoBusinesses: tenant.maxDraftDemoBusinesses,
+          maxTrialBusinesses: tenant.maxTrialBusinesses,
+          maxPaidBusinesses: tenant.maxPaidBusinesses,
         })
         .from(tenant)
         .where(eq(tenant.id, parsed.data.tenantId))
@@ -158,17 +163,20 @@ export async function createBusinessAction(input: {
         return { ok: false as const, error: "tenant_not_found" };
       }
 
-      const [{ value: existingCount }] = await tx
+      const quotas = resolveTenantQuotas(currentTenant, platformDefaults);
+
+      const [{ value: existingDraftCount }] = await tx
         .select({ value: count() })
         .from(business)
         .where(
           and(
             eq(business.tenantId, currentTenant.id),
-            eq(business.isTemplate, false)
+            eq(business.isTemplate, false),
+            eq(business.status, "draft")
           )
         );
-      if (existingCount >= currentTenant.maxBusinesses) {
-        return { ok: false as const, error: "quota_exceeded" };
+      if (existingDraftCount >= quotas.draftDemo) {
+        return { ok: false as const, error: "draft_quota_exceeded" };
       }
 
       const [slugMatch] = await tx
@@ -227,7 +235,6 @@ export async function createBusinessAction(input: {
         typeTemplates.map((item) => [item.templateKind, item.defaultConfig])
       );
 
-      const platformDefaults = await getTenantDefaultsSettings();
       await tx.insert(businessPlugin).values(
         DEFAULT_BUSINESS_PLUGINS.map((plugin) => {
           const entitlement =
@@ -347,8 +354,66 @@ export async function saveBusinessWebsiteAction(input: {
       )
       .limit(1);
 
-    if (websitePlugin && !canPublishPlugin(websitePlugin.entitlementStatus)) {
+    const entitlement = websitePlugin?.entitlementStatus ?? "free";
+    if (!canPublishPlugin(entitlement)) {
       return { ok: false, error: "publish_entitlement_required" };
+    }
+
+    // Only check Live quota when transitioning from draft -> published
+    if (owned.status !== "published") {
+      const [tenantRows, platformDefaults, publishedSiblings] =
+        await Promise.all([
+          db
+            .select({
+              maxDraftDemoBusinesses: tenant.maxDraftDemoBusinesses,
+              maxTrialBusinesses: tenant.maxTrialBusinesses,
+              maxPaidBusinesses: tenant.maxPaidBusinesses,
+            })
+            .from(tenant)
+            .where(eq(tenant.id, access.tenantId))
+            .limit(1),
+          getTenantDefaultsSettings(),
+          db
+            .select({
+              id: business.id,
+              websiteEntitlement: businessPlugin.entitlementStatus,
+            })
+            .from(business)
+            .leftJoin(
+              businessPlugin,
+              and(
+                eq(businessPlugin.businessId, business.id),
+                eq(businessPlugin.pluginKey, "website")
+              )
+            )
+            .where(
+              and(
+                eq(business.tenantId, access.tenantId),
+                eq(business.isTemplate, false),
+                eq(business.status, "published"),
+                ne(business.id, parsed.data.businessId)
+              )
+            ),
+        ]);
+
+      if (tenantRows[0]) {
+        const quotas = resolveTenantQuotas(tenantRows[0], platformDefaults);
+        if (entitlement === "trial") {
+          const trialCount = publishedSiblings.filter(
+            (item) => item.websiteEntitlement === "trial"
+          ).length;
+          if (trialCount >= quotas.trial) {
+            return { ok: false, error: "trial_quota_exceeded" };
+          }
+        } else {
+          const paidCount = publishedSiblings.filter(
+            (item) => item.websiteEntitlement !== "trial"
+          ).length;
+          if (paidCount >= quotas.paid) {
+            return { ok: false, error: "paid_quota_exceeded" };
+          }
+        }
+      }
     }
   }
 

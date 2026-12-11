@@ -43,8 +43,30 @@ export const DEFAULT_PLUGIN_LIVE_POLICY: PluginLivePolicy = {
   currency: "₾",
 };
 
+export interface TenantQuotaLimits {
+  draftDemo: number;
+  trial: number;
+  paid: number;
+}
+
+export interface TenantQuotaOverrides {
+  maxDraftDemoBusinesses: number | null;
+  maxTrialBusinesses: number | null;
+  maxPaidBusinesses: number | null;
+}
+
+export interface TenantQuotaUsage {
+  draftDemo: number;
+  trial: number;
+  paid: number;
+}
+
 export const tenantDefaultsSettingsSchema = z.object({
-  defaultMaxBusinessesPerTenant: z.number().int().min(1).max(100),
+  defaultMaxDraftDemoBusinesses: z.number().int().min(0).max(100).optional(),
+  defaultMaxTrialBusinesses: z.number().int().min(0).max(100).optional(),
+  defaultMaxPaidBusinesses: z.number().int().min(1).max(1000).optional(),
+  /** Legacy field kept optional for seamless migration of existing platform_setting rows */
+  defaultMaxBusinessesPerTenant: z.number().int().min(1).max(100).optional(),
   defaultSharedCustomersEnabled: z.boolean(),
   defaultPluginEntitlements: z.object({
     website: entitlementStatusSchema,
@@ -63,7 +85,9 @@ export const tenantDefaultsSettingsSchema = z.object({
 });
 
 export interface TenantDefaultsSettings {
-  defaultMaxBusinessesPerTenant: number;
+  defaultMaxDraftDemoBusinesses: number;
+  defaultMaxTrialBusinesses: number;
+  defaultMaxPaidBusinesses: number;
   defaultSharedCustomersEnabled: boolean;
   defaultPluginEntitlements: Record<
     (typeof PLUGIN_KEYS)[number],
@@ -73,7 +97,9 @@ export interface TenantDefaultsSettings {
 }
 
 export const DEFAULT_TENANT_SETTINGS: TenantDefaultsSettings = {
-  defaultMaxBusinessesPerTenant: 1,
+  defaultMaxDraftDemoBusinesses: 2,
+  defaultMaxTrialBusinesses: 1,
+  defaultMaxPaidBusinesses: 10,
   defaultSharedCustomersEnabled: false,
   defaultPluginEntitlements: {
     website: "free",
@@ -89,6 +115,25 @@ export const DEFAULT_TENANT_SETTINGS: TenantDefaultsSettings = {
   },
 };
 
+export function resolveTenantQuotas(
+  overrides: TenantQuotaOverrides,
+  defaults: Pick<
+    TenantDefaultsSettings,
+    | "defaultMaxDraftDemoBusinesses"
+    | "defaultMaxTrialBusinesses"
+    | "defaultMaxPaidBusinesses"
+  >
+): TenantQuotaLimits {
+  return {
+    draftDemo:
+      overrides.maxDraftDemoBusinesses ??
+      defaults.defaultMaxDraftDemoBusinesses,
+    trial:
+      overrides.maxTrialBusinesses ?? defaults.defaultMaxTrialBusinesses,
+    paid: overrides.maxPaidBusinesses ?? defaults.defaultMaxPaidBusinesses,
+  };
+}
+
 export function policyToDefaultEntitlement(
   policy: PluginLivePolicy
 ): PluginEntitlementStatus {
@@ -97,7 +142,9 @@ export function policyToDefaultEntitlement(
 
 export const updateTenantRuntimeSchema = z.object({
   tenantId: z.string().min(1),
-  maxBusinesses: z.number().int().min(1).max(100),
+  maxDraftDemoBusinesses: z.number().int().min(0).max(100).nullable(),
+  maxTrialBusinesses: z.number().int().min(0).max(100).nullable(),
+  maxPaidBusinesses: z.number().int().min(1).max(1000).nullable(),
   sharedCustomersEnabled: z.boolean(),
 });
 

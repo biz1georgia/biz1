@@ -227,9 +227,9 @@ async function main(): Promise<void> {
         tenantId = randomUUID();
         await tx`
           INSERT INTO tenant
-            (id, name, max_businesses, shared_customers_enabled, created_at, updated_at)
+            (id, name, max_draft_demo_businesses, max_trial_businesses, max_paid_businesses, shared_customers_enabled, created_at, updated_at)
           VALUES
-            (${tenantId}, 'Platform Demo', 100, false, NOW(), NOW())
+            (${tenantId}, 'Platform Demo', 100, 100, 100, false, NOW(), NOW())
         `;
         await tx`
           INSERT INTO tenant_member

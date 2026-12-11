@@ -151,10 +151,16 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
         const errorKey =
           result.error === "invalid_slug_format" ||
           result.error === "reserved_slug" ||
-          result.error === "slug_taken"
+          result.error === "slug_taken" ||
+          result.error === "trial_quota_exceeded" ||
+          result.error === "paid_quota_exceeded"
             ? result.error
             : "generic";
-        if (errorKey !== "generic") {
+        if (
+          errorKey === "invalid_slug_format" ||
+          errorKey === "reserved_slug" ||
+          errorKey === "slug_taken"
+        ) {
           setSlugError(t(`errors.${errorKey}`));
         }
         if (!options?.silent) {
@@ -276,10 +282,16 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
         const errorKey =
           result.error === "invalid_slug_format" ||
           result.error === "reserved_slug" ||
-          result.error === "slug_taken"
+          result.error === "slug_taken" ||
+          result.error === "trial_quota_exceeded" ||
+          result.error === "paid_quota_exceeded"
             ? result.error
             : "generic";
-        if (errorKey !== "generic") {
+        if (
+          errorKey === "invalid_slug_format" ||
+          errorKey === "reserved_slug" ||
+          errorKey === "slug_taken"
+        ) {
           setSlugError(t(`errors.${errorKey}`));
         }
         toast.error(t(`errors.${errorKey}`));

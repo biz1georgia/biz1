@@ -6,6 +6,7 @@ import {
   business,
   businessBooking,
   businessCustomer,
+  businessPlugin,
   businessStaff,
   businessType,
   platformSetting,
@@ -22,8 +23,12 @@ import {
 import {
   DEFAULT_PLUGIN_LIVE_POLICY,
   DEFAULT_TENANT_SETTINGS,
+  resolveTenantQuotas,
   tenantDefaultsSettingsSchema,
   type TenantDefaultsSettings,
+  type TenantQuotaLimits,
+  type TenantQuotaOverrides,
+  type TenantQuotaUsage,
 } from "./schemas";
 
 const TENANT_DEFAULTS_KEY = "tenant_defaults";
@@ -72,7 +77,16 @@ export async function getTenantDefaultsSettings(): Promise<TenantDefaultsSetting
   };
 
   return {
-    defaultMaxBusinessesPerTenant: parsed.data.defaultMaxBusinessesPerTenant,
+    defaultMaxDraftDemoBusinesses:
+      parsed.data.defaultMaxDraftDemoBusinesses ??
+      parsed.data.defaultMaxBusinessesPerTenant ??
+      DEFAULT_TENANT_SETTINGS.defaultMaxDraftDemoBusinesses,
+    defaultMaxTrialBusinesses:
+      parsed.data.defaultMaxTrialBusinesses ??
+      DEFAULT_TENANT_SETTINGS.defaultMaxTrialBusinesses,
+    defaultMaxPaidBusinesses:
+      parsed.data.defaultMaxPaidBusinesses ??
+      DEFAULT_TENANT_SETTINGS.defaultMaxPaidBusinesses,
     defaultSharedCustomersEnabled: parsed.data.defaultSharedCustomersEnabled,
     defaultPluginEntitlements: parsed.data.defaultPluginEntitlements,
     pluginLivePolicies: parsed.data.pluginLivePolicies ?? fallbackPolicies,
@@ -139,12 +153,13 @@ export async function countPendingTrialRequests(): Promise<number> {
 export interface AdminTenantCardItem {
   id: string;
   name: string;
-  maxBusinesses: number;
+  effectiveQuotas: TenantQuotaLimits;
+  hasCustomOverride: boolean;
   sharedCustomersEnabled: boolean;
   ownerName: string | null;
   ownerEmail: string | null;
   businessesCount: number;
-  liveBusinessesCount: number;
+  usage: TenantQuotaUsage;
   isSystemDemo: boolean;
   createdAt: string;
 }
@@ -152,61 +167,112 @@ export interface AdminTenantCardItem {
 export async function listExistingTenantsForAdmin(): Promise<
   AdminTenantCardItem[]
 > {
-  const [tenants, owners, businesses] = await Promise.all([
-    db.select().from(tenant).orderBy(asc(tenant.createdAt)),
-    db
-      .select({
-        tenantId: tenantMember.tenantId,
-        name: user.name,
-        email: user.email,
-      })
-      .from(tenantMember)
-      .innerJoin(user, eq(tenantMember.userId, user.id))
-      .where(eq(tenantMember.isSuperAdmin, true)),
-    db
-      .select({
-        id: business.id,
-        tenantId: business.tenantId,
-        isTemplate: business.isTemplate,
-        status: business.status,
-      })
-      .from(business),
-  ]);
+  const [defaults, tenants, owners, businesses, websitePlugins] =
+    await Promise.all([
+      getTenantDefaultsSettings(),
+      db.select().from(tenant).orderBy(asc(tenant.createdAt)),
+      db
+        .select({
+          tenantId: tenantMember.tenantId,
+          name: user.name,
+          email: user.email,
+        })
+        .from(tenantMember)
+        .innerJoin(user, eq(tenantMember.userId, user.id))
+        .where(eq(tenantMember.isSuperAdmin, true)),
+      db
+        .select({
+          id: business.id,
+          tenantId: business.tenantId,
+          isTemplate: business.isTemplate,
+          status: business.status,
+        })
+        .from(business),
+      db
+        .select({
+          businessId: businessPlugin.businessId,
+          entitlementStatus: businessPlugin.entitlementStatus,
+        })
+        .from(businessPlugin)
+        .where(eq(businessPlugin.pluginKey, "website")),
+    ]);
 
   const ownerByTenant = new Map(owners.map((o) => [o.tenantId, o]));
+  const websiteEntitlementByBusiness = new Map(
+    websitePlugins.map((p) => [p.businessId, p.entitlementStatus])
+  );
+
   const bizByTenant = new Map<
     string,
-    { total: number; live: number; templates: number }
+    {
+      total: number;
+      templates: number;
+      draftDemo: number;
+      trial: number;
+      paid: number;
+    }
   >();
 
   for (const b of businesses) {
     const entry = bizByTenant.get(b.tenantId) ?? {
       total: 0,
-      live: 0,
       templates: 0,
+      draftDemo: 0,
+      trial: 0,
+      paid: 0,
     };
     entry.total += 1;
-    if (b.status === "published") entry.live += 1;
-    if (b.isTemplate) entry.templates += 1;
+    if (b.isTemplate) {
+      entry.templates += 1;
+    } else if (b.status === "draft") {
+      entry.draftDemo += 1;
+    } else {
+      const ent = websiteEntitlementByBusiness.get(b.id);
+      if (ent === "trial") {
+        entry.trial += 1;
+      } else {
+        entry.paid += 1;
+      }
+    }
     bizByTenant.set(b.tenantId, entry);
   }
 
   return tenants.map((t) => {
     const owner = ownerByTenant.get(t.id);
-    const stats = bizByTenant.get(t.id) ?? { total: 0, live: 0, templates: 0 };
+    const stats = bizByTenant.get(t.id) ?? {
+      total: 0,
+      templates: 0,
+      draftDemo: 0,
+      trial: 0,
+      paid: 0,
+    };
     const isSystemDemo =
       t.name === "Platform Demo" ||
       (stats.total > 0 && stats.templates === stats.total);
 
+    const overrides: TenantQuotaOverrides = {
+      maxDraftDemoBusinesses: t.maxDraftDemoBusinesses,
+      maxTrialBusinesses: t.maxTrialBusinesses,
+      maxPaidBusinesses: t.maxPaidBusinesses,
+    };
+
     return {
       id: t.id,
       name: t.name,
-      maxBusinesses: t.maxBusinesses,
+      effectiveQuotas: resolveTenantQuotas(overrides, defaults),
+      hasCustomOverride:
+        t.maxDraftDemoBusinesses !== null ||
+        t.maxTrialBusinesses !== null ||
+        t.maxPaidBusinesses !== null,
       sharedCustomersEnabled: t.sharedCustomersEnabled,
       ownerName: owner?.name ?? null,
       ownerEmail: owner?.email ?? null,
       businessesCount: stats.total,
-      liveBusinessesCount: stats.live,
+      usage: {
+        draftDemo: stats.draftDemo,
+        trial: stats.trial,
+        paid: stats.paid,
+      },
       isSystemDemo,
       createdAt: t.createdAt.toISOString(),
     };
@@ -227,7 +293,10 @@ export interface AdminTenantBusinessCard {
 export interface AdminTenantDetail {
   id: string;
   name: string;
-  maxBusinesses: number;
+  overrides: TenantQuotaOverrides;
+  globalDefaults: TenantQuotaLimits;
+  effectiveQuotas: TenantQuotaLimits;
+  usage: TenantQuotaUsage;
   sharedCustomersEnabled: boolean;
   ownerName: string | null;
   ownerEmail: string | null;
@@ -244,34 +313,71 @@ export async function getTenantAdminDetail(
     .limit(1);
   if (!tenantRow) return null;
 
-  const [owners, bizRows, typeRows] = await Promise.all([
-    db
-      .select({ name: user.name, email: user.email })
-      .from(tenantMember)
-      .innerJoin(user, eq(tenantMember.userId, user.id))
-      .where(
-        and(
-          eq(tenantMember.tenantId, tenantId),
-          eq(tenantMember.isSuperAdmin, true)
+  const [defaults, owners, bizRows, typeRows, websitePlugins] =
+    await Promise.all([
+      getTenantDefaultsSettings(),
+      db
+        .select({ name: user.name, email: user.email })
+        .from(tenantMember)
+        .innerJoin(user, eq(tenantMember.userId, user.id))
+        .where(
+          and(
+            eq(tenantMember.tenantId, tenantId),
+            eq(tenantMember.isSuperAdmin, true)
+          )
         )
-      )
-      .limit(1),
-    db
-      .select()
-      .from(business)
-      .where(eq(business.tenantId, tenantId))
-      .orderBy(asc(business.createdAt)),
-    db.select().from(businessType),
-  ]);
+        .limit(1),
+      db
+        .select()
+        .from(business)
+        .where(eq(business.tenantId, tenantId))
+        .orderBy(asc(business.createdAt)),
+      db.select().from(businessType),
+      db
+        .select({
+          businessId: businessPlugin.businessId,
+          entitlementStatus: businessPlugin.entitlementStatus,
+        })
+        .from(businessPlugin)
+        .where(eq(businessPlugin.pluginKey, "website")),
+    ]);
 
   const typeMap = new Map<string, LocalizedText>(
     typeRows.map((t) => [t.id, t.name])
   );
+  const websiteEntitlementByBusiness = new Map(
+    websitePlugins.map((p) => [p.businessId, p.entitlementStatus])
+  );
+
+  const usage: TenantQuotaUsage = { draftDemo: 0, trial: 0, paid: 0 };
+  for (const row of bizRows) {
+    if (row.isTemplate) continue;
+    if (row.status === "draft") {
+      usage.draftDemo += 1;
+    } else if (websiteEntitlementByBusiness.get(row.id) === "trial") {
+      usage.trial += 1;
+    } else {
+      usage.paid += 1;
+    }
+  }
+
+  const overrides: TenantQuotaOverrides = {
+    maxDraftDemoBusinesses: tenantRow.maxDraftDemoBusinesses,
+    maxTrialBusinesses: tenantRow.maxTrialBusinesses,
+    maxPaidBusinesses: tenantRow.maxPaidBusinesses,
+  };
 
   return {
     id: tenantRow.id,
     name: tenantRow.name,
-    maxBusinesses: tenantRow.maxBusinesses,
+    overrides,
+    globalDefaults: {
+      draftDemo: defaults.defaultMaxDraftDemoBusinesses,
+      trial: defaults.defaultMaxTrialBusinesses,
+      paid: defaults.defaultMaxPaidBusinesses,
+    },
+    effectiveQuotas: resolveTenantQuotas(overrides, defaults),
+    usage,
     sharedCustomersEnabled: tenantRow.sharedCustomersEnabled,
     ownerName: owners[0]?.name ?? null,
     ownerEmail: owners[0]?.email ?? null,

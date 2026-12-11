@@ -55,9 +55,9 @@ async function AdminTenantsHubContent({ locale }: { locale: string }) {
                   <SlidersHorizontalIcon className="size-5" />
                 </span>
                 <Badge variant="outline" className="font-mono text-xs">
-                  {t("defaultQuotaShort", {
-                    count: defaults.defaultMaxBusinessesPerTenant,
-                  })}
+                  {defaults.defaultMaxDraftDemoBusinesses} /{" "}
+                  {defaults.defaultMaxTrialBusinesses} /{" "}
+                  {defaults.defaultMaxPaidBusinesses}
                 </Badge>
               </div>
               <CardTitle className="text-base">

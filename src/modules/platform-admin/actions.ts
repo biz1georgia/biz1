@@ -1,10 +1,11 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
+  business,
   businessPlugin,
   platformSetting,
   pluginTrialRequest,
@@ -16,13 +17,17 @@ import {
   type PluginEntitlementStatus,
   type PluginKey,
 } from "@/modules/plugins/registry";
+import { getTenantDefaultsSettings } from "./queries";
 import {
+  DEFAULT_TENANT_SETTINGS,
   policyToDefaultEntitlement,
+  resolveTenantQuotas,
   reviewTrialRequestSchema,
   tenantDefaultsSettingsSchema,
   updateBusinessPluginAdminSchema,
   updateTenantRuntimeSchema,
   type TenantDefaultsSettings,
+  type TenantQuotaOverrides,
 } from "./schemas";
 
 export type PlatformAdminActionResult<T = undefined> =
@@ -45,7 +50,15 @@ export async function updateTenantDefaultsSettingsAction(
   }
 
   const normalized: TenantDefaultsSettings = {
-    defaultMaxBusinessesPerTenant: parsed.data.defaultMaxBusinessesPerTenant,
+    defaultMaxDraftDemoBusinesses:
+      parsed.data.defaultMaxDraftDemoBusinesses ??
+      DEFAULT_TENANT_SETTINGS.defaultMaxDraftDemoBusinesses,
+    defaultMaxTrialBusinesses:
+      parsed.data.defaultMaxTrialBusinesses ??
+      DEFAULT_TENANT_SETTINGS.defaultMaxTrialBusinesses,
+    defaultMaxPaidBusinesses:
+      parsed.data.defaultMaxPaidBusinesses ??
+      DEFAULT_TENANT_SETTINGS.defaultMaxPaidBusinesses,
     defaultSharedCustomersEnabled: parsed.data.defaultSharedCustomersEnabled,
     pluginLivePolicies:
       parsed.data.pluginLivePolicies ?? input.pluginLivePolicies,
@@ -82,19 +95,21 @@ export async function updateTenantDefaultsSettingsAction(
     });
 
   revalidatePath("/dashboard/tenants", "layout");
+  revalidatePath("/dashboard", "layout");
 
   return { ok: true, data: normalized };
 }
 
 export async function updateTenantRuntimeAction(input: {
   tenantId: string;
-  maxBusinesses: number;
+  maxDraftDemoBusinesses: number | null;
+  maxTrialBusinesses: number | null;
+  maxPaidBusinesses: number | null;
   sharedCustomersEnabled: boolean;
 }): Promise<
-  PlatformAdminActionResult<{
-    maxBusinesses: number;
-    sharedCustomersEnabled: boolean;
-  }>
+  PlatformAdminActionResult<
+    TenantQuotaOverrides & { sharedCustomersEnabled: boolean }
+  >
 > {
   const access = await getPlatformAccess("tenant:manage");
   if (!access) {
@@ -109,7 +124,9 @@ export async function updateTenantRuntimeAction(input: {
   await db
     .update(tenant)
     .set({
-      maxBusinesses: parsed.data.maxBusinesses,
+      maxDraftDemoBusinesses: parsed.data.maxDraftDemoBusinesses,
+      maxTrialBusinesses: parsed.data.maxTrialBusinesses,
+      maxPaidBusinesses: parsed.data.maxPaidBusinesses,
       sharedCustomersEnabled: parsed.data.sharedCustomersEnabled,
     })
     .where(eq(tenant.id, parsed.data.tenantId));
@@ -120,7 +137,9 @@ export async function updateTenantRuntimeAction(input: {
   return {
     ok: true,
     data: {
-      maxBusinesses: parsed.data.maxBusinesses,
+      maxDraftDemoBusinesses: parsed.data.maxDraftDemoBusinesses,
+      maxTrialBusinesses: parsed.data.maxTrialBusinesses,
+      maxPaidBusinesses: parsed.data.maxPaidBusinesses,
       sharedCustomersEnabled: parsed.data.sharedCustomersEnabled,
     },
   };
@@ -221,6 +240,46 @@ export async function reviewPluginTrialRequestAction(input: {
 
   if (!existingReq) {
     return { ok: false, error: "not_found" };
+  }
+
+  if (parsed.data.decision === "approved" && existingReq.pluginKey === "website") {
+    const [tenantRow, defaults, otherTrialWebsites] = await Promise.all([
+      db
+        .select({
+          maxDraftDemoBusinesses: tenant.maxDraftDemoBusinesses,
+          maxTrialBusinesses: tenant.maxTrialBusinesses,
+          maxPaidBusinesses: tenant.maxPaidBusinesses,
+        })
+        .from(tenant)
+        .where(eq(tenant.id, existingReq.tenantId))
+        .limit(1),
+      getTenantDefaultsSettings(),
+      db
+        .select({ businessId: business.id })
+        .from(business)
+        .innerJoin(
+          businessPlugin,
+          and(
+            eq(businessPlugin.businessId, business.id),
+            eq(businessPlugin.pluginKey, "website")
+          )
+        )
+        .where(
+          and(
+            eq(business.tenantId, existingReq.tenantId),
+            eq(business.isTemplate, false),
+            ne(business.id, existingReq.businessId),
+            eq(businessPlugin.entitlementStatus, "trial")
+          )
+        ),
+    ]);
+
+    if (tenantRow[0]) {
+      const quotas = resolveTenantQuotas(tenantRow[0], defaults);
+      if (otherTrialWebsites.length >= quotas.trial) {
+        return { ok: false, error: "trial_quota_exceeded" };
+      }
+    }
   }
 
   await db.transaction(async (tx) => {

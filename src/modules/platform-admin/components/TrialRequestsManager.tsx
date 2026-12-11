@@ -34,7 +34,11 @@ export function TrialRequestsManager({
       });
 
       if (!result.ok) {
-        toast.error(t("settingsSaveError"));
+        toast.error(
+          result.error === "trial_quota_exceeded"
+            ? t("trialQuotaExceededError")
+            : t("settingsSaveError")
+        );
         return;
       }
 
