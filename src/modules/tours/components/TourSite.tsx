@@ -54,6 +54,7 @@ interface TourSiteProps {
   isDraftPreview?: boolean;
   defaultGuestName?: string;
   isSignedIn?: boolean;
+  requireAuth?: boolean;
   floatingSlot?: ReactNode;
 }
 
@@ -66,6 +67,7 @@ export function TourSite({
   isDraftPreview = false,
   defaultGuestName = "",
   isSignedIn = false,
+  requireAuth = false,
   floatingSlot,
 }: TourSiteProps) {
   const t = useTranslations("TourSite");
@@ -484,6 +486,7 @@ export function TourSite({
           isDraftPreview={isDraftPreview}
           defaultGuestName={defaultGuestName}
           isSignedIn={isSignedIn}
+          requireAuth={requireAuth}
           bookingMode={bookingMode}
           onBookingModeChange={setBookingMode}
           selectedVehicleId={selectedVehicleId}

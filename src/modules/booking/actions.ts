@@ -9,6 +9,7 @@ import {
   getBusinessStaffAccess,
   getTenantAccess,
 } from "@/modules/access/access";
+import { joinBusinessAction } from "@/modules/access/actions";
 import { getHostSession } from "@/modules/access/session";
 import { isPluginActiveOnSite, listBusinessPlugins } from "@/modules/plugins";
 import {
@@ -34,7 +35,12 @@ export async function createPublicBookingAction(
   }
 
   const [target] = await db
-    .select({ id: business.id, status: business.status })
+    .select({
+      id: business.id,
+      slug: business.slug,
+      isTemplate: business.isTemplate,
+      status: business.status,
+    })
     .from(business)
     .where(eq(business.id, input.businessId))
     .limit(1);
@@ -49,6 +55,12 @@ export async function createPublicBookingAction(
     return { ok: false, error: "plugin_disabled" };
   }
 
+  const usersPlugin = plugins.find((p) => p.pluginKey === "users");
+  const authRequired =
+    !target.isTemplate &&
+    Boolean(usersPlugin) &&
+    isPluginActiveOnSite(usersPlugin!, "live");
+
   const currentSession = await getHostSession();
   const customerUserId =
     currentSession &&
@@ -56,6 +68,17 @@ export async function createPublicBookingAction(
     currentSession.context.businessId === target.id
       ? currentSession.user.id
       : null;
+
+  if (authRequired && !customerUserId) {
+    return { ok: false, error: "auth_required" };
+  }
+
+  if (customerUserId && !target.isTemplate) {
+    const joinRes = await joinBusinessAction();
+    if (!joinRes.ok && joinRes.error === "blocked") {
+      return { ok: false, error: "customer_blocked" };
+    }
+  }
 
   const id = randomUUID();
   await db.insert(businessBooking).values({
@@ -68,6 +91,7 @@ export async function createPublicBookingAction(
     bookingDate: parsed.data.bookingDate,
     endDate: parsed.data.bookingDate,
     bookingTime: parsed.data.bookingTime,
+    endTime: parsed.data.bookingTime,
     guestsCount: parsed.data.guestsCount,
     zone: parsed.data.zone,
     notes: parsed.data.notes,
@@ -75,6 +99,7 @@ export async function createPublicBookingAction(
   });
 
   revalidatePath(`/dashboard/b/${target.id}/booking`);
+  revalidatePath(`/sites/${target.slug}`, "layout");
 
   return { ok: true, data: { id, isDemo: false } };
 }

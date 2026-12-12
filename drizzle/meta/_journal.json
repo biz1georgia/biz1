@@ -71,6 +71,13 @@
       "when": 1797103865920,
       "tag": "0009_tough_shadow_king",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797110103377,
+      "tag": "0010_faulty_triathlon",
+      "breakpoints": true
     }
   ]
 }

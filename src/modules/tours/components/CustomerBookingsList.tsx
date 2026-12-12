@@ -91,7 +91,9 @@ export function CustomerBookingsList({ bookings }: CustomerBookingsListProps) {
                 </span>
                 <span className="inline-flex items-center gap-1 font-mono">
                   <ClockIcon className="size-3" />
-                  {b.bookingTime}
+                  {b.endTime && b.endTime !== b.bookingTime
+                    ? `${b.bookingTime} → ${b.endTime}`
+                    : b.bookingTime}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <UsersIcon className="size-3" />

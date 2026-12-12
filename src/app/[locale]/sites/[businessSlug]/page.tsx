@@ -156,21 +156,28 @@ async function BusinessSiteContent({
   const plugins = await listBusinessPlugins(site.id);
   const bookingPlugin = plugins.find((p) => p.pluginKey === "booking");
   const aiPlugin = plugins.find((p) => p.pluginKey === "ai_assistant");
+  const usersPlugin = plugins.find((p) => p.pluginKey === "users");
   const showBooking =
     Boolean(bookingPlugin) && isPluginActiveOnSite(bookingPlugin!, "live");
   const showAi = Boolean(aiPlugin) && isPluginActiveOnSite(aiPlugin!, "live");
+  const requireAuthForBooking =
+    !site.isTemplate &&
+    Boolean(usersPlugin) &&
+    isPluginActiveOnSite(usersPlugin!, "live");
+
+  const session = showBooking ? await getHostSession() : null;
+  const isSignedInHere = Boolean(
+    session &&
+      session.context.type === "business" &&
+      session.context.businessId === site.id
+  );
+  const defaultGuestName = isSignedInHere ? (session?.user.name ?? "") : "";
 
   if (isTourSiteContent(site.content)) {
-    const [occupiedSlots, session] = await Promise.all([
-      showBooking ? listOccupiedVehicleSlots(site.id) : Promise.resolve([]),
-      getHostSession(),
-    ]);
+    const occupiedSlots = showBooking
+      ? await listOccupiedVehicleSlots(site.id)
+      : [];
     const copy = site.content.languages[locale] ?? site.content.languages.ka;
-    const isSignedInHere = Boolean(
-      session &&
-        session.context.type === "business" &&
-        session.context.businessId === site.id
-    );
 
     return (
       <TourSite
@@ -179,8 +186,9 @@ async function BusinessSiteContent({
         locale={locale}
         occupiedSlots={occupiedSlots}
         showBooking={showBooking}
-        defaultGuestName={isSignedInHere ? (session?.user.name ?? "") : ""}
+        defaultGuestName={defaultGuestName}
         isSignedIn={isSignedInHere}
+        requireAuth={requireAuthForBooking}
         floatingSlot={
           showAi ? (
             <AiChatWidget
@@ -211,6 +219,9 @@ async function BusinessSiteContent({
             businessId={site.id}
             primaryPhone={site.content.shared.phones[0]}
             zones={zones}
+            defaultGuestName={defaultGuestName}
+            isSignedIn={isSignedInHere}
+            requireAuth={requireAuthForBooking}
           />
         ) : undefined
       }

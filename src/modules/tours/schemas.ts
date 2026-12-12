@@ -123,6 +123,9 @@ export function isTourSiteContent(value: unknown): value is TourSiteContent {
   );
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export const createTourBookingSchema = z.object({
   businessId: z.string().trim().min(1),
   bookingType: z.enum(["vehicle_only", "tour_package"]),
@@ -130,9 +133,10 @@ export const createTourBookingSchema = z.object({
   tourId: z.string().trim().optional(),
   guestName: z.string().trim().min(2).max(100),
   guestPhone: z.string().trim().min(5).max(40),
-  bookingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  bookingTime: z.string().trim().min(1).max(20),
+  bookingDate: z.string().regex(ISO_DATE_RE),
+  endDate: z.string().regex(ISO_DATE_RE),
+  bookingTime: z.string().regex(TIME_HHMM_RE),
+  endTime: z.string().regex(TIME_HHMM_RE),
   passengersCount: z.number().int().min(1).max(60),
   pickupLocation: z.string().trim().min(2).max(200),
   routeDetails: z.string().trim().max(500).default(""),
@@ -146,8 +150,10 @@ export const createManualVehicleBlockSchema = z.object({
   businessId: z.string().trim().min(1),
   vehicleId: z.string().trim().min(1),
   vehicleName: z.string().trim().min(1).max(120),
-  bookingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  bookingDate: z.string().regex(ISO_DATE_RE),
+  endDate: z.string().regex(ISO_DATE_RE),
+  bookingTime: z.string().regex(TIME_HHMM_RE).default("00:00"),
+  endTime: z.string().regex(TIME_HHMM_RE).default("23:59"),
   guestName: z.string().trim().min(1).max(100),
   guestPhone: z.string().trim().max(40).default(""),
   notes: z.string().trim().max(400).default(""),
@@ -161,11 +167,34 @@ export function addDaysIso(isoDate: string, daysToAdd: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
-export function rangesOverlap(
-  startA: string,
-  endA: string,
-  startB: string,
-  endB: string
+export function addHoursToTime(hhmm: string, hoursToAdd: number): string {
+  const [hStr, mStr] = hhmm.split(":");
+  const h = Number.parseInt(hStr ?? "9", 10);
+  const m = Number.parseInt(mStr ?? "0", 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return "18:00";
+  const totalMinutes = Math.min(23 * 60 + 59, h * 60 + m + Math.round(hoursToAdd * 60));
+  const outH = String(Math.floor(totalMinutes / 60)).padStart(2, "0");
+  const outM = String(totalMinutes % 60).padStart(2, "0");
+  return `${outH}:${outM}`;
+}
+
+export function toSlotTimestamp(isoDate: string, hhmm: string): string {
+  return `${isoDate}T${hhmm}`;
+}
+
+export function timestampRangesOverlap(
+  startDateA: string,
+  startTimeA: string,
+  endDateA: string,
+  endTimeA: string,
+  startDateB: string,
+  startTimeB: string,
+  endDateB: string,
+  endTimeB: string
 ): boolean {
-  return startA <= endB && endA >= startB;
+  const startA = toSlotTimestamp(startDateA, startTimeA);
+  const endA = toSlotTimestamp(endDateA, endTimeA);
+  const startB = toSlotTimestamp(startDateB, startTimeB);
+  const endB = toSlotTimestamp(endDateB, endTimeB);
+  return startA < endB && endA > startB;
 }

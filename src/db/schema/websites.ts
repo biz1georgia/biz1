@@ -198,6 +198,7 @@ export const businessBooking = pgTable(
     bookingDate: text("booking_date").notNull(),
     endDate: text("end_date"),
     bookingTime: text("booking_time").notNull(),
+    endTime: text("end_time").default("18:00").notNull(),
     guestsCount: text("guests_count").notNull(),
     zone: text("zone").notNull(),
     vehicleId: text("vehicle_id"),

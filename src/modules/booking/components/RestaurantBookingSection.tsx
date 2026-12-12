@@ -18,7 +18,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useRouter } from "@/i18n/navigation";
 import { createPublicBookingAction } from "../actions";
+import { BookingAuthDialog } from "./BookingAuthDialog";
 import {
   BOOKING_GUEST_OPTIONS,
   createBookingSchema,
@@ -30,6 +32,9 @@ interface RestaurantBookingSectionProps {
   isDraftPreview?: boolean;
   primaryPhone?: string;
   zones: string[];
+  defaultGuestName?: string;
+  isSignedIn?: boolean;
+  requireAuth?: boolean;
 }
 
 function getTodayDateString(): string {
@@ -41,17 +46,26 @@ export function RestaurantBookingSection({
   isDraftPreview = false,
   primaryPhone,
   zones,
+  defaultGuestName = "",
+  isSignedIn = false,
+  requireAuth = false,
 }: RestaurantBookingSectionProps) {
   const t = useTranslations("Booking");
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [submittedDemo, setSubmittedDemo] = useState(false);
+  const [authenticated, setAuthenticated] = useState(isSignedIn);
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [pendingValues, setPendingValues] = useState<CreateBookingInput | null>(
+    null
+  );
 
   const defaultZone = zones[0] ?? t("defaultZone");
 
   const form = useForm<CreateBookingInput>({
     resolver: zodResolver(createBookingSchema),
     defaultValues: {
-      guestName: "",
+      guestName: defaultGuestName,
       guestPhone: "",
       bookingDate: getTodayDateString(),
       bookingTime: "19:00",
@@ -70,7 +84,7 @@ export function RestaurantBookingSection({
     name: "zone",
   });
 
-  const onSubmit = (values: CreateBookingInput) => {
+  const submitValues = (values: CreateBookingInput) => {
     setSubmittedDemo(false);
     startTransition(async () => {
       const result = await createPublicBookingAction({
@@ -80,6 +94,12 @@ export function RestaurantBookingSection({
       });
 
       if (!result.ok) {
+        if (result.error === "auth_required") {
+          setPendingValues(values);
+          setAuthenticated(false);
+          setAuthDialogOpen(true);
+          return;
+        }
         toast.error(t("submitError"));
         return;
       }
@@ -89,10 +109,11 @@ export function RestaurantBookingSection({
         toast.success(t("demoSuccess"));
       } else {
         toast.success(t("submitSuccess"));
+        router.refresh();
       }
 
       form.reset({
-        guestName: "",
+        guestName: defaultGuestName,
         guestPhone: "",
         bookingDate: getTodayDateString(),
         bookingTime: "19:00",
@@ -101,6 +122,15 @@ export function RestaurantBookingSection({
         notes: "",
       });
     });
+  };
+
+  const onSubmit = (values: CreateBookingInput) => {
+    if (requireAuth && !isDraftPreview && !authenticated) {
+      setPendingValues(values);
+      setAuthDialogOpen(true);
+      return;
+    }
+    submitValues(values);
   };
 
   return (
@@ -281,6 +311,20 @@ export function RestaurantBookingSection({
           </form>
         </CardContent>
       </Card>
+
+      <BookingAuthDialog
+        open={authDialogOpen}
+        onOpenChange={setAuthDialogOpen}
+        defaultName={form.getValues("guestName")}
+        onAuthenticated={() => {
+          setAuthenticated(true);
+          if (pendingValues) {
+            const valuesToSubmit = pendingValues;
+            setPendingValues(null);
+            submitValues(valuesToSubmit);
+          }
+        }}
+      />
     </div>
   );
 }

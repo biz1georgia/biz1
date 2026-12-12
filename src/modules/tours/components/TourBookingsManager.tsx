@@ -72,6 +72,8 @@ export function TourBookingsManager({
   const [blockEnd, setBlockEnd] = useState(() =>
     new Date().toISOString().slice(0, 10)
   );
+  const [blockStartTime, setBlockStartTime] = useState("00:00");
+  const [blockEndTime, setBlockEndTime] = useState("23:59");
   const [blockLabel, setBlockLabel] = useState("");
   const [blockPhone, setBlockPhone] = useState("");
   const [blockNotes, setBlockNotes] = useState("");
@@ -134,6 +136,8 @@ export function TourBookingsManager({
         vehicleName: vehicleDisplay,
         bookingDate: blockStart,
         endDate: resolvedEnd,
+        bookingTime: blockStartTime,
+        endTime: blockEndTime,
         guestName: guestNameValue,
         guestPhone: blockPhone.trim(),
         notes: blockNotes.trim(),
@@ -158,7 +162,8 @@ export function TourBookingsManager({
           guestPhone: blockPhone.trim(),
           bookingDate: blockStart,
           endDate: resolvedEnd,
-          bookingTime: "09:00",
+          bookingTime: blockStartTime,
+          endTime: blockEndTime,
           guestsCount: "—",
           zone: vehicleDisplay,
           vehicleId: veh.id,
@@ -187,8 +192,9 @@ export function TourBookingsManager({
       "Type",
       "Status",
       "Start Date",
+      "Start Time",
       "End Date",
-      "Time",
+      "End Time",
       "Vehicle",
       "Tour",
       "Pickup",
@@ -202,8 +208,9 @@ export function TourBookingsManager({
       b.bookingType,
       b.status,
       b.bookingDate,
-      b.endDate,
       b.bookingTime,
+      b.endDate,
+      b.endTime,
       b.vehicleName ?? "",
       b.tourName ?? "",
       b.pickupLocation,
@@ -329,6 +336,27 @@ export function TourBookingsManager({
                         </div>
                       </div>
 
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="flex flex-col gap-1.5">
+                          <Label>{t("booking.pickupTimeLabel")}</Label>
+                          <Input
+                            type="time"
+                            value={blockStartTime}
+                            onChange={(e) => setBlockStartTime(e.target.value)}
+                            required
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                          <Label>{t("booking.endTimeLabel")}</Label>
+                          <Input
+                            type="time"
+                            value={blockEndTime}
+                            onChange={(e) => setBlockEndTime(e.target.value)}
+                            required
+                          />
+                        </div>
+                      </div>
+
                       <div className="flex flex-col gap-1.5">
                         <Label>{t("manager.manualBlockGuestLabel")}</Label>
                         <Input
@@ -416,7 +444,7 @@ export function TourBookingsManager({
                           className="font-mono text-[10px]"
                         >
                           {slot.bookingDate === slot.endDate
-                            ? slot.bookingDate
+                            ? `${slot.bookingDate} ${slot.bookingTime}–${slot.endTime}`
                             : `${slot.bookingDate}–${slot.endDate}`}
                         </Badge>
                       ))}
@@ -516,9 +544,8 @@ export function TourBookingsManager({
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span className="font-mono font-medium text-foreground">
                       {b.bookingDate === b.endDate
-                        ? b.bookingDate
-                        : `${b.bookingDate} → ${b.endDate}`}{" "}
-                      · {b.bookingTime}
+                        ? `${b.bookingDate} · ${b.bookingTime} → ${b.endTime}`
+                        : `${b.bookingDate} ${b.bookingTime} → ${b.endDate} ${b.endTime}`}
                     </span>
                     {b.vehicleName && <span>{b.vehicleName}</span>}
                     {b.tourName && (

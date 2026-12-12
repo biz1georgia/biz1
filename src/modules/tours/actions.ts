@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { business, businessBooking } from "@/db/schema";
@@ -9,12 +9,13 @@ import {
   getBusinessStaffAccess,
   getTenantAccess,
 } from "@/modules/access/access";
+import { joinBusinessAction } from "@/modules/access/actions";
 import { getHostSession } from "@/modules/access/session";
 import { isPluginActiveOnSite, listBusinessPlugins } from "@/modules/plugins";
 import {
-  addDaysIso,
   createManualVehicleBlockSchema,
   createTourBookingSchema,
+  toSlotTimestamp,
   tourSiteContentSchema,
   type CreateTourBookingInput,
 } from "./schemas";
@@ -26,14 +27,25 @@ export type TourBookingActionResult<T = undefined> =
 export async function createTourBookingAction(
   input: CreateTourBookingInput
 ): Promise<
-  TourBookingActionResult<{ id: string; isDemo: boolean; endDate: string }>
+  TourBookingActionResult<{
+    id: string;
+    isDemo: boolean;
+    endDate: string;
+    endTime: string;
+  }>
 > {
   const parsed = createTourBookingSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "validation_failed" };
   }
 
-  if (parsed.data.bookingDate > parsed.data.endDate) {
+  const reqStartTs = toSlotTimestamp(
+    parsed.data.bookingDate,
+    parsed.data.bookingTime
+  );
+  const reqEndTs = toSlotTimestamp(parsed.data.endDate, parsed.data.endTime);
+
+  if (reqStartTs >= reqEndTs) {
     return { ok: false, error: "invalid_date_range" };
   }
 
@@ -44,6 +56,7 @@ export async function createTourBookingAction(
         id: "demo-preview",
         isDemo: true,
         endDate: parsed.data.endDate,
+        endTime: parsed.data.endTime,
       },
     };
   }
@@ -52,6 +65,7 @@ export async function createTourBookingAction(
     .select({
       id: business.id,
       slug: business.slug,
+      isTemplate: business.isTemplate,
       status: business.status,
       publishedContent: business.publishedContent,
     })
@@ -67,6 +81,31 @@ export async function createTourBookingAction(
   const bookingPlugin = plugins.find((p) => p.pluginKey === "booking");
   if (!bookingPlugin || !isPluginActiveOnSite(bookingPlugin, "live")) {
     return { ok: false, error: "plugin_disabled" };
+  }
+
+  const usersPlugin = plugins.find((p) => p.pluginKey === "users");
+  const authRequired =
+    !target.isTemplate &&
+    Boolean(usersPlugin) &&
+    isPluginActiveOnSite(usersPlugin!, "live");
+
+  const currentSession = await getHostSession();
+  const customerUserId =
+    currentSession &&
+    currentSession.context.type === "business" &&
+    currentSession.context.businessId === target.id
+      ? currentSession.user.id
+      : null;
+
+  if (authRequired && !customerUserId) {
+    return { ok: false, error: "auth_required" };
+  }
+
+  if (customerUserId && !target.isTemplate) {
+    const joinRes = await joinBusinessAction();
+    if (!joinRes.ok && joinRes.error === "blocked") {
+      return { ok: false, error: "customer_blocked" };
+    }
   }
 
   const contentParsed = tourSiteContentSchema.safeParse(target.publishedContent);
@@ -85,7 +124,8 @@ export async function createTourBookingAction(
     return { ok: false, error: "exceeds_vehicle_seats" };
   }
 
-  let effectiveEndDate = parsed.data.endDate;
+  const effectiveEndDate = parsed.data.endDate;
+  const effectiveEndTime = parsed.data.endTime;
   let tourId: string | null = null;
   let tourName: string | null = null;
   let routeDetails = parsed.data.routeDetails;
@@ -105,22 +145,10 @@ export async function createTourBookingAction(
     }
     tourId = tour.id;
     tourName = tour.title.ka || tour.title.en;
-    effectiveEndDate = addDaysIso(
-      parsed.data.bookingDate,
-      Math.max(0, tour.durationDays - 1)
-    );
     if (!routeDetails && tour.routeStops.length > 0) {
       routeDetails = tour.routeStops.join(" → ");
     }
   }
-
-  const currentSession = await getHostSession();
-  const customerUserId =
-    currentSession &&
-    currentSession.context.type === "business" &&
-    currentSession.context.businessId === target.id
-      ? currentSession.user.id
-      : null;
 
   const id = randomUUID();
 
@@ -133,8 +161,8 @@ export async function createTourBookingAction(
           eq(businessBooking.businessId, target.id),
           eq(businessBooking.vehicleId, vehicle.id),
           inArray(businessBooking.status, ["pending", "confirmed"]),
-          lte(businessBooking.bookingDate, effectiveEndDate),
-          sql`COALESCE(${businessBooking.endDate}, ${businessBooking.bookingDate}) >= ${parsed.data.bookingDate}`
+          sql`(${businessBooking.bookingDate} || 'T' || ${businessBooking.bookingTime}) < ${reqEndTs}`,
+          sql`(COALESCE(${businessBooking.endDate}, ${businessBooking.bookingDate}) || 'T' || COALESCE(${businessBooking.endTime}, '18:00')) > ${reqStartTs}`
         )
       )
       .limit(1);
@@ -153,6 +181,7 @@ export async function createTourBookingAction(
       bookingDate: parsed.data.bookingDate,
       endDate: effectiveEndDate,
       bookingTime: parsed.data.bookingTime,
+      endTime: effectiveEndTime,
       guestsCount: String(parsed.data.passengersCount),
       zone:
         parsed.data.bookingType === "tour_package"
@@ -180,7 +209,12 @@ export async function createTourBookingAction(
 
   return {
     ok: true,
-    data: { id, isDemo: false, endDate: effectiveEndDate },
+    data: {
+      id,
+      isDemo: false,
+      endDate: effectiveEndDate,
+      endTime: effectiveEndTime,
+    },
   };
 }
 
@@ -190,6 +224,8 @@ export async function createManualVehicleBlockAction(input: {
   vehicleName: string;
   bookingDate: string;
   endDate: string;
+  bookingTime?: string;
+  endTime?: string;
   guestName: string;
   guestPhone?: string;
   notes?: string;
@@ -198,7 +234,14 @@ export async function createManualVehicleBlockAction(input: {
   if (!parsed.success) {
     return { ok: false, error: "validation_failed" };
   }
-  if (parsed.data.bookingDate > parsed.data.endDate) {
+
+  const reqStartTs = toSlotTimestamp(
+    parsed.data.bookingDate,
+    parsed.data.bookingTime
+  );
+  const reqEndTs = toSlotTimestamp(parsed.data.endDate, parsed.data.endTime);
+
+  if (reqStartTs >= reqEndTs) {
     return { ok: false, error: "invalid_date_range" };
   }
 
@@ -224,8 +267,8 @@ export async function createManualVehicleBlockAction(input: {
           eq(businessBooking.businessId, parsed.data.businessId),
           eq(businessBooking.vehicleId, parsed.data.vehicleId),
           inArray(businessBooking.status, ["pending", "confirmed"]),
-          lte(businessBooking.bookingDate, parsed.data.endDate),
-          sql`COALESCE(${businessBooking.endDate}, ${businessBooking.bookingDate}) >= ${parsed.data.bookingDate}`
+          sql`(${businessBooking.bookingDate} || 'T' || ${businessBooking.bookingTime}) < ${reqEndTs}`,
+          sql`(COALESCE(${businessBooking.endDate}, ${businessBooking.bookingDate}) || 'T' || COALESCE(${businessBooking.endTime}, '18:00')) > ${reqStartTs}`
         )
       )
       .limit(1);
@@ -243,7 +286,8 @@ export async function createManualVehicleBlockAction(input: {
       guestPhone: parsed.data.guestPhone,
       bookingDate: parsed.data.bookingDate,
       endDate: parsed.data.endDate,
-      bookingTime: "09:00",
+      bookingTime: parsed.data.bookingTime,
+      endTime: parsed.data.endTime,
       guestsCount: "—",
       zone: parsed.data.vehicleName,
       vehicleId: parsed.data.vehicleId,

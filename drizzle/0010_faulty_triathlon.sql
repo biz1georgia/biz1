@@ -1,0 +1,1 @@
+ALTER TABLE "business_booking" ADD COLUMN "end_time" text DEFAULT '18:00' NOT NULL;

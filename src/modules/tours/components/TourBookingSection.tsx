@@ -25,13 +25,17 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
+import { BookingAuthDialog } from "@/modules/booking/components/BookingAuthDialog";
 import { createTourBookingAction } from "../actions";
 import type { OccupiedVehicleSlot } from "../queries";
 import {
   addDaysIso,
-  rangesOverlap,
+  addHoursToTime,
+  timestampRangesOverlap,
+  toSlotTimestamp,
+  type TourPackage,
   type TourSiteContent,
 } from "../schemas";
 
@@ -43,6 +47,7 @@ interface TourBookingSectionProps {
   isDraftPreview?: boolean;
   defaultGuestName?: string;
   isSignedIn?: boolean;
+  requireAuth?: boolean;
   bookingMode: "vehicle_only" | "tour_package";
   onBookingModeChange: (mode: "vehicle_only" | "tour_package") => void;
   selectedVehicleId: string;
@@ -66,6 +71,29 @@ function countDaysInclusive(startIso: string, endIso: string): number {
   return Math.floor((e - s) / 86_400_000) + 1;
 }
 
+function computeTourDefaultEnd(
+  startIso: string,
+  startTime: string,
+  tour: TourPackage | null
+): { endDate: string; endTime: string } {
+  if (!tour) {
+    return { endDate: startIso, endTime: "18:00" };
+  }
+  const endDate = addDaysIso(startIso, Math.max(0, tour.durationDays - 1));
+  const endTime =
+    tour.durationDays <= 1
+      ? addHoursToTime(startTime, tour.durationHours ?? 8)
+      : "18:00";
+  return { endDate, endTime };
+}
+
+function formatConflictRange(slot: OccupiedVehicleSlot): string {
+  if (slot.startDate === slot.endDate) {
+    return `${slot.startDate} ${slot.startTime}–${slot.endTime}`;
+  }
+  return `${slot.startDate}–${slot.endDate}`;
+}
+
 export function TourBookingSection({
   businessId,
   content,
@@ -74,6 +102,7 @@ export function TourBookingSection({
   isDraftPreview = false,
   defaultGuestName = "",
   isSignedIn = false,
+  requireAuth = false,
   bookingMode,
   onBookingModeChange,
   selectedVehicleId,
@@ -82,25 +111,10 @@ export function TourBookingSection({
   onSelectTourId,
 }: TourBookingSectionProps) {
   const t = useTranslations("TourSite");
+  const router = useRouter();
   const [slots, setSlots] = useState<OccupiedVehicleSlot[]>(occupiedSlots);
-  const [bookingDate, setBookingDate] = useState(() =>
-    addDaysIso(getTodayIso(), 1)
-  );
-  const [customEndDate, setCustomEndDate] = useState(() =>
-    addDaysIso(getTodayIso(), 1)
-  );
-  const [bookingTime, setBookingTime] = useState("09:00");
-  const [passengers, setPassengers] = useState("4");
-  const [pickupLocation, setPickupLocation] = useState("");
-  const [routeDetails, setRouteDetails] = useState("");
-  const [guestName, setGuestName] = useState(defaultGuestName);
-  const [guestPhone, setGuestPhone] = useState("");
-  const [notes, setNotes] = useState("");
-  const [submittedInfo, setSubmittedInfo] = useState<{
-    isDemo: boolean;
-    endDate: string;
-  } | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [authenticated, setAuthenticated] = useState(isSignedIn);
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
 
   const activeVehicles = useMemo(
     () => content.vehicles.filter((v) => v.active),
@@ -116,21 +130,111 @@ export function TourBookingSection({
     activeTours[0] ??
     null;
 
-  const effectiveEndDate =
-    bookingMode === "tour_package" && activeTour
-      ? addDaysIso(bookingDate, Math.max(0, activeTour.durationDays - 1))
-      : customEndDate < bookingDate
-        ? bookingDate
-        : customEndDate;
+  const initialStartDate = addDaysIso(getTodayIso(), 1);
+  const initialStartTime = "09:00";
+  const initialTourEnd = computeTourDefaultEnd(
+    initialStartDate,
+    initialStartTime,
+    bookingMode === "tour_package" ? activeTour : null
+  );
 
-  const passengersCount = Math.max(1, Number.parseInt(passengers || "1", 10) || 1);
+  const [bookingDate, setBookingDate] = useState(initialStartDate);
+  const [endDate, setEndDate] = useState(initialTourEnd.endDate);
+  const [bookingTime, setBookingTime] = useState(initialStartTime);
+  const [endTime, setEndTime] = useState(initialTourEnd.endTime);
+  const [passengers, setPassengers] = useState("4");
+  const [pickupLocation, setPickupLocation] = useState("");
+  const [routeDetails, setRouteDetails] = useState("");
+  const [guestName, setGuestName] = useState(defaultGuestName);
+  const [guestPhone, setGuestPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submittedInfo, setSubmittedInfo] = useState<{
+    isDemo: boolean;
+    startDate: string;
+    startTime: string;
+    endDate: string;
+    endTime: string;
+    vehicleName: string;
+  } | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const [prevTourKey, setPrevTourKey] = useState(
+    `${bookingMode}:${selectedTourId}`
+  );
+  const currentTourKey = `${bookingMode}:${selectedTourId}`;
+  if (currentTourKey !== prevTourKey) {
+    setPrevTourKey(currentTourKey);
+    if (bookingMode === "tour_package" && activeTour) {
+      const next = computeTourDefaultEnd(bookingDate, bookingTime, activeTour);
+      setEndDate(next.endDate);
+      setEndTime(next.endTime);
+    }
+  }
+
+  const applyTourDefaults = (
+    tourId: string,
+    startIso = bookingDate,
+    startHhmm = bookingTime
+  ) => {
+    const matched =
+      activeTours.find((item) => item.id === tourId) ?? activeTours[0] ?? null;
+    const next = computeTourDefaultEnd(startIso, startHhmm, matched);
+    setEndDate(next.endDate);
+    setEndTime(next.endTime);
+  };
+
+  const handleTourSelect = (tourId: string) => {
+    onSelectTourId(tourId);
+    applyTourDefaults(tourId);
+  };
+
+  const handleModeChange = (nextMode: "vehicle_only" | "tour_package") => {
+    setSubmittedInfo(null);
+    onBookingModeChange(nextMode);
+    if (nextMode === "tour_package" && activeTour) {
+      applyTourDefaults(activeTour.id);
+    }
+  };
+
+  const handleStartDateChange = (nextStart: string) => {
+    setBookingDate(nextStart);
+    if (bookingMode === "tour_package" && activeTour) {
+      const next = computeTourDefaultEnd(nextStart, bookingTime, activeTour);
+      setEndDate(next.endDate);
+    } else if (endDate < nextStart) {
+      setEndDate(nextStart);
+    }
+  };
+
+  const handleStartTimeChange = (nextTime: string) => {
+    setBookingTime(nextTime);
+    if (bookingMode === "tour_package" && activeTour && bookingDate === endDate) {
+      setEndTime(addHoursToTime(nextTime, activeTour.durationHours ?? 8));
+    } else if (bookingDate === endDate && endTime <= nextTime) {
+      setEndTime(addHoursToTime(nextTime, 2));
+    }
+  };
+
+  const effectiveEndDate = endDate < bookingDate ? bookingDate : endDate;
+  const passengersCount = Math.max(
+    1,
+    Number.parseInt(passengers || "1", 10) || 1
+  );
 
   const vehicleStates = useMemo(() => {
     return activeVehicles.map((vehicle) => {
       const conflict = slots.find(
         (slot) =>
           slot.vehicleId === vehicle.id &&
-          rangesOverlap(bookingDate, effectiveEndDate, slot.startDate, slot.endDate)
+          timestampRangesOverlap(
+            bookingDate,
+            bookingTime,
+            effectiveEndDate,
+            endTime,
+            slot.startDate,
+            slot.startTime,
+            slot.endDate,
+            slot.endTime
+          )
       );
       const compatibleWithTour =
         bookingMode !== "tour_package" ||
@@ -152,7 +256,9 @@ export function TourBookingSection({
     activeVehicles,
     slots,
     bookingDate,
+    bookingTime,
     effectiveEndDate,
+    endTime,
     bookingMode,
     activeTour,
     passengersCount,
@@ -168,14 +274,17 @@ export function TourBookingSection({
   const tripDays = countDaysInclusive(bookingDate, effectiveEndDate);
   const estimatedPrice = useMemo(() => {
     if (bookingMode === "tour_package" && activeTour) {
-      return activeTour.pricePerVehicle;
+      const extraDays = Math.max(0, tripDays - activeTour.durationDays);
+      const extraCost = effectiveSelectedVehicle
+        ? extraDays * effectiveSelectedVehicle.vehicle.pricePerDay
+        : 0;
+      return activeTour.pricePerVehicle + extraCost;
     }
     if (!effectiveSelectedVehicle) return 0;
     return tripDays * effectiveSelectedVehicle.vehicle.pricePerDay;
   }, [bookingMode, activeTour, effectiveSelectedVehicle, tripDays]);
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
+  const executeBookingSubmission = () => {
     if (!effectiveSelectedVehicle) {
       toast.error(t("booking.noVehicleAvailable"));
       return;
@@ -185,17 +294,27 @@ export function TourBookingSection({
       return;
     }
 
+    const startTs = toSlotTimestamp(bookingDate, bookingTime);
+    const endTs = toSlotTimestamp(effectiveEndDate, endTime);
+    if (startTs >= endTs) {
+      toast.error(t("booking.errors.invalid_date_range"));
+      return;
+    }
+
+    const vehicleSnapshot = effectiveSelectedVehicle.vehicle;
+
     startTransition(async () => {
       const result = await createTourBookingAction({
         businessId,
         bookingType: bookingMode,
-        vehicleId: effectiveSelectedVehicle.vehicle.id,
+        vehicleId: vehicleSnapshot.id,
         tourId: bookingMode === "tour_package" ? activeTour?.id : undefined,
         guestName: guestName.trim(),
         guestPhone: guestPhone.trim(),
         bookingDate,
         endDate: effectiveEndDate,
         bookingTime,
+        endTime,
         passengersCount,
         pickupLocation: pickupLocation.trim(),
         routeDetails: routeDetails.trim(),
@@ -204,6 +323,11 @@ export function TourBookingSection({
       });
 
       if (!result.ok) {
+        if (result.error === "auth_required") {
+          setAuthenticated(false);
+          setAuthDialogOpen(true);
+          return;
+        }
         toast.error(
           t(`booking.errors.${result.error}`, {
             defaultValue: t("booking.errors.validation_failed"),
@@ -217,23 +341,56 @@ export function TourBookingSection({
           ...prev,
           {
             id: result.data.id,
-            vehicleId: effectiveSelectedVehicle.vehicle.id,
+            vehicleId: vehicleSnapshot.id,
             startDate: bookingDate,
+            startTime: bookingTime,
             endDate: result.data.endDate,
+            endTime: result.data.endTime,
             status: "pending",
             bookingType: bookingMode,
           },
         ]);
+        router.refresh();
       }
 
       setSubmittedInfo({
         isDemo: result.data.isDemo,
+        startDate: bookingDate,
+        startTime: bookingTime,
         endDate: result.data.endDate,
+        endTime: result.data.endTime,
+        vehicleName: vehicleSnapshot.name,
       });
       toast.success(
         result.data.isDemo ? t("booking.demoSuccess") : t("booking.submitSuccess")
       );
     });
+  };
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!effectiveSelectedVehicle) {
+      toast.error(t("booking.noVehicleAvailable"));
+      return;
+    }
+    if (bookingMode === "tour_package" && !activeTour) {
+      toast.error(t("booking.selectTourFirst"));
+      return;
+    }
+
+    const startTs = toSlotTimestamp(bookingDate, bookingTime);
+    const endTs = toSlotTimestamp(effectiveEndDate, endTime);
+    if (startTs >= endTs) {
+      toast.error(t("booking.errors.invalid_date_range"));
+      return;
+    }
+
+    if (requireAuth && !isDraftPreview && !authenticated) {
+      setAuthDialogOpen(true);
+      return;
+    }
+
+    executeBookingSubmission();
   };
 
   return (
@@ -259,10 +416,9 @@ export function TourBookingSection({
           <CardHeader className="pb-4">
             <Tabs
               value={bookingMode}
-              onValueChange={(v) => {
-                setSubmittedInfo(null);
-                onBookingModeChange(v as "vehicle_only" | "tour_package");
-              }}
+              onValueChange={(v) =>
+                handleModeChange(v as "vehicle_only" | "tour_package")
+              }
             >
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="vehicle_only" className="gap-2">
@@ -295,13 +451,13 @@ export function TourBookingSection({
                 </CardTitle>
                 <p className="max-w-md text-sm text-muted-foreground">
                   {t("booking.confirmationSummary", {
-                    start: bookingDate,
-                    end: submittedInfo.endDate,
-                    vehicle: effectiveSelectedVehicle?.vehicle.name ?? "",
+                    start: `${submittedInfo.startDate} ${submittedInfo.startTime}`,
+                    end: `${submittedInfo.endDate} ${submittedInfo.endTime}`,
+                    vehicle: submittedInfo.vehicleName,
                   })}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-                  {isSignedIn && !submittedInfo.isDemo && (
+                  {authenticated && !submittedInfo.isDemo && (
                     <Button
                       size="sm"
                       nativeButton={false}
@@ -328,7 +484,7 @@ export function TourBookingSection({
                     <Label>{t("booking.chooseTourLabel")}</Label>
                     <RadioGroup
                       value={activeTour?.id ?? ""}
-                      onValueChange={(v) => onSelectTourId(String(v))}
+                      onValueChange={(v) => handleTourSelect(String(v))}
                       className="grid gap-2.5 sm:grid-cols-2"
                     >
                       {activeTours.map((tour) => {
@@ -354,7 +510,10 @@ export function TourBookingSection({
                                 <span className="text-sm font-semibold text-foreground">
                                   {tour.title[locale] || tour.title.ka}
                                 </span>
-                                <Badge variant="secondary" className="shrink-0 font-mono text-xs">
+                                <Badge
+                                  variant="secondary"
+                                  className="shrink-0 font-mono text-xs"
+                                >
                                   {tour.pricePerVehicle} {content.shared.currency}
                                 </Badge>
                               </div>
@@ -372,8 +531,8 @@ export function TourBookingSection({
                   </div>
                 )}
 
-                {/* Dates, Time & Passengers */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {/* Dates, Start/End Times & Passengers (all editable with calendar/clock pickers) */}
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="tour-start-date">
                       {t("booking.startDateLabel")}
@@ -383,11 +542,20 @@ export function TourBookingSection({
                       type="date"
                       value={bookingDate}
                       min={getTodayIso()}
-                      onChange={(e) => {
-                        const next = e.target.value;
-                        setBookingDate(next);
-                        if (customEndDate < next) setCustomEndDate(next);
-                      }}
+                      onChange={(e) => handleStartDateChange(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tour-pickup-time">
+                      {t("booking.pickupTimeLabel")}
+                    </Label>
+                    <Input
+                      id="tour-pickup-time"
+                      type="time"
+                      value={bookingTime}
+                      onChange={(e) => handleStartTimeChange(e.target.value)}
                       required
                     />
                   </div>
@@ -401,21 +569,20 @@ export function TourBookingSection({
                       type="date"
                       value={effectiveEndDate}
                       min={bookingDate}
-                      disabled={bookingMode === "tour_package"}
-                      onChange={(e) => setCustomEndDate(e.target.value)}
+                      onChange={(e) => setEndDate(e.target.value)}
                       required
                     />
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="tour-pickup-time">
-                      {t("booking.pickupTimeLabel")}
+                    <Label htmlFor="tour-end-time">
+                      {t("booking.endTimeLabel")}
                     </Label>
                     <Input
-                      id="tour-pickup-time"
+                      id="tour-end-time"
                       type="time"
-                      value={bookingTime}
-                      onChange={(e) => setBookingTime(e.target.value)}
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
                       required
                     />
                   </div>
@@ -442,8 +609,8 @@ export function TourBookingSection({
                     <Label>{t("booking.selectVehicleLabel")}</Label>
                     <span className="font-mono text-xs text-muted-foreground">
                       {bookingDate === effectiveEndDate
-                        ? bookingDate
-                        : `${bookingDate} → ${effectiveEndDate} (${tripDays}d)`}
+                        ? `${bookingDate} · ${bookingTime} → ${endTime}`
+                        : `${bookingDate} ${bookingTime} → ${effectiveEndDate} ${endTime} (${tripDays}d)`}
                     </span>
                   </div>
 
@@ -503,12 +670,12 @@ export function TourBookingSection({
                               </span>
 
                               {conflict ? (
-                                <Badge variant="destructive" className="text-[10px]">
+                                <Badge
+                                  variant="destructive"
+                                  className="text-[10px]"
+                                >
                                   {t("booking.busyBadge", {
-                                    range:
-                                      conflict.startDate === conflict.endDate
-                                        ? conflict.startDate
-                                        : `${conflict.startDate}–${conflict.endDate}`,
+                                    range: formatConflictRange(conflict),
                                   })}
                                 </Badge>
                               ) : !compatibleWithTour ? (
@@ -636,6 +803,16 @@ export function TourBookingSection({
           </CardContent>
         </Card>
       </div>
+
+      <BookingAuthDialog
+        open={authDialogOpen}
+        onOpenChange={setAuthDialogOpen}
+        defaultName={guestName}
+        onAuthenticated={() => {
+          setAuthenticated(true);
+          executeBookingSubmission();
+        }}
+      />
     </section>
   );
 }

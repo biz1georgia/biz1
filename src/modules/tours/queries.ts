@@ -8,7 +8,9 @@ export interface OccupiedVehicleSlot {
   id: string;
   vehicleId: string;
   startDate: string;
+  startTime: string;
   endDate: string;
+  endTime: string;
   status: "pending" | "confirmed";
   bookingType: string;
 }
@@ -23,6 +25,7 @@ export interface RichBookingRecord {
   bookingDate: string;
   endDate: string;
   bookingTime: string;
+  endTime: string;
   guestsCount: string;
   zone: string;
   vehicleId: string | null;
@@ -44,7 +47,9 @@ export async function listOccupiedVehicleSlots(
       id: businessBooking.id,
       vehicleId: businessBooking.vehicleId,
       bookingDate: businessBooking.bookingDate,
+      bookingTime: businessBooking.bookingTime,
       endDate: businessBooking.endDate,
+      endTime: businessBooking.endTime,
       status: businessBooking.status,
       bookingType: businessBooking.bookingType,
     })
@@ -56,7 +61,7 @@ export async function listOccupiedVehicleSlots(
         inArray(businessBooking.status, ["pending", "confirmed"])
       )
     )
-    .orderBy(asc(businessBooking.bookingDate));
+    .orderBy(asc(businessBooking.bookingDate), asc(businessBooking.bookingTime));
 
   return rows
     .filter((row): row is typeof row & { vehicleId: string } =>
@@ -66,7 +71,9 @@ export async function listOccupiedVehicleSlots(
       id: row.id,
       vehicleId: row.vehicleId,
       startDate: row.bookingDate,
+      startTime: row.bookingTime || "09:00",
       endDate: row.endDate ?? row.bookingDate,
+      endTime: row.endTime || "18:00",
       status: row.status as "pending" | "confirmed",
       bookingType: row.bookingType,
     }));
@@ -92,6 +99,7 @@ export async function listBusinessBookingsRich(
     bookingDate: row.bookingDate,
     endDate: row.endDate ?? row.bookingDate,
     bookingTime: row.bookingTime,
+    endTime: row.endTime || "18:00",
     guestsCount: row.guestsCount,
     zone: row.zone,
     vehicleId: row.vehicleId ?? null,
@@ -132,6 +140,7 @@ export async function listMyCustomerBookings(
     bookingDate: row.bookingDate,
     endDate: row.endDate ?? row.bookingDate,
     bookingTime: row.bookingTime,
+    endTime: row.endTime || "18:00",
     guestsCount: row.guestsCount,
     zone: row.zone,
     vehicleId: row.vehicleId ?? null,
