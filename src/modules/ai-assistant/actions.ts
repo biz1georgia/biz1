@@ -15,6 +15,7 @@ import {
   generateContextReply,
   generateTourContextReply,
 } from "./context-reply";
+import { buildPublicTourAvailabilitySnapshot } from "./public-availability";
 
 const askAssistantSchema = z.object({
   businessId: z.string().min(1),
@@ -60,6 +61,10 @@ export async function askBusinessAssistantAction(input: {
     return { ok: false, error: "plugin_disabled" };
   }
 
+  const bookingPlugin = plugins.find((p) => p.pluginKey === "booking");
+  const bookingEnabled =
+    Boolean(bookingPlugin) && isPluginActiveOnSite(bookingPlugin!, mode);
+
   const rawContent =
     mode === "draft" ? target.content : target.publishedContent;
 
@@ -68,10 +73,17 @@ export async function askBusinessAssistantAction(input: {
     if (!tourParsed.success) {
       return { ok: false, error: "invalid_content" };
     }
+    const availabilitySnapshot = await buildPublicTourAvailabilitySnapshot({
+      businessId: target.id,
+      content: tourParsed.data,
+      bookingEnabled,
+      isDraftPreview: parsed.data.isDraftPreview,
+    });
     const { reply } = generateTourContextReply(
       tourParsed.data,
       parsed.data.locale,
-      parsed.data.message
+      parsed.data.message,
+      availabilitySnapshot
     );
     return {
       ok: true,

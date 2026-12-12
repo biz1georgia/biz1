@@ -1,6 +1,15 @@
 import type { AppLocale } from "@/i18n/routing";
-import type { TourSiteContent } from "@/modules/tours/schemas";
+import {
+  addDaysIso,
+  timestampRangesOverlap,
+  type TourSiteContent,
+  type TourVehicle,
+} from "@/modules/tours/schemas";
 import type { RestaurantContent } from "@/modules/websites/schemas";
+import type {
+  PublicBusinessAvailabilitySnapshot,
+  PublicBusyWindow,
+} from "./public-availability";
 
 const DEFAULT_BLOCKED_WORDS = [
   "fuck",
@@ -276,13 +285,221 @@ export function generateContextReply(
   return { reply: fallback, moderated: false };
 }
 
+function normalizeSearchText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/×/g, "x")
+    .replace(/[–—]/g, "-")
+    .trim();
+}
+
+function getTodayIsoLocal(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function toValidIsoDate(year: number, month: number, day: number): string | null {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return dt.toISOString().slice(0, 10);
+}
+
+interface ParsedQueryWindow {
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+  hasExplicitTime: boolean;
+}
+
+function extractQueryDateWindow(raw: string): ParsedQueryWindow | null {
+  const q = normalizeSearchText(raw);
+  const foundDates: string[] = [];
+
+  // 1. ISO dates: YYYY-MM-DD
+  for (const match of q.matchAll(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/g)) {
+    const iso = toValidIsoDate(
+      Number(match[1]),
+      Number(match[2]),
+      Number(match[3])
+    );
+    if (iso) foundDates.push(iso);
+  }
+
+  // 2. DD.MM.YYYY or DD/MM/YYYY
+  for (const match of q.matchAll(/\b(\d{1,2})[./](\d{1,2})[./](20\d{2})\b/g)) {
+    const iso = toValidIsoDate(
+      Number(match[3]),
+      Number(match[2]),
+      Number(match[1])
+    );
+    if (iso) foundDates.push(iso);
+  }
+
+  // 3. Short DD.MM or DD/MM (if no full dates found)
+  if (foundDates.length === 0) {
+    const currentYear = new Date().getFullYear();
+    for (const match of q.matchAll(/\b(\d{1,2})[./](\d{1,2})\b/g)) {
+      const iso = toValidIsoDate(
+        currentYear,
+        Number(match[2]),
+        Number(match[1])
+      );
+      if (iso) foundDates.push(iso);
+    }
+  }
+
+  // 4. Relative words (KA / EN / RU)
+  if (foundDates.length === 0) {
+    const today = getTodayIsoLocal();
+    if (["ზეგ", "day after tomorrow", "послезавтра"].some((w) => q.includes(w))) {
+      foundDates.push(addDaysIso(today, 2));
+    } else if (["ხვალ", "tomorrow", "завтра"].some((w) => q.includes(w))) {
+      foundDates.push(addDaysIso(today, 1));
+    } else if (["დღეს", "today", "сегодня"].some((w) => q.includes(w))) {
+      foundDates.push(today);
+    }
+  }
+
+  if (foundDates.length === 0) return null;
+
+  const startDate = foundDates[0];
+  const endDate =
+    foundDates.length >= 2 && foundDates[1] >= startDate
+      ? foundDates[1]
+      : startDate;
+
+  // Optional HH:MM times
+  const foundTimes: string[] = [];
+  for (const match of q.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g)) {
+    const hh = String(Number(match[1])).padStart(2, "0");
+    const mm = match[2];
+    foundTimes.push(`${hh}:${mm}`);
+  }
+
+  if (foundTimes.length >= 2) {
+    return {
+      startDate,
+      endDate,
+      startTime: foundTimes[0],
+      endTime: foundTimes[1],
+      hasExplicitTime: true,
+    };
+  }
+  if (foundTimes.length === 1) {
+    return {
+      startDate,
+      endDate,
+      startTime: foundTimes[0],
+      endTime: "23:59",
+      hasExplicitTime: true,
+    };
+  }
+
+  return {
+    startDate,
+    endDate,
+    startTime: "00:00",
+    endTime: "23:59",
+    hasExplicitTime: false,
+  };
+}
+
+function matchVehiclesFromQuery(
+  raw: string,
+  vehicles: TourVehicle[]
+): TourVehicle[] {
+  const q = normalizeSearchText(raw);
+  const stopTokens = new Set([
+    "seats",
+    "seat",
+    "the",
+    "and",
+    "for",
+    "with",
+    "benz",
+    "vip",
+    "amg",
+  ]);
+
+  const directMatches = vehicles.filter((v) => {
+    const tokens = normalizeSearchText(`${v.name} ${v.driverName}`)
+      .replace(/[().,/]/g, " ")
+      .split(/\s+/)
+      .filter((tok) => tok.length >= 3 && !stopTokens.has(tok));
+    return tokens.some((tok) => q.includes(tok));
+  });
+
+  if (directMatches.length > 0) return directMatches;
+
+  const categoryMatches = vehicles.filter((v) => {
+    if (
+      v.category === "minibus" &&
+      ["minibus", "მიკროავტობუს", "მარშუტკ", "микроавтобус", "bus"].some((k) =>
+        q.includes(k)
+      )
+    ) {
+      return true;
+    }
+    if (
+      v.category === "minivan" &&
+      ["minivan", "van", "მინივენ", "минивэн"].some((k) => q.includes(k))
+    ) {
+      return true;
+    }
+    if (
+      v.category === "suv_4x4" &&
+      ["suv", "4x4", "ჯიპ", "внедорожник", "offroad"].some((k) => q.includes(k))
+    ) {
+      return true;
+    }
+    if (
+      v.category === "sedan" &&
+      ["sedan", "სედან", "седан"].some((k) => q.includes(k))
+    ) {
+      return true;
+    }
+    return false;
+  });
+
+  return categoryMatches;
+}
+
+function formatBusyWindow(slot: PublicBusyWindow): string {
+  if (slot.startDate === slot.endDate) {
+    return `${slot.startDate} ${slot.startTime}–${slot.endTime}`;
+  }
+  return `${slot.startDate} ${slot.startTime} → ${slot.endDate} ${slot.endTime}`;
+}
+
+function formatQueryDateLabel(win: ParsedQueryWindow): string {
+  const datePart =
+    win.startDate === win.endDate
+      ? win.startDate
+      : `${win.startDate} → ${win.endDate}`;
+  return win.hasExplicitTime
+    ? `${datePart} (${win.startTime}–${win.endTime})`
+    : datePart;
+}
+
 export function generateTourContextReply(
   content: TourSiteContent,
   siteLocale: AppLocale,
-  rawMessage: string
+  rawMessage: string,
+  availability?: PublicBusinessAvailabilitySnapshot | null
 ): { reply: string; moderated: boolean } {
-  const q = rawMessage.trim().toLowerCase();
-  const lang = detectReplyLocale(q, siteLocale);
+  const q = normalizeSearchText(rawMessage);
+  const lang = detectReplyLocale(rawMessage, siteLocale);
 
   if (DEFAULT_BLOCKED_WORDS.some((word) => q.includes(word))) {
     const warn =
@@ -299,6 +516,214 @@ export function generateTourContextReply(
   const activeTours = content.tours.filter((t) => t.active);
   const cur = content.shared.currency;
   const phones = content.shared.phones.join(", ");
+
+  // 1. Live Public Availability Check (Date + Vehicle / Fleet Status)
+  const queryWindow = extractQueryDateWindow(rawMessage);
+  const isAvailabilityIntent = [
+    "თავისუფალ",
+    "დაკავებულ",
+    "ცარიელ",
+    "ხელმისაწვდომ",
+    "განრიგ",
+    "რომელ რიცხვ",
+    "available",
+    "availability",
+    "free",
+    "busy",
+    "occupied",
+    "schedule",
+    "свобод",
+    "занят",
+    "доступн",
+    "расписан",
+  ].some((k) => q.includes(k));
+  const matchedVehicles = matchVehiclesFromQuery(rawMessage, activeVehicles);
+
+  if (availability && (queryWindow || isAvailabilityIntent)) {
+    const slotsByVehicleId = new Map(
+      availability.vehicles.map((v) => [v.vehicleId, v.busySlots])
+    );
+
+    if (queryWindow) {
+      const dateLabel = formatQueryDateLabel(queryWindow);
+      const getConflicts = (vehicleId: string): PublicBusyWindow[] =>
+        (slotsByVehicleId.get(vehicleId) ?? []).filter((slot) =>
+          timestampRangesOverlap(
+            queryWindow.startDate,
+            queryWindow.startTime,
+            queryWindow.endDate,
+            queryWindow.endTime,
+            slot.startDate,
+            slot.startTime,
+            slot.endDate,
+            slot.endTime
+          )
+        );
+
+      const availableAll = activeVehicles.filter(
+        (v) => getConflicts(v.id).length === 0
+      );
+
+      // Case A: User asked about a specific vehicle on a specific date/time
+      if (matchedVehicles.length > 0) {
+        const lines: string[] = [];
+        let anyBusy = false;
+
+        for (const v of matchedVehicles) {
+          const conflicts = getConflicts(v.id);
+          if (conflicts.length > 0) {
+            anyBusy = true;
+            const ranges = conflicts.map(formatBusyWindow).join(", ");
+            if (lang === "en") {
+              lines.push(`• ${v.name} is BUSY on ${dateLabel} (${ranges}).`);
+            } else if (lang === "ru") {
+              lines.push(`• ${v.name} ЗАНЯТ на ${dateLabel} (${ranges}).`);
+            } else {
+              lines.push(
+                `• ${v.name} დაკავებულია ${dateLabel}-ზე (${ranges}).`
+              );
+            }
+          } else if (lang === "en") {
+            lines.push(
+              `• ${v.name} (${v.seats} seats, driver: ${v.driverName}, ${v.pricePerDay}${cur}/day) is AVAILABLE on ${dateLabel}.`
+            );
+          } else if (lang === "ru") {
+            lines.push(
+              `• ${v.name} (${v.seats} мест, водитель: ${v.driverName}, ${v.pricePerDay}${cur}/день) СВОБОДЕН на ${dateLabel}.`
+            );
+          } else {
+            lines.push(
+              `• ${v.name} (${v.seats} ადგილი, მძღოლი: ${v.driverName}, ${v.pricePerDay}${cur}/დღე) თავისუფალია ${dateLabel}-ზე.`
+            );
+          }
+        }
+
+        if (anyBusy) {
+          const alternatives = availableAll.filter(
+            (v) => !matchedVehicles.some((m) => m.id === v.id)
+          );
+          if (alternatives.length > 0) {
+            const altText = alternatives
+              .map((v) => `${v.name} (${v.seats}, ${v.pricePerDay}${cur}/d)`)
+              .join(", ");
+            if (lang === "en") {
+              lines.push(`Available alternatives on ${dateLabel}: ${altText}.`);
+            } else if (lang === "ru") {
+              lines.push(`Свободные альтернативы на ${dateLabel}: ${altText}.`);
+            } else {
+              lines.push(
+                `ამავე თარიღზე თავისუფალია: ${altText}.`
+              );
+            }
+          } else if (lang === "en") {
+            lines.push(`No other vehicles are available on ${dateLabel}.`);
+          } else if (lang === "ru") {
+            lines.push(`На ${dateLabel} других свободных машин нет.`);
+          } else {
+            lines.push(`ამ თარიღზე სხვა თავისუფალი მანქანა არ არის.`);
+          }
+        } else if (lang === "en") {
+          lines.push("You can book directly in the Booking section on this page.");
+        } else if (lang === "ru") {
+          lines.push("Вы можете сразу забронировать его в разделе бронирования на сайте.");
+        } else {
+          lines.push("შეგიძლიათ პირდაპირ დაჯავშნოთ ამ გვერდის Booking სექციიდან.");
+        }
+
+        return { reply: lines.join("\n"), moderated: false };
+      }
+
+      // Case B: User asked about a date without naming a specific vehicle
+      const busyList = activeVehicles
+        .map((v) => ({ v, conflicts: getConflicts(v.id) }))
+        .filter((item) => item.conflicts.length > 0);
+
+      const parts: string[] = [];
+      if (availableAll.length > 0) {
+        const list = availableAll
+          .map(
+            (v) =>
+              `• ${v.name} (${v.seats}, ${v.driverName}) — ${v.pricePerDay}${cur}`
+          )
+          .join("\n");
+        parts.push(
+          lang === "en"
+            ? `Available vehicles on ${dateLabel}:\n${list}`
+            : lang === "ru"
+              ? `Свободные авто на ${dateLabel}:\n${list}`
+              : `თავისუფალი მანქანები ${dateLabel}-ზე:\n${list}`
+        );
+      } else {
+        parts.push(
+          lang === "en"
+            ? `All vehicles are currently busy on ${dateLabel}.`
+            : lang === "ru"
+              ? `Все автомобили сейчас заняты на ${dateLabel}.`
+              : `${dateLabel}-ზე ყველა მანქანა დაკავებულია.`
+        );
+      }
+
+      if (busyList.length > 0) {
+        const busyText = busyList
+          .map(
+            ({ v, conflicts }) =>
+              `• ${v.name}: ${conflicts.map(formatBusyWindow).join(", ")}`
+          )
+          .join("\n");
+        parts.push(
+          lang === "en"
+            ? `Busy:\n${busyText}`
+            : lang === "ru"
+              ? `Заняты:\n${busyText}`
+              : `დაკავებულია:\n${busyText}`
+        );
+      }
+
+      return { reply: parts.join("\n\n"), moderated: false };
+    }
+
+    // Case C: Availability intent WITHOUT a specific date — show upcoming busy schedule
+    const targetVehicles =
+      matchedVehicles.length > 0 ? matchedVehicles : activeVehicles;
+    const todayIso = getTodayIsoLocal();
+    const statusLines = targetVehicles.map((v) => {
+      const upcoming = (slotsByVehicleId.get(v.id) ?? []).filter(
+        (slot) => slot.endDate >= todayIso
+      );
+      if (upcoming.length === 0) {
+        return lang === "en"
+          ? `• ${v.name} — fully available (no upcoming bookings)`
+          : lang === "ru"
+            ? `• ${v.name} — полностью свободен`
+            : `• ${v.name} — სრულად თავისუფალია`;
+      }
+      const ranges = upcoming.slice(0, 4).map(formatBusyWindow).join(", ");
+      return lang === "en"
+        ? `• ${v.name} — busy: ${ranges}`
+        : lang === "ru"
+          ? `• ${v.name} — занят: ${ranges}`
+          : `• ${v.name} — დაკავებულია: ${ranges}`;
+    });
+
+    const header =
+      lang === "en"
+        ? "Live fleet availability status:"
+        : lang === "ru"
+          ? "Текущий статус занятости автопарка:"
+          : "ავტოპარკის დაკავებულობის მიმდინარე სტატუსი:";
+    return { reply: `${header}\n${statusLines.join("\n")}`, moderated: false };
+  }
+
+  // 2. Specific Vehicle Info (without date/availability words)
+  if (matchedVehicles.length > 0) {
+    const list = matchedVehicles
+      .map(
+        (v) =>
+          `• ${v.name} (${v.seats}, ${v.driverName}) — ${v.pricePerDay}${cur}/day, transfer ${v.pricePerTransfer}${cur}`
+      )
+      .join("\n");
+    return { reply: list, moderated: false };
+  }
 
   if (
     ["car", "van", "sprinter", "bus", "vehicle", "driver", "seat", "მანქან", "მძღოლ", "ადგილი", "მიკროავტობუს", "машин", "водител", "авто", "мест"].some((k) =>
