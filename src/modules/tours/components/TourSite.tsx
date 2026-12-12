@@ -125,7 +125,7 @@ export function TourSite({
   const whatsappClean = content.shared.whatsapp.replace(/[^\d]/g, "");
 
   return (
-    <div className="flex flex-1 flex-col bg-background text-foreground">
+    <div id="top" className="flex flex-1 flex-col bg-background text-foreground">
       {isDraftPreview && (
         <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-700 dark:text-amber-300">
           {t("draftPreviewBanner")}

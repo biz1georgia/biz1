@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/global-header/LanguageSwitcher";
 import { ThemeToggle } from "@/components/global-header/ThemeToggle";
 import { buttonVariants } from "@/components/ui/button";
+import { WebsiteHomeButton } from "./WebsiteHomeButton";
 
 interface WebsiteHeaderProps {
   brandShort: string;
@@ -44,6 +45,9 @@ export function WebsiteHeader({
           <nav aria-label="Site navigation" className="hidden md:block">
             <ul className="flex items-center gap-1">
               <li>
+                <WebsiteHomeButton />
+              </li>
+              <li>
                 <a
                   href={sectionHref("spaces")}
                   className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -82,6 +86,7 @@ export function WebsiteHeader({
         )}
 
         <div className="flex items-center gap-1.5">
+          <WebsiteHomeButton className="md:hidden" />
           {labels?.booking && (
             <a
               href={sectionHref("booking")}
