@@ -1,7 +1,9 @@
 import { Suspense, type ReactNode } from "react";
 import { notFound } from "next/navigation";
+import { redirect } from "@/i18n/navigation";
 import { DashboardShell } from "@/components/dashboard-shell/DashboardShell";
 import { getMyBusinessMembership } from "@/modules/access/access";
+import { doesUserRequirePasswordChange } from "@/modules/access/staff-queries";
 import { requireAuth } from "@/modules/auth";
 
 export const instant = false;
@@ -25,6 +27,10 @@ async function BusinessDashboardGuard({
     membership.slug !== tenant.trim().toLowerCase()
   ) {
     notFound();
+  }
+
+  if (await doesUserRequirePasswordChange(current.user.id)) {
+    redirect({ href: "/change-password", locale });
   }
 
   return (

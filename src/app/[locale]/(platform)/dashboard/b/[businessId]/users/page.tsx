@@ -1,14 +1,13 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getTenantAccess } from "@/modules/access/access";
-import { ScopedRolesManager } from "@/modules/access/components/ScopedRolesManager";
+import { BusinessUsersManager } from "@/modules/access/components/BusinessUsersManager";
 import {
   listPermissionsByScope,
   listRolesWithPermissions,
 } from "@/modules/access/rbac-queries";
+import { listBusinessUsersData } from "@/modules/access/staff-queries";
 import { requireAuth } from "@/modules/auth";
 
 export const instant = false;
@@ -24,12 +23,14 @@ async function BusinessUsersContent({
   const access = await getTenantAccess("staff:manage", { businessId });
   if (!access) notFound();
 
-  const [t, tRbac, permissions, roles] = await Promise.all([
+  const [t, usersData, permissions, rolesWithPermissions] = await Promise.all([
     getTranslations({ locale, namespace: "TenantDashboard" }),
-    getTranslations({ locale, namespace: "Rbac" }),
+    listBusinessUsersData(businessId),
     listPermissionsByScope("business"),
     listRolesWithPermissions({ scopeKey: "business", businessId }),
   ]);
+
+  if (!usersData) notFound();
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,30 +43,17 @@ async function BusinessUsersContent({
         </p>
       </div>
 
-      <Tabs defaultValue="roles" className="flex flex-col gap-4">
-        <TabsList className="w-fit">
-          <TabsTrigger value="roles">{tRbac("rolesTab")}</TabsTrigger>
-          <TabsTrigger value="members">{tRbac("membersTab")}</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="roles" className="mt-0">
-          <ScopedRolesManager
-            scopeKey="business"
-            businessId={businessId}
-            permissions={permissions}
-            initialRoles={roles}
-            locale={locale}
-          />
-        </TabsContent>
-
-        <TabsContent value="members" className="mt-0">
-          <Card>
-            <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              {t("usersEmpty")}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      <BusinessUsersManager
+        businessId={usersData.businessId}
+        businessSlug={usersData.businessSlug}
+        staff={usersData.staff}
+        customers={usersData.customers}
+        businessRoles={usersData.businessRoles}
+        invitations={usersData.invitations}
+        permissions={permissions}
+        rolesWithPermissions={rolesWithPermissions}
+        locale={locale}
+      />
     </div>
   );
 }

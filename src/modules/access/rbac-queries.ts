@@ -7,11 +7,11 @@ import {
   businessCustomer,
   businessStaff,
   permission,
-  platformMember,
+  platformStaff,
   role,
   rolePermission,
   tenant,
-  tenantMember,
+  tenantStaff,
   userScope,
 } from "@/db/schema";
 import type {
@@ -127,20 +127,20 @@ export async function listRolesWithPermissions(
       .where(inArray(rolePermission.roleId, roleIds)),
     db
       .select({
-        roleId: platformMember.roleId,
+        roleId: platformStaff.roleId,
         count: sql<number>`count(*)::int`,
       })
-      .from(platformMember)
-      .where(inArray(platformMember.roleId, roleIds))
-      .groupBy(platformMember.roleId),
+      .from(platformStaff)
+      .where(inArray(platformStaff.roleId, roleIds))
+      .groupBy(platformStaff.roleId),
     db
       .select({
-        roleId: tenantMember.roleId,
+        roleId: tenantStaff.roleId,
         count: sql<number>`count(*)::int`,
       })
-      .from(tenantMember)
-      .where(inArray(tenantMember.roleId, roleIds))
-      .groupBy(tenantMember.roleId),
+      .from(tenantStaff)
+      .where(inArray(tenantStaff.roleId, roleIds))
+      .groupBy(tenantStaff.roleId),
     db
       .select({
         roleId: businessStaff.roleId,

@@ -130,8 +130,8 @@ export const rolePermission = pgTable(
   ]
 );
 
-export const platformMember = pgTable(
-  "platform_member",
+export const platformStaff = pgTable(
+  "platform_staff",
   {
     userId: text("user_id")
       .primaryKey()
@@ -147,23 +147,23 @@ export const platformMember = pgTable(
   },
   (table) => [
     foreignKey({
-      name: "platform_member_role_scope_fk",
+      name: "platform_staff_role_scope_fk",
       columns: [table.roleId, table.roleScope],
       foreignColumns: [role.id, role.scope],
     }).onDelete("no action"),
     check(
-      "platform_member_super_admin_role_chk",
+      "platform_staff_super_admin_role_chk",
       sql`${table.isSuperAdmin} = (${table.roleId} IS NULL)`
     ),
     check(
-      "platform_member_role_scope_chk",
+      "platform_staff_role_scope_chk",
       sql`${table.roleScope} = 'platform'`
     ),
   ]
 );
 
-export const tenantMember = pgTable(
-  "tenant_member",
+export const tenantStaff = pgTable(
+  "tenant_staff",
   {
     tenantId: text("tenant_id")
       .notNull()
@@ -184,35 +184,35 @@ export const tenantMember = pgTable(
   },
   (table) => [
     foreignKey({
-      name: "tenant_member_role_fk",
+      name: "tenant_staff_role_fk",
       columns: [table.tenantId, table.roleId],
       foreignColumns: [role.tenantId, role.id],
     }).onDelete("no action"),
     primaryKey({
-      name: "tenant_member_pk",
+      name: "tenant_staff_pk",
       columns: [table.tenantId, table.userId],
     }),
-    index("tenant_member_user_id_idx").on(table.userId),
-    index("tenant_member_tenant_role_idx").on(table.tenantId, table.roleId),
-    uniqueIndex("tenant_member_super_admin_user_uidx")
+    index("tenant_staff_user_id_idx").on(table.userId),
+    index("tenant_staff_tenant_role_idx").on(table.tenantId, table.roleId),
+    uniqueIndex("tenant_staff_super_admin_user_uidx")
       .on(table.userId)
       .where(sql`${table.isSuperAdmin} = true`),
-    uniqueIndex("tenant_member_super_admin_uidx")
+    uniqueIndex("tenant_staff_super_admin_uidx")
       .on(table.tenantId)
       .where(sql`${table.isSuperAdmin} = true`),
     check(
-      "tenant_member_super_admin_role_chk",
+      "tenant_staff_super_admin_role_chk",
       sql`${table.isSuperAdmin} = (${table.roleId} IS NULL)`
     ),
     check(
-      "tenant_member_super_admin_scope_chk",
+      "tenant_staff_super_admin_scope_chk",
       sql`NOT ${table.isSuperAdmin} OR ${table.businessScope} = 'all'`
     ),
   ]
 );
 
-export const tenantMemberBusiness = pgTable(
-  "tenant_member_business",
+export const tenantStaffBusiness = pgTable(
+  "tenant_staff_business",
   {
     tenantId: text("tenant_id").notNull(),
     userId: text("user_id").notNull(),
@@ -221,20 +221,20 @@ export const tenantMemberBusiness = pgTable(
   },
   (table) => [
     foreignKey({
-      name: "tenant_member_business_tenant_member_fk",
+      name: "tenant_staff_business_tenant_staff_fk",
       columns: [table.tenantId, table.userId],
-      foreignColumns: [tenantMember.tenantId, tenantMember.userId],
+      foreignColumns: [tenantStaff.tenantId, tenantStaff.userId],
     }).onDelete("cascade"),
     foreignKey({
-      name: "tenant_member_business_business_fk",
+      name: "tenant_staff_business_business_fk",
       columns: [table.tenantId, table.businessId],
       foreignColumns: [business.tenantId, business.id],
     }).onDelete("cascade"),
     primaryKey({
-      name: "tenant_member_business_pk",
+      name: "tenant_staff_business_pk",
       columns: [table.tenantId, table.userId, table.businessId],
     }),
-    index("tenant_member_business_tenant_business_idx").on(
+    index("tenant_staff_business_tenant_business_idx").on(
       table.tenantId,
       table.businessId
     ),
@@ -358,6 +358,11 @@ export const staffInvitation = pgTable(
     roleId: text("role_id")
       .notNull()
       .references(() => role.id, { onDelete: "cascade" }),
+    businessScope: businessScopeEnum("business_scope").default("all").notNull(),
+    selectedBusinessIds: jsonb("selected_business_ids")
+      .$type<string[]>()
+      .default([])
+      .notNull(),
     tokenHash: text("token_hash").notNull().unique(),
     invitedBy: text("invited_by")
       .notNull()

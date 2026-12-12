@@ -6,12 +6,12 @@ import {
   business,
   businessCustomer,
   businessStaff,
-  platformMember,
+  platformStaff,
   role,
   rolePermission,
   tenantCustomer,
-  tenantMember,
-  tenantMemberBusiness,
+  tenantStaff,
+  tenantStaffBusiness,
   tenant,
 } from "@/db/schema";
 import {
@@ -48,23 +48,23 @@ export async function listMyMemberships() {
   const [platformMembership, tenantMemberships] = await Promise.all([
     db
       .select({
-        isSuperAdmin: platformMember.isSuperAdmin,
-        roleId: platformMember.roleId,
+        isSuperAdmin: platformStaff.isSuperAdmin,
+        roleId: platformStaff.roleId,
       })
-      .from(platformMember)
-      .where(eq(platformMember.userId, current.user.id))
+      .from(platformStaff)
+      .where(eq(platformStaff.userId, current.user.id))
       .limit(1),
     db
       .select({
-        tenantId: tenantMember.tenantId,
+        tenantId: tenantStaff.tenantId,
         tenantName: tenant.name,
-        isSuperAdmin: tenantMember.isSuperAdmin,
-        roleId: tenantMember.roleId,
-        businessScope: tenantMember.businessScope,
+        isSuperAdmin: tenantStaff.isSuperAdmin,
+        roleId: tenantStaff.roleId,
+        businessScope: tenantStaff.businessScope,
       })
-      .from(tenantMember)
-      .innerJoin(tenant, eq(tenantMember.tenantId, tenant.id))
-      .where(eq(tenantMember.userId, current.user.id))
+      .from(tenantStaff)
+      .innerJoin(tenant, eq(tenantStaff.tenantId, tenant.id))
+      .where(eq(tenantStaff.userId, current.user.id))
       .orderBy(asc(tenant.createdAt)),
   ]);
 
@@ -84,8 +84,8 @@ export async function getPlatformAccess(
 
   const [member] = await db
     .select()
-    .from(platformMember)
-    .where(eq(platformMember.userId, current.user.id))
+    .from(platformStaff)
+    .where(eq(platformStaff.userId, current.user.id))
     .limit(1);
   if (!member) return null;
   if (member.isSuperAdmin) return { userId: current.user.id, member };
@@ -148,8 +148,8 @@ export async function hasDraftPreviewAccess(
   if (targetBusiness.isTemplate) {
     const [member] = await db
       .select()
-      .from(platformMember)
-      .where(eq(platformMember.userId, userId))
+      .from(platformStaff)
+      .where(eq(platformStaff.userId, userId))
       .limit(1);
     if (!member) return false;
     if (member.isSuperAdmin) return true;
@@ -168,13 +168,13 @@ export async function hasDraftPreviewAccess(
   if (member.businessScope === "all") return true;
 
   const [scope] = await db
-    .select({ businessId: tenantMemberBusiness.businessId })
-    .from(tenantMemberBusiness)
+    .select({ businessId: tenantStaffBusiness.businessId })
+    .from(tenantStaffBusiness)
     .where(
       and(
-        eq(tenantMemberBusiness.tenantId, targetBusiness.tenantId),
-        eq(tenantMemberBusiness.userId, userId),
-        eq(tenantMemberBusiness.businessId, businessId)
+        eq(tenantStaffBusiness.tenantId, targetBusiness.tenantId),
+        eq(tenantStaffBusiness.userId, userId),
+        eq(tenantStaffBusiness.businessId, businessId)
       )
     )
     .limit(1);
@@ -207,13 +207,13 @@ export async function getTenantAccess(
 
     if (member.businessScope === "selected") {
       const [scope] = await db
-        .select({ businessId: tenantMemberBusiness.businessId })
-        .from(tenantMemberBusiness)
+        .select({ businessId: tenantStaffBusiness.businessId })
+        .from(tenantStaffBusiness)
         .where(
           and(
-            eq(tenantMemberBusiness.tenantId, targetBusiness.tenantId),
-            eq(tenantMemberBusiness.userId, current.user.id),
-            eq(tenantMemberBusiness.businessId, targetBusiness.id)
+            eq(tenantStaffBusiness.tenantId, targetBusiness.tenantId),
+            eq(tenantStaffBusiness.userId, current.user.id),
+            eq(tenantStaffBusiness.businessId, targetBusiness.id)
           )
         )
         .limit(1);
@@ -273,12 +273,12 @@ export async function listAccessibleBusinesses(tenantId: string) {
   }
 
   const scopes = await db
-    .select({ businessId: tenantMemberBusiness.businessId })
-    .from(tenantMemberBusiness)
+    .select({ businessId: tenantStaffBusiness.businessId })
+    .from(tenantStaffBusiness)
     .where(
       and(
-        eq(tenantMemberBusiness.tenantId, tenantId),
-        eq(tenantMemberBusiness.userId, current.user.id)
+        eq(tenantStaffBusiness.tenantId, tenantId),
+        eq(tenantStaffBusiness.userId, current.user.id)
       )
     );
   const businessIds = scopes.map((scope) => scope.businessId);
@@ -441,11 +441,11 @@ async function getTenantMemberWithPermission(
 ) {
   const [member] = await db
     .select()
-    .from(tenantMember)
+    .from(tenantStaff)
     .where(
       and(
-        eq(tenantMember.tenantId, tenantId),
-        eq(tenantMember.userId, userId)
+        eq(tenantStaff.tenantId, tenantId),
+        eq(tenantStaff.userId, userId)
       )
     )
     .limit(1);
@@ -523,12 +523,12 @@ export async function getMyAccessSummary(): Promise<MyAccessSummary | null> {
 
   const [pm] = await db
     .select({
-      isSuperAdmin: platformMember.isSuperAdmin,
+      isSuperAdmin: platformStaff.isSuperAdmin,
       roleName: role.name,
     })
-    .from(platformMember)
-    .leftJoin(role, eq(platformMember.roleId, role.id))
-    .where(eq(platformMember.userId, current.user.id))
+    .from(platformStaff)
+    .leftJoin(role, eq(platformStaff.roleId, role.id))
+    .where(eq(platformStaff.userId, current.user.id))
     .limit(1);
 
   if (pm) {
@@ -541,13 +541,13 @@ export async function getMyAccessSummary(): Promise<MyAccessSummary | null> {
 
   const [tm] = await db
     .select({
-      isSuperAdmin: tenantMember.isSuperAdmin,
+      isSuperAdmin: tenantStaff.isSuperAdmin,
       roleName: role.name,
     })
-    .from(tenantMember)
-    .leftJoin(role, eq(tenantMember.roleId, role.id))
-    .where(eq(tenantMember.userId, current.user.id))
-    .orderBy(asc(tenantMember.createdAt))
+    .from(tenantStaff)
+    .leftJoin(role, eq(tenantStaff.roleId, role.id))
+    .where(eq(tenantStaff.userId, current.user.id))
+    .orderBy(asc(tenantStaff.createdAt))
     .limit(1);
 
   if (tm) {

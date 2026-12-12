@@ -83,7 +83,7 @@ async function main(): Promise<void> {
         const userId = existingUsers[0].id;
         const memberships = await tx<{ is_super_admin: boolean }[]>`
           SELECT is_super_admin
-          FROM platform_member
+          FROM platform_staff
           WHERE user_id = ${userId}
           LIMIT 1
         `;
@@ -140,7 +140,7 @@ async function main(): Promise<void> {
       `;
 
       await tx`
-        INSERT INTO platform_member
+        INSERT INTO platform_staff
           (user_id, is_super_admin, role_id, role_scope, created_at, updated_at)
         VALUES
           (${userId}, true, NULL, 'platform', NOW(), NOW())

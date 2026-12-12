@@ -12,7 +12,7 @@ import {
   platformSetting,
   pluginTrialRequest,
   tenant,
-  tenantMember,
+  tenantStaff,
   user,
   type LocalizedText,
 } from "@/db/schema";
@@ -173,13 +173,13 @@ export async function listExistingTenantsForAdmin(): Promise<
       db.select().from(tenant).orderBy(asc(tenant.createdAt)),
       db
         .select({
-          tenantId: tenantMember.tenantId,
+          tenantId: tenantStaff.tenantId,
           name: user.name,
           email: user.email,
         })
-        .from(tenantMember)
-        .innerJoin(user, eq(tenantMember.userId, user.id))
-        .where(eq(tenantMember.isSuperAdmin, true)),
+        .from(tenantStaff)
+        .innerJoin(user, eq(tenantStaff.userId, user.id))
+        .where(eq(tenantStaff.isSuperAdmin, true)),
       db
         .select({
           id: business.id,
@@ -318,12 +318,12 @@ export async function getTenantAdminDetail(
       getTenantDefaultsSettings(),
       db
         .select({ name: user.name, email: user.email })
-        .from(tenantMember)
-        .innerJoin(user, eq(tenantMember.userId, user.id))
+        .from(tenantStaff)
+        .innerJoin(user, eq(tenantStaff.userId, user.id))
         .where(
           and(
-            eq(tenantMember.tenantId, tenantId),
-            eq(tenantMember.isSuperAdmin, true)
+            eq(tenantStaff.tenantId, tenantId),
+            eq(tenantStaff.isSuperAdmin, true)
           )
         )
         .limit(1),

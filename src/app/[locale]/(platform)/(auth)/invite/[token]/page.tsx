@@ -1,0 +1,55 @@
+import { Suspense } from "react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Card, CardContent } from "@/components/ui/card";
+import { AcceptInvitationCard } from "@/modules/access/components/AcceptInvitationCard";
+import { getHostSession } from "@/modules/access/session";
+import { getInvitationByToken } from "@/modules/access/staff-queries";
+
+export const instant = false;
+
+async function InviteGate({
+  locale,
+  token,
+}: {
+  locale: string;
+  token: string;
+}) {
+  const [invitation, current, t] = await Promise.all([
+    getInvitationByToken(token),
+    getHostSession(),
+    getTranslations({ locale, namespace: "Staff" }),
+  ]);
+
+  if (!invitation) {
+    return (
+      <Card className="w-full max-w-md">
+        <CardContent className="py-10 text-center text-sm text-muted-foreground">
+          {t("errors.invite_invalid_or_expired")}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <AcceptInvitationCard
+      token={token}
+      invitation={invitation}
+      signedInEmail={current?.user.email ?? null}
+    />
+  );
+}
+
+export default async function PlatformInvitePage({
+  params,
+}: {
+  params: Promise<{ locale: string; token: string }>;
+}) {
+  const { locale, token } = await params;
+  setRequestLocale(locale);
+
+  return (
+    <Suspense fallback={null}>
+      <InviteGate locale={locale} token={token} />
+    </Suspense>
+  );
+}

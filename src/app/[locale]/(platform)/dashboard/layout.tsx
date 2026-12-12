@@ -7,6 +7,7 @@ import {
   listAccessibleBusinesses,
   listMyMemberships,
 } from "@/modules/access/access";
+import { doesUserRequirePasswordChange } from "@/modules/access/staff-queries";
 import { requireAuth } from "@/modules/auth";
 
 export const instant = false;
@@ -23,6 +24,10 @@ async function DashboardGuard({
     redirect({ href: "/signin", locale });
   }
 
+  if (await doesUserRequirePasswordChange(current.user.id)) {
+    redirect({ href: "/change-password", locale });
+  }
+
   const memberships = await listMyMemberships();
   if (
     !memberships ||
@@ -32,12 +37,24 @@ async function DashboardGuard({
   }
   const resolvedMemberships = memberships!;
 
-  const [canReadTenants, canManageTemplates, canManageRoles, tenants] =
-    await Promise.all([
-      getPlatformAccess("tenant:read"),
-      getPlatformAccess("template:manage"),
-      getPlatformAccess("role:manage"),
-      Promise.all(
+  const [
+    canReadTenants,
+    canManageTemplates,
+    canManageRoles,
+    canManagePlatformStaff,
+    tenantStaffAccessList,
+    tenants,
+  ] = await Promise.all([
+    getPlatformAccess("tenant:read"),
+    getPlatformAccess("template:manage"),
+    getPlatformAccess("role:manage"),
+    getPlatformAccess("staff:manage"),
+    Promise.all(
+      resolvedMemberships.tenants.map((membership) =>
+        getTenantAccess("staff:manage", { tenantId: membership.tenantId })
+      )
+    ),
+    Promise.all(
       resolvedMemberships.tenants.map(async (membership) => ({
         tenantId: membership.tenantId,
         tenantName: membership.tenantName,
@@ -64,6 +81,8 @@ async function DashboardGuard({
     ),
   ]);
 
+  const canManageTenantTeam = tenantStaffAccessList.some(Boolean);
+
   return (
     <DashboardShell
       context="platform"
@@ -74,6 +93,8 @@ async function DashboardGuard({
       canReadTenants={Boolean(canReadTenants)}
       canManageTemplates={Boolean(canManageTemplates)}
       canManageRoles={Boolean(canManageRoles)}
+      canManagePlatformStaff={Boolean(canManagePlatformStaff)}
+      canManageTenantTeam={canManageTenantTeam}
       tenants={tenants}
     >
       {children}

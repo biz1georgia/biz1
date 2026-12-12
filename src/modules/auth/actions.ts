@@ -7,7 +7,7 @@ import { PostgresError } from "postgres";
 import { db } from "@/db";
 import {
   tenant as tenantTable,
-  tenantMember,
+  tenantStaff,
   user as userTable,
 } from "@/db/schema";
 import { createDefaultRoles } from "@/modules/access/templates";
@@ -44,12 +44,12 @@ export async function createWorkspaceAction(
   try {
     await db.transaction(async (tx) => {
       const [existingMembership] = await tx
-        .select({ tenantId: tenantMember.tenantId })
-        .from(tenantMember)
+        .select({ tenantId: tenantStaff.tenantId })
+        .from(tenantStaff)
         .where(
           and(
-            eq(tenantMember.userId, current.user.id),
-            eq(tenantMember.isSuperAdmin, true)
+            eq(tenantStaff.userId, current.user.id),
+            eq(tenantStaff.isSuperAdmin, true)
           )
         )
         .limit(1);
@@ -65,7 +65,7 @@ export async function createWorkspaceAction(
         maxPaidBusinesses: null,
         sharedCustomersEnabled: defaults.defaultSharedCustomersEnabled,
       });
-      await tx.insert(tenantMember).values({
+      await tx.insert(tenantStaff).values({
         tenantId: newTenantId,
         userId: current.user.id,
         isSuperAdmin: true,
@@ -81,7 +81,7 @@ export async function createWorkspaceAction(
     if (
       error instanceof PostgresError &&
       error.code === "23505" &&
-      error.constraint_name === "tenant_member_super_admin_user_uidx"
+      error.constraint_name === "tenant_staff_super_admin_user_uidx"
     ) {
       revalidatePath("/", "layout");
       return {

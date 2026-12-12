@@ -9,10 +9,10 @@ import {
   businessCustomer,
   businessStaff,
   permission,
-  platformMember,
+  platformStaff,
   role,
   rolePermission,
-  tenantMember,
+  tenantStaff,
   userScope,
 } from "@/db/schema";
 import { getPlatformAccess, getTenantAccess } from "./access";
@@ -452,12 +452,12 @@ export async function deleteRoleAction(
   const [pmCount, tmCount, bsCount, bcCount] = await Promise.all([
     db
       .select({ count: sql<number>`count(*)::int` })
-      .from(platformMember)
-      .where(eq(platformMember.roleId, roleId)),
+      .from(platformStaff)
+      .where(eq(platformStaff.roleId, roleId)),
     db
       .select({ count: sql<number>`count(*)::int` })
-      .from(tenantMember)
-      .where(eq(tenantMember.roleId, roleId)),
+      .from(tenantStaff)
+      .where(eq(tenantStaff.roleId, roleId)),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(businessStaff)

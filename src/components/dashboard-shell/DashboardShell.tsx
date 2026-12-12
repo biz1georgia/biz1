@@ -11,7 +11,9 @@ import {
   PanelLeftIcon,
   ShieldCheckIcon,
   StoreIcon,
+  UserCogIcon,
   UsersIcon,
+  UsersRoundIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +49,8 @@ type DashboardShellProps =
       canReadTenants: boolean;
       canManageTemplates: boolean;
       canManageRoles?: boolean;
+      canManagePlatformStaff?: boolean;
+      canManageTenantTeam?: boolean;
       tenants: SidebarTenant[];
       children: ReactNode;
     }
@@ -115,6 +119,24 @@ export function DashboardShell(props: DashboardShellProps) {
                   href: "/dashboard/roles",
                   label: t("nav.roles"),
                   icon: ShieldCheckIcon,
+                },
+              ]
+            : []),
+          ...(props.canManagePlatformStaff
+            ? [
+                {
+                  href: "/dashboard/staff",
+                  label: t("nav.platformStaff"),
+                  icon: UserCogIcon,
+                },
+              ]
+            : []),
+          ...(props.canManageTenantTeam
+            ? [
+                {
+                  href: "/dashboard/team",
+                  label: t("nav.team"),
+                  icon: UsersRoundIcon,
                 },
               ]
             : []),

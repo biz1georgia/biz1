@@ -202,7 +202,7 @@ async function main(): Promise<void> {
       const admins = await tx<{ id: string; email: string }[]>`
         SELECT u.id, u.email
         FROM "user" AS u
-        INNER JOIN platform_member AS pm ON pm.user_id = u.id
+        INNER JOIN platform_staff AS pm ON pm.user_id = u.id
         WHERE pm.is_super_admin = true
         ORDER BY u.created_at ASC
         LIMIT 1
@@ -217,7 +217,7 @@ async function main(): Promise<void> {
 
       const ownTenants = await tx<{ tenant_id: string }[]>`
         SELECT tenant_id
-        FROM tenant_member
+        FROM tenant_staff
         WHERE user_id = ${admin.id} AND is_super_admin = true
         LIMIT 1
       `;
@@ -232,7 +232,7 @@ async function main(): Promise<void> {
             (${tenantId}, 'Platform Demo', 100, 100, 100, false, NOW(), NOW())
         `;
         await tx`
-          INSERT INTO tenant_member
+          INSERT INTO tenant_staff
             (tenant_id, user_id, is_super_admin, role_id, business_scope, created_at, updated_at)
           VALUES
             (${tenantId}, ${admin.id}, true, NULL, 'all', NOW(), NOW())
