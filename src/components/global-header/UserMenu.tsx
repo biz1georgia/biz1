@@ -49,6 +49,7 @@ interface AccessSummary {
     | "businessCustomer";
   roleKey: "super_admin" | "owner" | "customer" | null;
   roleName: string | null;
+  scopeLabel?: string | null;
 }
 
 export function UserMenu({
@@ -102,7 +103,7 @@ export function UserMenu({
 
   const user = session.user;
   const initials = getInitials(user.name, user.email);
-  const businessSlug = /^\/s\/([^/]+)/.exec(pathname)?.[1];
+  const businessSlug = /^\/sites\/([^/]+)/.exec(pathname)?.[1];
   const dashboardHref =
     dashboardHrefProp ??
     (businessSlug ? `/sites/${businessSlug}/dashboard` : "/dashboard");
@@ -147,7 +148,7 @@ export function UserMenu({
             {access && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="secondary" className="text-[11px]">
-                  {tTypes(access.userType)}
+                  {access.scopeLabel || tTypes(access.userType)}
                 </Badge>
                 {roleLabel && (
                   <Badge variant="outline" className="text-[11px]">

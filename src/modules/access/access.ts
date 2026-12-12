@@ -499,6 +499,8 @@ export interface MyAccessSummary {
   userType: AccessSummaryUserType;
   roleKey: AccessSummaryRoleKey | null;
   roleName: string | null;
+  /** Concrete scope display label: tenant workspace name (tenant scope) or business subdomain (business scope). */
+  scopeLabel?: string | null;
 }
 
 export async function getMyAccessSummary(): Promise<MyAccessSummary | null> {
@@ -512,12 +514,14 @@ export async function getMyAccessSummary(): Promise<MyAccessSummary | null> {
         userType: "businessStaff",
         roleKey: null,
         roleName: membership.staff.roleName,
+        scopeLabel: membership.slug,
       };
     }
     return {
       userType: "businessCustomer",
       roleKey: "customer",
       roleName: null,
+      scopeLabel: membership?.slug ?? null,
     };
   }
 
@@ -536,15 +540,18 @@ export async function getMyAccessSummary(): Promise<MyAccessSummary | null> {
       userType: "platformAdmin",
       roleKey: pm.isSuperAdmin ? "super_admin" : null,
       roleName: pm.isSuperAdmin ? null : pm.roleName,
+      scopeLabel: null,
     };
   }
 
   const [tm] = await db
     .select({
+      tenantName: tenant.name,
       isSuperAdmin: tenantStaff.isSuperAdmin,
       roleName: role.name,
     })
     .from(tenantStaff)
+    .innerJoin(tenant, eq(tenantStaff.tenantId, tenant.id))
     .leftJoin(role, eq(tenantStaff.roleId, role.id))
     .where(eq(tenantStaff.userId, current.user.id))
     .orderBy(asc(tenantStaff.createdAt))
@@ -555,6 +562,7 @@ export async function getMyAccessSummary(): Promise<MyAccessSummary | null> {
       userType: "tenant",
       roleKey: tm.isSuperAdmin ? "owner" : null,
       roleName: tm.isSuperAdmin ? null : tm.roleName,
+      scopeLabel: tm.tenantName,
     };
   }
 
@@ -562,5 +570,6 @@ export async function getMyAccessSummary(): Promise<MyAccessSummary | null> {
     userType: "appUser",
     roleKey: "customer",
     roleName: null,
+    scopeLabel: null,
   };
 }
