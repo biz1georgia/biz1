@@ -5,6 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendPasswordResetEmail } from "./email";
+import { getRootProtocol } from "./host";
 import { getRootHost, resolveRequestContext } from "./request-context";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
@@ -22,8 +23,10 @@ function createAuth() {
     );
   }
 
-  const protocol =
-    process.env.NODE_ENV === "development" ? "http" : "https";
+  const protocol = getRootProtocol(
+    rootHost,
+    process.env.NODE_ENV === "development"
+  );
   const rootUrl = `${protocol}://${rootHost}`;
 
   return betterAuth({
@@ -34,6 +37,9 @@ function createAuth() {
     baseURL: {
       allowedHosts: [rootHost, `*.${rootHost}`],
       protocol,
+    },
+    advanced: {
+      useSecureCookies: protocol === "https",
     },
     secret: process.env.BETTER_AUTH_SECRET,
     emailAndPassword: {

@@ -5,6 +5,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { UserMenu } from "@/components/global-header/UserMenu";
 import { routing, type AppLocale } from "@/i18n/routing";
+import { getRootProtocol } from "@/modules/auth/host";
 import {
   DRAFT_SUBDOMAIN_SUFFIX,
   getBusinessWebsiteHeaderBySlug,
@@ -46,7 +47,10 @@ async function BusinessSiteGlobalLayout({
   const routeBase = isBusinessSubdomain ? "" : `/sites/${site.slug}`;
   const localePrefix = locale === routing.defaultLocale ? "" : `/${locale}`;
   const publicSiteHref = `${localePrefix}${routeBase}` || "/";
-  const protocol = process.env.NODE_ENV === "development" ? "http" : "https";
+  const protocol = getRootProtocol(
+    rootDomain,
+    process.env.NODE_ENV === "development"
+  );
   const businessOrigin = rootDomain
     ? `${protocol}://${site.slug}.${rootDomain}`
     : null;

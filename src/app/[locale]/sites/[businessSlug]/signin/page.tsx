@@ -8,6 +8,7 @@ import { routing } from "@/i18n/routing";
 import { getHostSession } from "@/modules/access/session";
 import { SignInForm } from "@/modules/auth/components/SignInForm";
 import { getBusinessAuthSite } from "@/modules/auth/business-site";
+import { getRootProtocol } from "@/modules/auth/host";
 import { getRootHost } from "@/modules/auth/request-context";
 
 export const instant = false;
@@ -45,7 +46,10 @@ async function BusinessSignInContent({
   if (!rootHost) {
     throw new Error("NEXT_PUBLIC_ROOT_DOMAIN must be configured for authentication.");
   }
-  const protocol = process.env.NODE_ENV === "development" ? "http" : "https";
+  const protocol = getRootProtocol(
+    rootHost,
+    process.env.NODE_ENV === "development"
+  );
   const rootUrl = `${protocol}://${rootHost}`;
   const localePath = locale === routing.defaultLocale ? "" : `/${locale}`;
   const forgotPasswordHref = new URL(

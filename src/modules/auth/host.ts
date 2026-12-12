@@ -39,6 +39,18 @@ function isLocalHost(hostname: string): boolean {
   );
 }
 
+export function isLocalRootHost(rootHost: string | null | undefined): boolean {
+  const parsedRootHost = parseAuthority(rootHost);
+  return Boolean(parsedRootHost && isLocalHost(parsedRootHost.hostname));
+}
+
+export function getRootProtocol(
+  rootHost: string | null | undefined,
+  isDevelopment: boolean
+): "http" | "https" {
+  return isDevelopment || isLocalRootHost(rootHost) ? "http" : "https";
+}
+
 export function parseHost(
   host: string | null | undefined,
   rootHost: string | null | undefined,
@@ -49,9 +61,11 @@ export function parseHost(
 
   const parsedRootHost = parseAuthority(rootHost);
   const { hostname } = parsedHost;
+  const allowLocalHosts =
+    isDevelopment || Boolean(parsedRootHost && isLocalHost(parsedRootHost.hostname));
 
   if (isLocalHost(hostname)) {
-    if (!isDevelopment) return null;
+    if (!allowLocalHosts) return null;
     if (hostname === "localhost" || hostname === "127.0.0.1") {
       return { type: "platform" };
     }
@@ -79,10 +93,12 @@ export function getWwwRedirectHost(
 ): string | null {
   const parsedHost = parseAuthority(host);
   const parsedRootHost = parseAuthority(rootHost);
+  const allowLocalHosts =
+    isDevelopment || Boolean(parsedRootHost && isLocalHost(parsedRootHost.hostname));
   if (
     !parsedHost ||
     !parsedRootHost ||
-    (isLocalHost(parsedRootHost.hostname) && !isDevelopment) ||
+    (isLocalHost(parsedRootHost.hostname) && !allowLocalHosts) ||
     parsedHost.hostname !== `www.${parsedRootHost.hostname}`
   ) {
     return null;

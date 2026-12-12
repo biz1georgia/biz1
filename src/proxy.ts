@@ -5,7 +5,11 @@ import {
   DRAFT_PREVIEW_COOKIE,
   DRAFT_SUBDOMAIN_SUFFIX,
 } from "./modules/websites/constants";
-import { getWwwRedirectHost, parseHost } from "./modules/auth/host";
+import {
+  getRootProtocol,
+  getWwwRedirectHost,
+  parseHost,
+} from "./modules/auth/host";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -68,7 +72,7 @@ export default function proxy(request: NextRequest) {
       response.cookies.set(DRAFT_PREVIEW_COOKIE, previewToken, {
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: getRootProtocol(rootHost, isDevelopment) === "https",
         path: "/",
         maxAge: 30 * 60,
       });
