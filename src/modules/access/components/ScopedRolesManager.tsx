@@ -40,6 +40,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { useRouter } from "@/i18n/navigation";
+import { useStaffDraftStore } from "@/stores/staff-draft-store";
 import { getPresetsForScope } from "../presets";
 import {
   createRoleAction,
@@ -60,6 +62,9 @@ interface ScopedRolesManagerProps {
   initialRoles: RoleWithPermissions[];
   locale: string;
   targetLabel?: string;
+  autoOpenCreate?: boolean;
+  returnTo?: string | null;
+  onRoleCreated?: (createdRole: RoleWithPermissions) => void;
 }
 
 function groupPermissionsByCategory(permissions: PermissionRow[]) {
@@ -89,8 +94,13 @@ export function ScopedRolesManager({
   initialRoles,
   locale,
   targetLabel,
+  autoOpenCreate = false,
+  returnTo = null,
+  onRoleCreated,
 }: ScopedRolesManagerProps) {
   const t = useTranslations("Rbac");
+  const router = useRouter();
+  const markRoleCreated = useStaffDraftStore((s) => s.markRoleCreated);
   const [roles, setRoles] = useState<RoleWithPermissions[]>(initialRoles);
   const [drafts, setDrafts] = useState<Record<string, string[]>>(() => {
     const initial: Record<string, string[]> = {};
@@ -101,7 +111,7 @@ export function ScopedRolesManager({
   });
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
   const [deletingRoleId, setDeletingRoleId] = useState<string | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(autoOpenCreate);
   const [newRoleName, setNewRoleName] = useState("");
   const [newRoleKey, setNewRoleKey] = useState("");
   const [newRolePerms, setNewRolePerms] = useState<string[]>([]);
@@ -225,6 +235,12 @@ export function ScopedRolesManager({
       setNewRolePerms([]);
       setCreateOpen(false);
       toast.success(t("roleCreated", { name: result.data.name }));
+      onRoleCreated?.(result.data);
+      if (returnTo && returnTo.startsWith("/dashboard")) {
+        markRoleCreated(result.data.id);
+        router.push(returnTo);
+      }
+      router.refresh();
     });
   };
 

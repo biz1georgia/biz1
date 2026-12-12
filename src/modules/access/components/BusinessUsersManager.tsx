@@ -23,7 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
+import { useStaffDraftStore } from "@/stores/staff-draft-store";
 import type { PermissionRow, RoleWithPermissions } from "../rbac-types";
 import {
   removeStaffAction,
@@ -50,6 +51,9 @@ interface BusinessUsersManagerProps {
   permissions: PermissionRow[];
   rolesWithPermissions: RoleWithPermissions[];
   locale: string;
+  initialTab?: "staff" | "customers" | "roles";
+  autoOpenCreateRole?: boolean;
+  returnTo?: string | null;
 }
 
 export function BusinessUsersManager({
@@ -62,16 +66,46 @@ export function BusinessUsersManager({
   permissions,
   rolesWithPermissions,
   locale,
+  initialTab = "staff",
+  autoOpenCreateRole = false,
+  returnTo = null,
 }: BusinessUsersManagerProps) {
   const t = useTranslations("Staff");
   const tRbac = useTranslations("Rbac");
   const router = useRouter();
+  const pathname = usePathname();
+  const storedDraft = useStaffDraftStore((s) => s.draft);
+  const markRoleCreated = useStaffDraftStore((s) => s.markRoleCreated);
+  const clearDraft = useStaffDraftStore((s) => s.clearDraft);
+  const matchingDraft =
+    storedDraft &&
+    storedDraft.returnPath === pathname &&
+    storedDraft.readyToReopen
+      ? storedDraft
+      : null;
+
   const [isPending, startTransition] = useTransition();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogMethod, setDialogMethod] = useState<ProvisionMethod>("direct");
+  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const [rolesCreateKey, setRolesCreateKey] = useState(0);
+  const [autoOpenRoleCreate, setAutoOpenRoleCreate] =
+    useState(autoOpenCreateRole);
+  const [localBusinessRoles, setLocalBusinessRoles] =
+    useState<StaffRoleOption[]>(businessRoles);
+  const [dialogOpen, setDialogOpen] = useState(Boolean(matchingDraft));
+  const [dialogMethod, setDialogMethod] = useState<ProvisionMethod>(
+    matchingDraft?.method ?? "direct"
+  );
+  const [activeDraft, setActiveDraft] = useState(matchingDraft);
   const [dialogSession, setDialogSession] = useState(0);
 
+  const mergedBusinessRoles =
+    businessRoles.length >= localBusinessRoles.length
+      ? businessRoles
+      : localBusinessRoles;
+
   const openDialog = (method: ProvisionMethod) => {
+    clearDraft();
+    setActiveDraft(null);
     setDialogMethod(method);
     setDialogSession((prev) => prev + 1);
     setDialogOpen(true);
@@ -176,7 +210,11 @@ export function BusinessUsersManager({
         </div>
       </div>
 
-      <Tabs defaultValue="staff" className="flex flex-col gap-4">
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(String(v))}
+        className="flex flex-col gap-4"
+      >
         <TabsList className="w-fit flex-wrap">
           <TabsTrigger value="staff">
             {t("tabBusinessStaff", { count: staff.length })}
@@ -372,25 +410,68 @@ export function BusinessUsersManager({
 
         <TabsContent value="roles" className="mt-0">
           <ScopedRolesManager
+            key={rolesCreateKey}
             scopeKey="business"
             businessId={businessId}
             permissions={permissions}
             initialRoles={rolesWithPermissions}
             locale={locale}
             targetLabel={businessSlug}
+            autoOpenCreate={autoOpenRoleCreate}
+            returnTo={returnTo}
+            onRoleCreated={(createdRole) => {
+              setLocalBusinessRoles((prev) =>
+                prev.some((r) => r.id === createdRole.id)
+                  ? prev
+                  : [
+                      ...prev,
+                      {
+                        id: createdRole.id,
+                        key: createdRole.key,
+                        name: createdRole.name,
+                        scope: createdRole.scope,
+                        businessId,
+                      },
+                    ]
+              );
+              const currentDraft = useStaffDraftStore.getState().draft;
+              if (
+                !returnTo &&
+                currentDraft &&
+                currentDraft.returnPath === pathname
+              ) {
+                markRoleCreated(createdRole.id);
+                const updatedDraft = useStaffDraftStore.getState().draft;
+                setAutoOpenRoleCreate(false);
+                setActiveTab("staff");
+                setActiveDraft(updatedDraft);
+                setDialogMethod(updatedDraft?.method ?? "direct");
+                setDialogSession((prev) => prev + 1);
+                setDialogOpen(true);
+              }
+            }}
           />
         </TabsContent>
       </Tabs>
 
       <AddStaffDialog
-        key={dialogSession}
+        key={`${dialogSession}:${activeDraft?.createdRoleId ?? ""}`}
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={(next) => {
+          setDialogOpen(next);
+          if (!next) setActiveDraft(null);
+        }}
         initialMethod={dialogMethod}
+        initialDraft={activeDraft}
         contextMode="business"
         fixedBusinessId={businessId}
         fixedBusinessSlug={businessSlug}
-        businessRolesByBusinessId={{ [businessId]: businessRoles }}
+        businessRolesByBusinessId={{ [businessId]: mergedBusinessRoles }}
+        onRequestLocalCreateRole={() => {
+          setAutoOpenRoleCreate(true);
+          setRolesCreateKey((prev) => prev + 1);
+          setActiveTab("roles");
+        }}
       />
     </div>
   );

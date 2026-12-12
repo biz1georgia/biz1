@@ -23,7 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { useStaffDraftStore } from "@/stores/staff-draft-store";
 import {
   removeStaffAction,
   revokeStaffInvitationAction,
@@ -49,12 +50,27 @@ export function PlatformStaffManager({
 }: PlatformStaffManagerProps) {
   const t = useTranslations("Staff");
   const router = useRouter();
+  const pathname = usePathname();
+  const storedDraft = useStaffDraftStore((s) => s.draft);
+  const clearDraft = useStaffDraftStore((s) => s.clearDraft);
+  const matchingDraft =
+    storedDraft &&
+    storedDraft.returnPath === pathname &&
+    storedDraft.readyToReopen
+      ? storedDraft
+      : null;
+
   const [isPending, startTransition] = useTransition();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogMethod, setDialogMethod] = useState<ProvisionMethod>("direct");
+  const [dialogOpen, setDialogOpen] = useState(Boolean(matchingDraft));
+  const [dialogMethod, setDialogMethod] = useState<ProvisionMethod>(
+    matchingDraft?.method ?? "direct"
+  );
+  const [activeDraft, setActiveDraft] = useState(matchingDraft);
   const [dialogSession, setDialogSession] = useState(0);
 
   const openDialog = (method: ProvisionMethod) => {
+    clearDraft();
+    setActiveDraft(null);
     setDialogMethod(method);
     setDialogSession((prev) => prev + 1);
     setDialogOpen(true);
@@ -292,10 +308,14 @@ export function PlatformStaffManager({
       </Tabs>
 
       <AddStaffDialog
-        key={dialogSession}
+        key={`${dialogSession}:${activeDraft?.createdRoleId ?? ""}`}
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={(next) => {
+          setDialogOpen(next);
+          if (!next) setActiveDraft(null);
+        }}
         initialMethod={dialogMethod}
+        initialDraft={activeDraft}
         contextMode="platform"
         platformRoles={roles}
       />

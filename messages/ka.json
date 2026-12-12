@@ -569,6 +569,7 @@
     "chooseBusiness": "აირჩიეთ ბიზნესი...",
     "noBusinessesForStaff": "ჯერ შექმენით ბიზნესი, რომ მას პერსონალი დაამატოთ.",
     "roleLabel": "როლი",
+    "addRoleAction": "როლის დამატება",
     "noRolesAvailableForTarget": "ამ კონტექსტში როლები ჯერ არ არის შექმნილი.",
     "noRole": "როლის გარეშე",
     "businessAccessLabel": "წვდომა ბიზნესებზე",

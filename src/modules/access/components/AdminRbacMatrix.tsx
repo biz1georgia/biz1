@@ -62,6 +62,8 @@ interface AdminRbacMatrixProps {
   selectedTenantId: string | null;
   selectedBusinessId: string | null;
   locale: string;
+  autoOpenCreateRole?: boolean;
+  returnTo?: string | null;
 }
 
 export function AdminRbacMatrix({
@@ -74,6 +76,8 @@ export function AdminRbacMatrix({
   selectedTenantId,
   selectedBusinessId,
   locale,
+  autoOpenCreateRole = false,
+  returnTo = null,
 }: AdminRbacMatrixProps) {
   const t = useTranslations("Rbac");
   const router = useRouter();
@@ -536,7 +540,7 @@ export function AdminRbacMatrix({
       {/* 4. Roles × Permissions Checkbox Matrix */}
       {targetReady ? (
         <ScopedRolesManager
-          key={`${activeScope}:${selectedTenantId ?? ""}:${selectedBusinessId ?? ""}:${permissions.length}`}
+          key={`${activeScope}:${selectedTenantId ?? ""}:${selectedBusinessId ?? ""}:${permissions.length}:${autoOpenCreateRole ? "1" : "0"}`}
           scopeKey={activeScope}
           tenantId={activeScope === "tenant" ? selectedTenantId : null}
           businessId={activeScope === "business" ? selectedBusinessId : null}
@@ -544,6 +548,8 @@ export function AdminRbacMatrix({
           initialRoles={roles}
           locale={locale}
           targetLabel={targetLabel}
+          autoOpenCreate={autoOpenCreateRole}
+          returnTo={returnTo}
         />
       ) : (
         <Card>

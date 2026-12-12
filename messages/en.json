@@ -569,6 +569,7 @@
     "chooseBusiness": "Choose business...",
     "noBusinessesForStaff": "Create a business first before adding business-level staff.",
     "roleLabel": "Role",
+    "addRoleAction": "Add Role",
     "noRolesAvailableForTarget": "No roles exist for this target yet.",
     "noRole": "No role",
     "businessAccessLabel": "Business Access",

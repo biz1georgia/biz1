@@ -23,7 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
+import { useStaffDraftStore } from "@/stores/staff-draft-store";
 import type { PermissionRow, RoleWithPermissions } from "../rbac-types";
 import {
   removeStaffAction,
@@ -69,12 +70,38 @@ export function TenantTeamManager({
 }: TenantTeamManagerProps) {
   const t = useTranslations("Staff");
   const router = useRouter();
+  const pathname = usePathname();
+  const storedDraft = useStaffDraftStore((s) => s.draft);
+  const markRoleCreated = useStaffDraftStore((s) => s.markRoleCreated);
+  const clearDraft = useStaffDraftStore((s) => s.clearDraft);
+  const matchingDraft =
+    storedDraft &&
+    storedDraft.returnPath === pathname &&
+    storedDraft.readyToReopen
+      ? storedDraft
+      : null;
+
   const [isPending, startTransition] = useTransition();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogMethod, setDialogMethod] = useState<ProvisionMethod>("direct");
+  const [activeTab, setActiveTab] = useState("tenant-staff");
+  const [rolesCreateKey, setRolesCreateKey] = useState(0);
+  const [autoOpenRoleCreate, setAutoOpenRoleCreate] = useState(false);
+  const [localTenantRoles, setLocalTenantRoles] =
+    useState<StaffRoleOption[]>(tenantRoles);
+  const [dialogOpen, setDialogOpen] = useState(Boolean(matchingDraft));
+  const [dialogMethod, setDialogMethod] = useState<ProvisionMethod>(
+    matchingDraft?.method ?? "direct"
+  );
+  const [activeDraft, setActiveDraft] = useState(matchingDraft);
   const [dialogSession, setDialogSession] = useState(0);
 
+  const mergedTenantRoles =
+    tenantRoles.length >= localTenantRoles.length
+      ? tenantRoles
+      : localTenantRoles;
+
   const openDialog = (method: ProvisionMethod) => {
+    clearDraft();
+    setActiveDraft(null);
     setDialogMethod(method);
     setDialogSession((prev) => prev + 1);
     setDialogOpen(true);
@@ -171,7 +198,11 @@ export function TenantTeamManager({
         </div>
       </div>
 
-      <Tabs defaultValue="tenant-staff" className="flex flex-col gap-4">
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(String(v))}
+        className="flex flex-col gap-4"
+      >
         <TabsList className="w-fit flex-wrap">
           <TabsTrigger value="tenant-staff">
             {t("tabTenantStaff", { count: tenantStaff.length })}
@@ -435,26 +466,64 @@ export function TenantTeamManager({
         {/* Tenant Roles Matrix */}
         <TabsContent value="roles" className="mt-0">
           <ScopedRolesManager
+            key={rolesCreateKey}
             scopeKey="tenant"
             tenantId={tenantId}
             permissions={tenantPermissions}
             initialRoles={tenantRolesWithPermissions}
             locale={locale}
             targetLabel={tenantName}
+            autoOpenCreate={autoOpenRoleCreate}
+            onRoleCreated={(createdRole) => {
+              setLocalTenantRoles((prev) =>
+                prev.some((r) => r.id === createdRole.id)
+                  ? prev
+                  : [
+                      ...prev,
+                      {
+                        id: createdRole.id,
+                        key: createdRole.key,
+                        name: createdRole.name,
+                        scope: createdRole.scope,
+                        businessId: null,
+                      },
+                    ]
+              );
+              const currentDraft = useStaffDraftStore.getState().draft;
+              if (currentDraft && currentDraft.returnPath === pathname) {
+                markRoleCreated(createdRole.id);
+                const updatedDraft = useStaffDraftStore.getState().draft;
+                setAutoOpenRoleCreate(false);
+                setActiveTab("tenant-staff");
+                setActiveDraft(updatedDraft);
+                setDialogMethod(updatedDraft?.method ?? "direct");
+                setDialogSession((prev) => prev + 1);
+                setDialogOpen(true);
+              }
+            }}
           />
         </TabsContent>
       </Tabs>
 
       <AddStaffDialog
-        key={dialogSession}
+        key={`${dialogSession}:${activeDraft?.createdRoleId ?? ""}`}
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={(next) => {
+          setDialogOpen(next);
+          if (!next) setActiveDraft(null);
+        }}
         initialMethod={dialogMethod}
+        initialDraft={activeDraft}
         contextMode="tenant-hub"
         tenantId={tenantId}
-        tenantRoles={tenantRoles}
+        tenantRoles={mergedTenantRoles}
         businesses={businesses}
         businessRolesByBusinessId={businessRolesByBusinessId}
+        onRequestLocalCreateRole={() => {
+          setAutoOpenRoleCreate(true);
+          setRolesCreateKey((prev) => prev + 1);
+          setActiveTab("roles");
+        }}
       />
     </div>
   );

@@ -12,12 +12,20 @@ import { requireAuth } from "@/modules/auth";
 
 export const instant = false;
 
+interface BusinessUsersSearchParams {
+  tab?: string;
+  createRole?: string;
+  returnTo?: string;
+}
+
 async function BusinessUsersContent({
   locale,
   businessId,
+  searchParams,
 }: {
   locale: string;
   businessId: string;
+  searchParams: BusinessUsersSearchParams;
 }) {
   await requireAuth(locale);
   const access = await getTenantAccess("staff:manage", { businessId });
@@ -31,6 +39,11 @@ async function BusinessUsersContent({
   ]);
 
   if (!usersData) notFound();
+
+  const initialTab =
+    searchParams.tab === "roles" || searchParams.tab === "customers"
+      ? searchParams.tab
+      : "staff";
 
   return (
     <div className="flex flex-col gap-6">
@@ -53,6 +66,13 @@ async function BusinessUsersContent({
         permissions={permissions}
         rolesWithPermissions={rolesWithPermissions}
         locale={locale}
+        initialTab={initialTab}
+        autoOpenCreateRole={searchParams.createRole === "1"}
+        returnTo={
+          searchParams.returnTo?.startsWith("/dashboard")
+            ? searchParams.returnTo
+            : null
+        }
       />
     </div>
   );
@@ -60,15 +80,24 @@ async function BusinessUsersContent({
 
 export default async function BusinessUsersPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; businessId: string }>;
+  searchParams: Promise<BusinessUsersSearchParams>;
 }) {
-  const { locale, businessId } = await params;
+  const [{ locale, businessId }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   setRequestLocale(locale);
 
   return (
     <Suspense fallback={null}>
-      <BusinessUsersContent locale={locale} businessId={businessId} />
+      <BusinessUsersContent
+        locale={locale}
+        businessId={businessId}
+        searchParams={resolvedSearchParams}
+      />
     </Suspense>
   );
 }

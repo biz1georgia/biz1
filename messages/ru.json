@@ -569,6 +569,7 @@
     "chooseBusiness": "Выберите бизнес...",
     "noBusinessesForStaff": "Сначала создайте бизнес, чтобы добавить его персонал.",
     "roleLabel": "Роль",
+    "addRoleAction": "Добавить роль",
     "noRolesAvailableForTarget": "Для этого контекста роли ещё не созданы.",
     "noRole": "Без роли",
     "businessAccessLabel": "Доступ к бизнесам",

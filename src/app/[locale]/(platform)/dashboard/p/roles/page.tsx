@@ -17,6 +17,8 @@ interface RolesPageSearchParams {
   scope?: string;
   tenantId?: string;
   businessId?: string;
+  createRole?: string;
+  returnTo?: string;
 }
 
 async function RolesPageContent({
@@ -88,6 +90,12 @@ async function RolesPageContent({
         selectedTenantId={selectedTenantId}
         selectedBusinessId={selectedBusinessId}
         locale={locale}
+        autoOpenCreateRole={searchParams.createRole === "1"}
+        returnTo={
+          searchParams.returnTo?.startsWith("/dashboard")
+            ? searchParams.returnTo
+            : null
+        }
       />
     </div>
   );

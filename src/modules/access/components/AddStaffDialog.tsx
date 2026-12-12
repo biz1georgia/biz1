@@ -7,6 +7,7 @@ import {
   CopyIcon,
   KeyRoundIcon,
   Link2Icon,
+  PlusIcon,
   RefreshCwIcon,
   UserPlusIcon,
 } from "lucide-react";
@@ -27,6 +28,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -34,7 +36,11 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
+import {
+  useStaffDraftStore,
+  type StaffDialogDraft,
+} from "@/stores/staff-draft-store";
 import {
   createStaffDirectAction,
   createStaffInvitationAction,
@@ -52,6 +58,7 @@ interface AddStaffDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialMethod?: ProvisionMethod;
+  initialDraft?: StaffDialogDraft | null;
   contextMode: AddStaffContextMode;
   tenantId?: string | null;
   fixedBusinessId?: string | null;
@@ -60,6 +67,7 @@ interface AddStaffDialogProps {
   tenantRoles?: StaffRoleOption[];
   businesses?: StaffBusinessOption[];
   businessRolesByBusinessId?: Record<string, StaffRoleOption[]>;
+  onRequestLocalCreateRole?: () => void;
 }
 
 function generateTempPassword(): string {
@@ -73,6 +81,7 @@ export function AddStaffDialog({
   open,
   onOpenChange,
   initialMethod = "direct",
+  initialDraft = null,
   contextMode,
   tenantId = null,
   fixedBusinessId = null,
@@ -81,36 +90,50 @@ export function AddStaffDialog({
   tenantRoles = [],
   businesses = [],
   businessRolesByBusinessId = {},
+  onRequestLocalCreateRole,
 }: AddStaffDialogProps) {
   const t = useTranslations("Staff");
   const locale = useLocale();
   const router = useRouter();
+  const pathname = usePathname();
+  const saveDraft = useStaffDraftStore((s) => s.saveDraft);
+  const clearDraft = useStaffDraftStore((s) => s.clearDraft);
   const [isPending, startTransition] = useTransition();
 
-  const [method, setMethod] = useState<ProvisionMethod>(initialMethod);
-  const [selectedScope, setSelectedScope] = useState<StaffScope>(
-    contextMode === "platform"
-      ? "platform"
-      : contextMode === "business"
-        ? "business"
-        : "tenant"
+  const [method, setMethod] = useState<ProvisionMethod>(
+    initialDraft?.method ?? initialMethod
   );
+  const [selectedScope, setSelectedScope] = useState<StaffScope>(() => {
+    if (contextMode === "platform") return "platform";
+    if (contextMode === "business") return "business";
+    return initialDraft?.scope === "business" ? "business" : "tenant";
+  });
   const [selectedBusinessId, setSelectedBusinessId] = useState<string>(
-    fixedBusinessId ?? businesses[0]?.id ?? ""
+    fixedBusinessId ?? initialDraft?.businessId ?? businesses[0]?.id ?? ""
   );
   const [selectedRoleId, setSelectedRoleId] = useState<string>(() => {
+    if (initialDraft?.createdRoleId) return initialDraft.createdRoleId;
     if (contextMode === "platform") return platformRoles[0]?.id ?? "";
     if (contextMode === "business" && fixedBusinessId) {
       return businessRolesByBusinessId[fixedBusinessId]?.[0]?.id ?? "";
     }
+    if (initialDraft?.scope === "business" && initialDraft.businessId) {
+      return businessRolesByBusinessId[initialDraft.businessId]?.[0]?.id ?? "";
+    }
     return tenantRoles[0]?.id ?? "";
   });
 
-  const [businessScope, setBusinessScope] = useState<"all" | "selected">("all");
-  const [selectedBusinessIds, setSelectedBusinessIds] = useState<string[]>([]);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [tempPassword, setTempPassword] = useState(() => generateTempPassword());
+  const [businessScope, setBusinessScope] = useState<"all" | "selected">(
+    initialDraft?.businessScope ?? "all"
+  );
+  const [selectedBusinessIds, setSelectedBusinessIds] = useState<string[]>(
+    initialDraft?.selectedBusinessIds ?? []
+  );
+  const [name, setName] = useState(initialDraft?.name ?? "");
+  const [email, setEmail] = useState(initialDraft?.email ?? "");
+  const [tempPassword, setTempPassword] = useState(
+    () => initialDraft?.tempPassword || generateTempPassword()
+  );
 
   const [createdResult, setCreatedResult] = useState<
     | {
@@ -154,6 +177,13 @@ export function AddStaffDialog({
   const activeBusiness =
     businesses.find((b) => b.id === effectiveBusinessId) ?? null;
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      clearDraft();
+    }
+    onOpenChange(nextOpen);
+  };
+
   const handleScopeChange = (nextScope: StaffScope) => {
     setSelectedScope(nextScope);
     if (nextScope === "tenant") {
@@ -176,6 +206,48 @@ export function AddStaffDialog({
         ? Array.from(new Set([...prev, bizId]))
         : prev.filter((id) => id !== bizId)
     );
+  };
+
+  const handleAddRoleClick = () => {
+    saveDraft({
+      returnPath: pathname,
+      method,
+      scope: effectiveScope,
+      businessId: effectiveBusinessId ?? "",
+      businessScope,
+      selectedBusinessIds,
+      name,
+      email,
+      tempPassword,
+    });
+
+    onOpenChange(false);
+
+    if (
+      (contextMode === "business" ||
+        (contextMode === "tenant-hub" && effectiveScope === "tenant")) &&
+      onRequestLocalCreateRole
+    ) {
+      onRequestLocalCreateRole();
+      return;
+    }
+
+    const encodedReturn = encodeURIComponent(pathname);
+    if (effectiveScope === "platform") {
+      router.push(
+        `/dashboard/p/roles?scope=platform&createRole=1&returnTo=${encodedReturn}`
+      );
+      return;
+    }
+
+    if (effectiveScope === "business" && effectiveBusinessId) {
+      router.push(
+        `/dashboard/b/${effectiveBusinessId}/users?tab=roles&createRole=1&returnTo=${encodedReturn}`
+      );
+      return;
+    }
+
+    router.push(`/dashboard/t/team?tab=roles&createRole=1&returnTo=${encodedReturn}`);
   };
 
   const copyToClipboard = async (text: string) => {
@@ -223,6 +295,7 @@ export function AddStaffDialog({
           return;
         }
 
+        clearDraft();
         setCreatedResult({
           kind: "direct",
           email: res.data.email,
@@ -254,6 +327,7 @@ export function AddStaffDialog({
           return;
         }
 
+        clearDraft();
         setCreatedResult({
           kind: "invite",
           email: email.trim().toLowerCase(),
@@ -265,8 +339,11 @@ export function AddStaffDialog({
     });
   };
 
+  const canCreateRoleForCurrentTarget =
+    effectiveScope !== "business" || Boolean(effectiveBusinessId);
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -393,7 +470,7 @@ export function AddStaffDialog({
               >
                 {t("addAnother")}
               </Button>
-              <Button type="button" onClick={() => onOpenChange(false)}>
+              <Button type="button" onClick={() => handleOpenChange(false)}>
                 {t("done")}
               </Button>
             </DialogFooter>
@@ -518,13 +595,27 @@ export function AddStaffDialog({
               </div>
             )}
 
-            {/* Role Picker */}
+            {/* Role Picker with inline + Add Role */}
             <div className="flex flex-col gap-1.5">
               <Label>{t("roleLabel")}</Label>
               {availableRoles.length === 0 ? (
-                <p className="text-xs text-destructive">
-                  {t("noRolesAvailableForTarget")}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2.5">
+                  <span className="text-xs text-muted-foreground">
+                    {t("noRolesAvailableForTarget")}
+                  </span>
+                  {canCreateRoleForCurrentTarget && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      className="gap-1"
+                      onClick={handleAddRoleClick}
+                    >
+                      <PlusIcon className="size-3.5" />
+                      <span>{t("addRoleAction")}</span>
+                    </Button>
+                  )}
+                </div>
               ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger
@@ -564,6 +655,18 @@ export function AddStaffDialog({
                         )}
                       </DropdownMenuItem>
                     ))}
+                    {canCreateRoleForCurrentTarget && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={handleAddRoleClick}
+                          className="gap-1.5 font-medium text-primary"
+                        >
+                          <PlusIcon className="size-3.5" />
+                          <span>{t("addRoleAction")}</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
@@ -684,7 +787,7 @@ export function AddStaffDialog({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => onOpenChange(false)}
+                onClick={() => handleOpenChange(false)}
               >
                 {t("cancel")}
               </Button>
