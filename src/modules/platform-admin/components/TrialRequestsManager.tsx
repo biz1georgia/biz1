@@ -75,7 +75,7 @@ export function TrialRequestsManager({
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  href={`/dashboard/tenants/${req.tenantId}/b/${req.businessId}`}
+                  href={`/dashboard/p/tenants/${req.tenantId}/b/${req.businessId}`}
                   className="font-medium text-foreground hover:underline"
                 >
                   {req.tenantName} /{" "}

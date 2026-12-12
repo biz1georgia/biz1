@@ -77,10 +77,10 @@ export default function proxy(request: NextRequest) {
 
     const { pathname } = request.nextUrl;
 
-    if (!pathname.startsWith("/s/") && !/^\/(ka|en|ru)\/s\//.test(pathname)) {
+    if (!pathname.startsWith("/sites/") && !/^\/(ka|en|ru)\/sites\//.test(pathname)) {
       const { locale, restPath } = parseLocaleFromPath(pathname);
       const rewriteUrl = request.nextUrl.clone();
-      rewriteUrl.pathname = `/${locale}/s/${subdomain}${restPath}`;
+      rewriteUrl.pathname = `/${locale}/sites/${subdomain}${restPath}`;
 
       const requestHeaders = new Headers(request.headers);
       requestHeaders.set("x-next-intl-locale", locale);

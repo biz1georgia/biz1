@@ -94,7 +94,7 @@ export async function updateTenantDefaultsSettingsAction(
       },
     });
 
-  revalidatePath("/dashboard/tenants", "layout");
+  revalidatePath("/dashboard/p/tenants", "layout");
   revalidatePath("/dashboard", "layout");
 
   return { ok: true, data: normalized };
@@ -131,7 +131,7 @@ export async function updateTenantRuntimeAction(input: {
     })
     .where(eq(tenant.id, parsed.data.tenantId));
 
-  revalidatePath("/dashboard/tenants", "layout");
+  revalidatePath("/dashboard/p/tenants", "layout");
   revalidatePath("/dashboard", "layout");
 
   return {

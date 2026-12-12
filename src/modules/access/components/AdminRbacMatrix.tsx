@@ -110,7 +110,7 @@ export function AdminRbacMatrix({
     if (next.scope === "business" && next.businessId) {
       params.set("businessId", next.businessId);
     }
-    router.push(`/dashboard/roles?${params.toString()}`);
+    router.push(`/dashboard/p/roles?${params.toString()}`);
   };
 
   const handleCreateScope = () => {

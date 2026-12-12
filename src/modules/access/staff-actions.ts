@@ -215,8 +215,8 @@ async function filterValidTenantBusinessIds(
 }
 
 function revalidateStaffPaths(businessId?: string | null) {
-  revalidatePath("/dashboard/staff");
-  revalidatePath("/dashboard/team");
+  revalidatePath("/dashboard/p/staff");
+  revalidatePath("/dashboard/t/team");
   if (businessId) {
     revalidatePath(`/dashboard/b/${businessId}/users`);
   }

@@ -105,7 +105,7 @@ export function UserMenu({
   const businessSlug = /^\/s\/([^/]+)/.exec(pathname)?.[1];
   const dashboardHref =
     dashboardHrefProp ??
-    (businessSlug ? `/s/${businessSlug}/dashboard` : "/dashboard");
+    (businessSlug ? `/sites/${businessSlug}/dashboard` : "/dashboard");
   const isInsideDashboard =
     pathname === dashboardHref || pathname.startsWith(`${dashboardHref}/`);
   const showDashboardLink = showNavigation && !isInsideDashboard;

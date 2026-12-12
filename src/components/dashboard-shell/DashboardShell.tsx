@@ -76,8 +76,8 @@ export function DashboardShell(props: DashboardShellProps) {
       : null;
   const businessRouteBase =
     props.context === "business" &&
-    pathname.startsWith(`/s/${props.businessSlug}/`)
-      ? `/s/${props.businessSlug}`
+    pathname.startsWith(`/sites/${props.businessSlug}/`)
+      ? `/sites/${props.businessSlug}`
       : "";
 
   const topNavItems =
@@ -90,15 +90,28 @@ export function DashboardShell(props: DashboardShellProps) {
           },
         ]
       : [
-          {
-            href: "/dashboard",
-            label: t("nav.overview"),
-            icon: LayoutDashboardIcon,
-          },
+          ...(props.tenants.length > 0
+            ? [
+                {
+                  href: "/dashboard/t",
+                  label: t("nav.overview"),
+                  icon: LayoutDashboardIcon,
+                },
+              ]
+            : []),
+          ...(props.canManageTenantTeam
+            ? [
+                {
+                  href: "/dashboard/t/team",
+                  label: t("nav.team"),
+                  icon: UsersRoundIcon,
+                },
+              ]
+            : []),
           ...(props.canReadTenants
             ? [
                 {
-                  href: "/dashboard/tenants",
+                  href: "/dashboard/p/tenants",
                   label: t("nav.tenants"),
                   icon: Building2Icon,
                 },
@@ -107,7 +120,7 @@ export function DashboardShell(props: DashboardShellProps) {
           ...(props.canManageTemplates
             ? [
                 {
-                  href: "/dashboard/demos",
+                  href: "/dashboard/p/demos",
                   label: t("nav.demos"),
                   icon: LayoutTemplateIcon,
                 },
@@ -116,7 +129,7 @@ export function DashboardShell(props: DashboardShellProps) {
           ...(props.canManageRoles
             ? [
                 {
-                  href: "/dashboard/roles",
+                  href: "/dashboard/p/roles",
                   label: t("nav.roles"),
                   icon: ShieldCheckIcon,
                 },
@@ -125,18 +138,9 @@ export function DashboardShell(props: DashboardShellProps) {
           ...(props.canManagePlatformStaff
             ? [
                 {
-                  href: "/dashboard/staff",
+                  href: "/dashboard/p/staff",
                   label: t("nav.platformStaff"),
                   icon: UserCogIcon,
-                },
-              ]
-            : []),
-          ...(props.canManageTenantTeam
-            ? [
-                {
-                  href: "/dashboard/team",
-                  label: t("nav.team"),
-                  icon: UsersRoundIcon,
                 },
               ]
             : []),
@@ -148,7 +152,7 @@ export function DashboardShell(props: DashboardShellProps) {
         {topNavItems.map((item) => {
           const Icon = item.icon;
           const isActive =
-            item.href === "/dashboard"
+            item.href === "/dashboard" || item.href === "/dashboard/t"
               ? pathname === item.href
               : pathname === item.href || pathname.startsWith(`${item.href}/`);
 

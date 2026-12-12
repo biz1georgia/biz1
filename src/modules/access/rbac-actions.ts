@@ -111,7 +111,8 @@ async function canMutateRoleTarget(target: RoleTargetInput): Promise<boolean> {
 }
 
 function revalidateRbacPaths(businessId?: string | null) {
-  revalidatePath("/dashboard/roles");
+  revalidatePath("/dashboard/p/roles");
+  revalidatePath("/dashboard/t/team");
   if (businessId) {
     revalidatePath(`/dashboard/b/${businessId}/users`);
   }

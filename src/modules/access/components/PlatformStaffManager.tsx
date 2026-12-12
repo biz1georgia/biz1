@@ -121,7 +121,7 @@ export function PlatformStaffManager({
             size="sm"
             nativeButton={false}
             className="gap-1.5"
-            render={<Link href="/dashboard/roles?scope=platform" />}
+            render={<Link href="/dashboard/p/roles?scope=platform" />}
           >
             <SlidersHorizontalIcon className="size-4" />
             <span>{t("managePlatformRoles")}</span>
@@ -156,7 +156,7 @@ export function PlatformStaffManager({
               variant="outline"
               size="xs"
               nativeButton={false}
-              render={<Link href="/dashboard/roles?scope=platform" />}
+              render={<Link href="/dashboard/p/roles?scope=platform" />}
             >
               {t("managePlatformRoles")}
             </Button>

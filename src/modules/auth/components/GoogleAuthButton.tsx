@@ -28,7 +28,7 @@ export function GoogleAuthButton({ enabled }: GoogleAuthButtonProps) {
       const businessSlug =
         /^\/s\/([^/]+)\/(?:signin|signup)$/.exec(pathname)?.[1];
       const dashboardPath = businessSlug
-        ? `/s/${businessSlug}/dashboard`
+        ? `/sites/${businessSlug}/dashboard`
         : "/dashboard";
       const result = await signIn.social({
         provider: "google",

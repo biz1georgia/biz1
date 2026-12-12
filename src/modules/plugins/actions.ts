@@ -154,7 +154,7 @@ export async function requestPluginTrialAction(input: {
       .set({ reason: parsed.data.reason })
       .where(eq(pluginTrialRequest.id, existingPending.id));
 
-    revalidatePath("/dashboard/tenants", "layout");
+    revalidatePath("/dashboard/p/tenants", "layout");
     return { ok: true, data: { requestId: existingPending.id } };
   }
 
@@ -169,6 +169,6 @@ export async function requestPluginTrialAction(input: {
     status: "pending",
   });
 
-  revalidatePath("/dashboard/tenants", "layout");
+  revalidatePath("/dashboard/p/tenants", "layout");
   return { ok: true, data: { requestId } };
 }
