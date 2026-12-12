@@ -20,9 +20,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { AppLocale } from "@/i18n/routing";
 import type { BusinessTypeTemplateItem } from "@/modules/plugins";
+import { TourContentEditor } from "@/modules/tours/components/TourContentEditor";
+import { isTourSiteContent } from "@/modules/tours/schemas";
 import { updateTemplateContentAction } from "../actions";
+import {
+  parseAnyWebsiteContent,
+  type AnyWebsiteContent,
+} from "../content-union";
 import type { BusinessTypeWithTemplate } from "../queries";
-import { restaurantContentSchema, type RestaurantContent } from "../schemas";
 import { buildSubdomainUrl } from "../urls";
 import { RestaurantContentEditor } from "./RestaurantContentEditor";
 
@@ -54,7 +59,7 @@ export function AdminDemosEditor({
     ) ?? selectedType?.websiteTemplates[0];
 
   const [editLocale, setEditLocale] = useState<AppLocale>(appLocale);
-  const [content, setContent] = useState<RestaurantContent | null>(
+  const [content, setContent] = useState<AnyWebsiteContent | null>(
     activeTemplate?.content ?? null
   );
   const [phonesInput, setPhonesInput] = useState(
@@ -91,12 +96,12 @@ export function AdminDemosEditor({
       .map((p) => p.trim())
       .filter(Boolean);
 
-    const payload: RestaurantContent = {
+    const payload = {
       ...content,
       shared: { ...content.shared, phones },
-    };
+    } as AnyWebsiteContent;
 
-    const validated = restaurantContentSchema.safeParse(payload);
+    const validated = parseAnyWebsiteContent(payload);
     if (!validated.success) {
       toast.error(t("saveError"));
       return;
@@ -250,6 +255,20 @@ export function AdminDemosEditor({
             {t("noTemplates")}
           </CardContent>
         </Card>
+      ) : isTourSiteContent(content) ? (
+        <TourContentEditor
+          businessId={activeTemplate.id}
+          editLocale={editLocale}
+          onEditLocaleChange={setEditLocale}
+          content={content}
+          onContentChange={(updater) =>
+            setContent((prev) =>
+              prev && isTourSiteContent(prev) ? updater(prev) : prev
+            )
+          }
+          phonesInput={phonesInput}
+          onPhonesInputChange={setPhonesInput}
+        />
       ) : (
         <RestaurantContentEditor
           slug={activeTemplate.slug}
@@ -257,7 +276,9 @@ export function AdminDemosEditor({
           onEditLocaleChange={setEditLocale}
           content={content}
           onContentChange={(updater) =>
-            setContent((prev) => (prev ? updater(prev) : prev))
+            setContent((prev) =>
+              prev && !isTourSiteContent(prev) ? updater(prev) : prev
+            )
           }
           phonesInput={phonesInput}
           onPhonesInputChange={setPhonesInput}

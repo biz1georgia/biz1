@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 2,
+  "kind": "private-tours",
+  "shared": {
+    "phones": ["+995 599 412 880", "+995 577 204 910"],
+    "whatsapp": "+995599412880",
+    "email": "bookings@caucasusdrive.ge",
+    "currency": "₾",
+    "heroImage": {
+      "url": "https://images.unsplash.com/photo-1565008576549-57569a49371d?auto=format&fit=crop&w=1600&q=80"
+    },
+    "coordinates": {
+      "lat": 41.7151,
+      "lng": 44.8271
+    }
+  },
+  "languages": {
+    "ka": {
+      "brandShort": "Caucasus Drive",
+      "heroBadge": "საქართველო · კერძო ტურები და მძღოლი",
+      "title": "კერძო მძღოლი და საავტორო ტურები საქართველოში",
+      "subtitle": "იქირავეთ კომფორტული მიკროავტობუსი, მინივენი ან 4×4 ჯიპი გამოცდილი მძღოლით — სრული ტურისთვის ან მხოლოდ ტრანსფერისთვის.",
+      "driverBio": "10+ წლიანი გამოცდილება საქართველოს ყველა რეგიონში — ყაზბეგი, კახეთი, სვანეთი, მარტვილი და ბათუმი. ვმუშაობთ როგორც კერძო მოგზაურებთან, ასევე ტურისტულ გიდებთან და ტურ-ოპერატორებთან.",
+      "hours": "ყოველდღე: 07:00 – 23:00 (24/7 აეროპორტის დახვედრა)",
+      "address": "თბილისი — აყვანა სასტუმროდან, აეროპორტიდან ან ნებისმიერი მისამართიდან",
+      "trustPoints": [
+        "ფიქსირებული ფასი — დაფარული ხარჯების გარეშე",
+        "უფასო ფოტო-გაჩერებები მთელ მარშრუტზე",
+        "რეალურ დროში მანქანების თავისუფლების კალენდარი",
+        "KA / EN / RU მოსაუბრე მძღოლები"
+      ]
+    },
+    "en": {
+      "brandShort": "Caucasus Drive",
+      "heroBadge": "Georgia · Private Tours & Chauffeur",
+      "title": "Private Driver & Custom Tours Across Georgia",
+      "subtitle": "Hire a comfortable minibus, V-Class minivan, or 4×4 mountain SUV with an experienced local driver — book a guided tour package or vehicle + driver only.",
+      "driverBio": "Over 10 years driving every mountain pass and wine valley in Georgia — Kazbegi, Kakheti, Svaneti, Martvili, and Batumi. Available for private travelers as well as tour guides needing reliable transport.",
+      "hours": "Daily: 07:00 – 23:00 (24/7 Airport Pickup)",
+      "address": "Tbilisi — Door-to-door pickup from any hotel, airport, or address",
+      "trustPoints": [
+        "Upfront fixed pricing — zero hidden fees",
+        "Unlimited scenic & photo stops along the way",
+        "Real-time vehicle & driver availability",
+        "Georgian, English & Russian speaking drivers"
+      ]
+    },
+    "ru": {
+      "brandShort": "Caucasus Drive",
+      "heroBadge": "Грузия · Частные туры и водитель",
+      "title": "Частный водитель и авторские туры по Грузии",
+      "subtitle": "Арендуйте комфортный микроавтобус, минивэн V-Class или внедорожник 4×4 с опытным водителем — для готового тура или только трансфера.",
+      "driverBio": "Более 10 лет опыта поездок по всей Грузии — Казбеги, Кахетия, Сванетия, Мартвили и Батуми. Работаем как с частными путешественниками, так и с гидами и организаторами туров.",
+      "hours": "Ежедневно: 07:00 – 23:00 (встреча в аэропорту 24/7)",
+      "address": "Тбилиси — подача машины к отелю, в аэропорт или по любому адресу",
+      "trustPoints": [
+        "Фиксированная цена без скрытых доплат",
+        "Бесплатные остановки для фото по маршруту",
+        "Актуальный календарь занятости машин",
+        "Водители говорят на KA / EN / RU"
+      ]
+    }
+  },
+  "vehicles": [
+    {
+      "id": "veh-sprinter-16",
+      "name": "Mercedes-Benz Sprinter VIP (16 Seats)",
+      "category": "minibus",
+      "driverName": "გიორგი მამულაშვილი",
+      "driverLanguages": ["KA", "EN", "RU"],
+      "seats": 16,
+      "luggage": 18,
+      "pricePerDay": 420,
+      "pricePerTransfer": 240,
+      "amenities": ["ac", "wifi", "water", "usb_charging", "microphone"],
+      "images": [
+        {
+          "url": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80"
+        },
+        {
+          "url": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=1200&q=80"
+        }
+      ],
+      "active": true
+    },
+    {
+      "id": "veh-vclass-7",
+      "name": "Mercedes-Benz V-Class AMG (7 Seats)",
+      "category": "minivan",
+      "driverName": "დავით კვარაცხელია",
+      "driverLanguages": ["KA", "EN", "RU"],
+      "seats": 7,
+      "luggage": 8,
+      "pricePerDay": 340,
+      "pricePerTransfer": 180,
+      "amenities": ["ac", "wifi", "water", "child_seat", "usb_charging"],
+      "images": [
+        {
+          "url": "https://images.unsplash.com/photo-1619767886558-efdc259cde1a?auto=format&fit=crop&w=1200&q=80"
+        },
+        {
+          "url": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+        }
+      ],
+      "active": true
+    },
+    {
+      "id": "veh-delica-4x4",
+      "name": "Mitsubishi Delica 4×4 Mountain (6 Seats)",
+      "category": "suv_4x4",
+      "driverName": "ლევან გელაშვილი",
+      "driverLanguages": ["KA", "EN", "RU"],
+      "seats": 6,
+      "luggage": 6,
+      "pricePerDay": 290,
+      "pricePerTransfer": 160,
+      "amenities": ["ac", "water", "child_seat", "usb_charging"],
+      "images": [
+        {
+          "url": "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80"
+        },
+        {
+          "url": "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1200&q=80"
+        }
+      ],
+      "active": true
+    }
+  ],
+  "tours": [
+    {
+      "id": "tour-kazbegi-day",
+      "category": "day_trip",
+      "durationDays": 1,
+      "durationHours": 11,
+      "pricePerVehicle": 360,
+      "routeStops": [
+        "Tbilisi",
+        "Zhinvali Reservoir",
+        "Ananuri Fortress",
+        "Gudauri Panorama",
+        "Gergeti Trinity Church"
+      ],
+      "title": {
+        "ka": "ყაზბეგი და გერგეტის სამება (1 დღე)",
+        "en": "Kazbegi & Gergeti Trinity Full-Day Tour",
+        "ru": "Казбеги и Троица Гергети (1 день)"
+      },
+      "summary": {
+        "ka": "საქართველოს სამხედრო გზა, ჟინვალი, ანანური, გუდაურის პანორამა და გერგეტის სამება.",
+        "en": "Georgian Military Highway, Zhinvali, Ananuri Fortress, Gudauri viewpoint, and Gergeti Trinity.",
+        "ru": "Военно-Грузинская дорога, Жинвали, Ананури, панорама Гудаури и храм Гергети."
+      },
+      "description": {
+        "ka": "გავდივართ დილით თქვენი სასტუმროდან. მთელი დღის განმავლობაში გაგყვებათ პირადი მძღოლი კომფორტული ავტომობილით, შეგიძლიათ გაჩერდეთ ნებისმიერ პანორამულ ადგილზე და ისადილოთ ფასანაურში ხინკალზე.",
+        "en": "Door-to-door pickup from your hotel in Tbilisi. Travel at your own pace with unlimited photo stops along the Greater Caucasus mountains, optional traditional khinkali lunch in Pasanauri, and direct drive up to Gergeti Trinity Church.",
+        "ru": "Выезд прямо от вашего отеля в Тбилиси. Путешествуйте в комфортном ритме с неограниченными фото-остановками, обедом с хинкали в Пасанаури и подъёмом прямо к храму Гергети."
+      },
+      "included": {
+        "ka": "პირადი ავტომობილი, მძღოლი, საწვავი, სასტუმროდან აყვანა/დაბრუნება, წყალი",
+        "en": "Private vehicle, local driver, fuel, hotel pickup & drop-off, bottled water",
+        "ru": "Частный автомобиль, водитель, топливо, трансфер от/до отеля, вода"
+      },
+      "excluded": {
+        "ka": "სადილი და პირადი ხარჯები",
+        "en": "Lunch and personal expenses",
+        "ru": "Обед и личные расходы"
+      },
+      "compatibleVehicleIds": ["veh-sprinter-16", "veh-vclass-7", "veh-delica-4x4"],
+      "images": [
+        {
+          "url": "https://images.unsplash.com/photo-1565008576549-57569a49371d?auto=format&fit=crop&w=1200&q=80"
+        },
+        {
+          "url": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80"
+        }
+      ],
+      "active": true
+    },
+    {
+      "id": "tour-kakheti-wine",
+      "category": "wine_gastro",
+      "durationDays": 1,
+      "durationHours": 10,
+      "pricePerVehicle": 320,
+      "routeStops": [
+        "Tbilisi",
+        "Badiauri Bakery",
+        "Bodbe Monastery",
+        "Sighnaghi",
+        "Telavi Wine Cellar"
+      ],
+      "title": {
+        "ka": "კახეთის ღვინის და სიღნაღის ტური",
+        "en": "Kakheti Wine Valley & Sighnaghi Tour",
+        "ru": "Винный тур в Кахетию и Сигнахи"
+      },
+      "summary": {
+        "ka": "ბადიაურის პური და ყველი, ბოდბე, სიღნაღი და ქვევრის ღვინის დეგუსტაცია ოჯახურ მარანში.",
+        "en": "Traditional tone bread tasting, Bodbe Monastery, Sighnaghi city walls, and authentic qvevri wine cellar.",
+        "ru": "Свежий хлеб в Бадиаури, монастырь Бодбе, Сигнахи и дегустация вин из квеври."
+      },
+      "description": {
+        "ka": "დაუვიწყარი გასტრონომიული და ღვინის დღე ალაზნის ველზე. ეწვევით სიღნაღს, ბოდბის მონასტერს და ტრადიციულ კახურ მარანს.",
+        "en": "An unhurried wine and culinary journey across the Alazani Valley — taste fresh Georgian bread, walk Sighnaghi's fortress walls, and enjoy family-run qvevri wine tastings.",
+        "ru": "Неспешное винно-гастрономическое путешествие по Алазанской долине: прогулка по Сигнахи, монастырь Бодбе и семейные винные погреба."
+      },
+      "included": {
+        "ka": "პირადი ავტომობილი, მძღოლი, საწვავი, სასტუმროდან აყვანა/დაბრუნება",
+        "en": "Private vehicle, local driver, fuel, door-to-door pickup",
+        "ru": "Частный автомобиль, водитель, топливо, подача к отелю"
+      },
+      "excluded": {
+        "ka": "მარანში დეგუსტაციის ბილეთები და სადილი",
+        "en": "Winery tasting fees and lunch",
+        "ru": "Дегустации в винодельнях и обед"
+      },
+      "compatibleVehicleIds": ["veh-sprinter-16", "veh-vclass-7"],
+      "images": [
+        {
+          "url": "https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=1200&q=80"
+        },
+        {
+          "url": "https://images.unsplash.com/photo-1560493676-04071c5f467b?auto=format&fit=crop&w=1200&q=80"
+        }
+      ],
+      "active": true
+    },
+    {
+      "id": "tour-martvili-prometheus",
+      "category": "day_trip",
+      "durationDays": 1,
+      "durationHours": 13,
+      "pricePerVehicle": 460,
+      "routeStops": [
+        "Tbilisi",
+        "Prometheus Cave",
+        "Martvili Canyon",
+        "Okatse Waterfall"
+      ],
+      "title": {
+        "ka": "მარტვილის კანიონი და პრომეთეს მღვიმე",
+        "en": "Martvili Canyon & Prometheus Cave",
+        "ru": "Каньон Мартвили и пещера Прометея"
+      },
+      "summary": {
+        "ka": "დასავლეთ საქართველოს ზურმუხტისფერი კანიონები, ნავით გასეირნება და პრომეთეს მღვიმე.",
+        "en": "Emerald canyon boat ride, waterfalls, and dramatic illuminated stalactites inside Prometheus Cave.",
+        "ru": "Прогулка на лодке по изумрудному каньону, водопады и пещера Прометея."
+      },
+      "description": {
+        "ka": "სრული დღის კომფორტული მოგზაურობა იმერეთსა და სამეგრელოში. იდეალურია ოჯახებისა და მეგობრების ჯგუფებისთვის.",
+        "en": "A full-day Western Georgia nature escape featuring Prometheus Cave's subterranean halls and Martvili Canyon's turquoise river.",
+        "ru": "Насыщенный однодневный маршрут по Имеретии и Самегрело — идеально подходит для семей и дружеских компаний."
+      },
+      "included": {
+        "ka": "პირადი ავტომობილი, მძღოლი, საწვავი, წყალი",
+        "en": "Private vehicle, driver, fuel, bottled water",
+        "ru": "Частный автомобиль, водитель, топливо, вода"
+      },
+      "excluded": {
+        "ka": "მღვიმის და კანიონის შესასვლელი ბილეთები",
+        "en": "Cave and canyon entrance tickets",
+        "ru": "Входные билеты в пещеру и каньон"
+      },
+      "compatibleVehicleIds": ["veh-sprinter-16", "veh-vclass-7"],
+      "images": [
+        {
+          "url": "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=1200&q=80"
+        }
+      ],
+      "active": true
+    },
+    {
+      "id": "tour-svaneti-2day",
+      "category": "mountain_4x4",
+      "durationDays": 2,
+      "durationHours": 24,
+      "pricePerVehicle": 890,
+      "routeStops": [
+        "Tbilisi",
+        "Enguri Dam",
+        "Mestia",
+        "Hatsvali",
+        "Ushguli (2,100m)"
+      ],
+      "title": {
+        "ka": "2-დღიანი სვანეთი და უშგული (4×4)",
+        "en": "2-Day Svaneti & Ushguli 4×4 Expedition",
+        "ru": "2-дневный тур в Сванетию и Ушгули (4×4)"
+      },
+      "summary": {
+        "ka": "ენგურის წყალსაცავი, მესტიის კოშკები, ჰაწვალის საბაგირო და ევროპის უმაღლესი სოფელი უშგული.",
+        "en": "Enguri Reservoir, medieval Svan towers of Mestia, and 4×4 mountain road to UNESCO Ushguli village.",
+        "ru": "Ингурская ГЭС, башни Местии и горная дорога 4×4 в высокогорное село Ушгули."
+      },
+      "description": {
+        "ka": "ორდღიანი თავგადასავალი ზემო სვანეთში სპეციალურად მომზადებული 4×4 ავტომობილითა და მთის გზების გამოცდილი მძღოლით.",
+        "en": "Two unforgettable days in Upper Svaneti aboard our mountain-ready 4×4 Delica with an experienced highland driver.",
+        "ru": "Два незабываемых дня в Верхней Сванетии на подготовленном внедорожнике 4×4 с опытным горным водителем."
+      },
+      "included": {
+        "ka": "4×4 ავტომობილი, მძღოლი, საწვავი, მძღოლის განთავსება",
+        "en": "4×4 vehicle, mountain driver, fuel, driver's accommodation",
+        "ru": "Внедорожник 4×4, горный водитель, топливо, проживание водителя"
+      },
+      "excluded": {
+        "ka": "სტუმრების სასტუმრო მესტიაში და კვება",
+        "en": "Guest hotel in Mestia and meals",
+        "ru": "Проживание гостей в Местии и питание"
+      },
+      "compatibleVehicleIds": ["veh-delica-4x4"],
+      "images": [
+        {
+          "url": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1200&q=80"
+        }
+      ],
+      "active": true
+    }
+  ]
+}

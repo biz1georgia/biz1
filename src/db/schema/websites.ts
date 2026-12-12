@@ -191,17 +191,35 @@ export const businessBooking = pgTable(
     businessId: text("business_id")
       .notNull()
       .references(() => business.id, { onDelete: "cascade" }),
+    userId: text("user_id"),
+    bookingType: text("booking_type").default("standard").notNull(),
     guestName: text("guest_name").notNull(),
     guestPhone: text("guest_phone").notNull(),
     bookingDate: text("booking_date").notNull(),
+    endDate: text("end_date"),
     bookingTime: text("booking_time").notNull(),
     guestsCount: text("guests_count").notNull(),
     zone: text("zone").notNull(),
+    vehicleId: text("vehicle_id"),
+    vehicleName: text("vehicle_name"),
+    tourId: text("tour_id"),
+    tourName: text("tour_name"),
+    pickupLocation: text("pickup_location").default("").notNull(),
+    routeDetails: text("route_details").default("").notNull(),
     notes: text("notes").default("").notNull(),
     status: bookingStatusEnum("status").default("pending").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (table) => [index("business_booking_business_id_idx").on(table.businessId)]
+  (table) => [
+    index("business_booking_business_id_idx").on(table.businessId),
+    index("business_booking_user_id_idx").on(table.userId),
+    index("business_booking_vehicle_dates_idx").on(
+      table.businessId,
+      table.vehicleId,
+      table.bookingDate,
+      table.endDate
+    ),
+  ]
 );
 
 /**

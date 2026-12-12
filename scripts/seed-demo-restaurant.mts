@@ -22,6 +22,10 @@ const STUDIO_LUXE_CONTENT = loadJson<Record<string, unknown>>(
   "src/modules/templates/catalog/beauty-salons/studio-luxe/content.json"
 );
 
+const ALPINE_VOYAGE_CONTENT = loadJson<Record<string, unknown>>(
+  "src/modules/templates/catalog/private-tours/alpine-voyage/content.json"
+);
+
 const ENV_FILE = resolve(process.cwd(), ".env.local");
 if (existsSync(ENV_FILE)) {
   process.loadEnvFile(ENV_FILE);
@@ -186,6 +190,60 @@ const CATALOG_TO_SEED = [
         defaultConfig: {
           defaultGuestOptions: ["1", "2"],
           defaultTime: "14:00",
+        },
+      },
+    ],
+  },
+  {
+    id: "private-tours",
+    name: {
+      ka: "ტურისტული ტურები და ტრანსფერი",
+      en: "Private Tours & Transfers",
+      ru: "Частные туры и трансферы",
+    },
+    description: {
+      ka: "კერძო მძღოლის ავტოპარკი, მანქანისა და მძღოლის დაქირავება, ტურების პაკეტები, ლაივ დაჯავშნა და AI ასისტენტი.",
+      en: "Private chauffeur fleet, car + driver charter, guided tour packages, live availability booking, and AI assistant.",
+      ru: "Частный автопарк с водителем, аренда авто с водителем, туры по Грузии, живое бронирование и AI-ассистент.",
+    },
+    websiteTemplates: [
+      {
+        key: "alpine-voyage",
+        demoSlug: "tours-demo",
+        name: {
+          ka: "ალპური მოგზაურობა",
+          en: "Alpine Voyage",
+          ru: "Альпийское путешествие",
+        },
+        themePreset: "tours-alpine",
+        defaultContent: ALPINE_VOYAGE_CONTENT,
+      },
+    ],
+    serviceTemplates: [
+      {
+        kind: "ai_assistant",
+        key: "default",
+        name: {
+          ka: "ტურების AI ასისტენტი",
+          en: "Tours & Fleet AI Assistant",
+          ru: "AI-ассистент туров и трансферов",
+        },
+        defaultConfig: {
+          mode: "demo_context",
+          moderation: { maxWarnings: 3, cooldownMinutes: 5 },
+        },
+      },
+      {
+        kind: "booking",
+        key: "default",
+        name: {
+          ka: "ავტოპარკისა და ტურების დაჯავშნა",
+          en: "Fleet & Tour Booking",
+          ru: "Бронирование авто и туров",
+        },
+        defaultConfig: {
+          modes: ["vehicle_only", "tour_package"],
+          defaultTime: "09:00",
         },
       },
     ],
@@ -424,10 +482,10 @@ async function main(): Promise<void> {
     });
 
     console.log(
-      `[db:seed:demo] Seeded tenant ${seedResult.tenantId} + business_types=[restaurants, cafe-bars, beauty-salons] (admin: ${seedResult.adminEmail})`
+      `[db:seed:demo] Seeded tenant ${seedResult.tenantId} + business_types=[restaurants, cafe-bars, beauty-salons, private-tours] (admin: ${seedResult.adminEmail})`
     );
     console.log(
-      "[db:seed:demo] Demo URLs: http://demo.localhost:3000 | http://cafe-demo.localhost:3000 | http://salon-demo.localhost:3000"
+      "[db:seed:demo] Demo URLs: http://demo.localhost:3000 | http://cafe-demo.localhost:3000 | http://salon-demo.localhost:3000 | http://tours-demo.localhost:3000"
     );
   } finally {
     await sql.end();

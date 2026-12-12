@@ -24,7 +24,10 @@ import {
   verifyDraftPreviewToken,
   createDraftPreviewToken,
 } from "./preview-token";
-import { restaurantContentSchema, type RestaurantContent } from "./schemas";
+import {
+  parseAnyWebsiteContent,
+  type AnyWebsiteContent,
+} from "./content-union";
 
 export interface ResolvedWebsite {
   id: string;
@@ -33,7 +36,7 @@ export interface ResolvedWebsite {
   businessTypeId: string;
   isTemplate: boolean;
   themePreset: string;
-  content: RestaurantContent;
+  content: AnyWebsiteContent;
 }
 
 export interface WebsiteTemplateVariant extends ResolvedWebsite {
@@ -53,8 +56,9 @@ export interface BusinessTypeWithTemplate {
 export interface BusinessWebsiteHeader {
   id: string;
   slug: string;
+  businessTypeId: string;
   isTemplate: boolean;
-  content: RestaurantContent;
+  content: AnyWebsiteContent;
 }
 
 export async function getBusinessWebsiteHeaderBySlug(
@@ -67,6 +71,7 @@ export async function getBusinessWebsiteHeaderBySlug(
     .select({
       id: business.id,
       slug: business.slug,
+      businessTypeId: business.businessTypeId,
       isTemplate: business.isTemplate,
       content: business.content,
     })
@@ -77,7 +82,7 @@ export async function getBusinessWebsiteHeaderBySlug(
   const row = rows[0];
   if (!row) return null;
 
-  const parsed = restaurantContentSchema.safeParse(row.content);
+  const parsed = parseAnyWebsiteContent(row.content);
   if (!parsed.success) {
     console.error(
       `[Websites] Invalid content JSON for business header with slug "${normalized}"`
@@ -88,6 +93,7 @@ export async function getBusinessWebsiteHeaderBySlug(
   return {
     id: row.id,
     slug: row.slug,
+    businessTypeId: row.businessTypeId,
     isTemplate: row.isTemplate,
     content: parsed.data,
   };
@@ -114,7 +120,7 @@ export async function getPublishedWebsiteBySlug(
   const row = rows[0];
   if (!row || !row.publishedContent) return null;
 
-  const parsed = restaurantContentSchema.safeParse(row.publishedContent);
+  const parsed = parseAnyWebsiteContent(row.publishedContent);
   if (!parsed.success) {
     console.error(
       `[Websites] Invalid published_content JSON for slug "${normalized}"`
@@ -168,7 +174,7 @@ export async function getDraftWebsiteBySlug(
     return null;
   }
 
-  const parsed = restaurantContentSchema.safeParse(row.content);
+  const parsed = parseAnyWebsiteContent(row.content);
   if (!parsed.success) {
     console.error(
       `[Websites] Invalid draft content JSON for slug "${normalized}"`
@@ -204,7 +210,7 @@ export async function getTemplateByBusinessType(
   const row = rows[0];
   if (!row) return null;
 
-  const parsed = restaurantContentSchema.safeParse(row.content);
+  const parsed = parseAnyWebsiteContent(row.content);
   if (!parsed.success) return null;
 
   return {
@@ -240,7 +246,7 @@ export async function listBusinessTypesWithTemplates(): Promise<
 
   const templatesByType = new Map<string, WebsiteTemplateVariant[]>();
   for (const row of templates) {
-    const parsed = restaurantContentSchema.safeParse(row.content);
+    const parsed = parseAnyWebsiteContent(row.content);
     if (parsed.success) {
       const list = templatesByType.get(row.businessTypeId) ?? [];
       list.push({
@@ -573,7 +579,7 @@ export async function getTenantBusinessById(
   const row = rows[0];
   if (!row) return null;
 
-  const parsed = restaurantContentSchema.safeParse(row.business.content);
+  const parsed = parseAnyWebsiteContent(row.business.content);
   if (!parsed.success) return null;
 
   const hasUnpublishedChanges =

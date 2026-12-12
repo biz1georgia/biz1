@@ -23,12 +23,12 @@ import {
 } from "@/modules/plugins";
 import { getTenantDefaultsSettings } from "@/modules/platform-admin/queries";
 import { resolveTenantQuotas } from "@/modules/platform-admin/schemas";
-import { createDraftPreviewToken } from "./preview-token";
 import {
-  restaurantContentSchema,
-  websiteSlugSchema,
-  type RestaurantContent,
-} from "./schemas";
+  anyWebsiteContentSchema,
+  type AnyWebsiteContent,
+} from "./content-union";
+import { createDraftPreviewToken } from "./preview-token";
+import { websiteSlugSchema } from "./schemas";
 
 export type WebsiteActionResult<T = undefined> =
   | { ok: true; data: T }
@@ -38,7 +38,7 @@ const nonEmptyStringSchema = z.string().trim().min(1);
 
 const updateTemplateInputSchema = z.object({
   websiteId: nonEmptyStringSchema,
-  content: restaurantContentSchema,
+  content: anyWebsiteContentSchema,
 });
 
 const createBusinessInputSchema = z.object({
@@ -51,7 +51,7 @@ const createBusinessInputSchema = z.object({
 const saveBusinessInputSchema = z.object({
   businessId: nonEmptyStringSchema,
   slug: websiteSlugSchema,
-  content: restaurantContentSchema,
+  content: anyWebsiteContentSchema,
   mode: z.enum(["draft", "publish"]),
 });
 
@@ -69,7 +69,7 @@ function isBusinessSlugUniqueViolation(error: unknown): boolean {
 
 export async function updateTemplateContentAction(input: {
   websiteId: string;
-  content: RestaurantContent;
+  content: AnyWebsiteContent;
 }): Promise<WebsiteActionResult<{ slug: string }>> {
   const parsed = updateTemplateInputSchema.safeParse(input);
   if (!parsed.success) {
@@ -277,7 +277,7 @@ export async function createBusinessAction(input: {
 export async function saveBusinessWebsiteAction(input: {
   businessId: string;
   slug: string;
-  content: RestaurantContent;
+  content: AnyWebsiteContent;
   mode: "draft" | "publish";
 }): Promise<
   WebsiteActionResult<{

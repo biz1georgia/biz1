@@ -7,8 +7,8 @@ import { business, businessType } from "@/db/schema";
 import { requireTenantPermission } from "@/modules/auth";
 import { createDraftPreviewToken } from "@/modules/websites/preview-token";
 import { TenantWebsiteEditor } from "@/modules/websites/components/TenantWebsiteEditor";
+import { parseAnyWebsiteContent } from "@/modules/websites/content-union";
 import type { OwnedBusinessDetail } from "@/modules/websites/queries";
-import { restaurantContentSchema } from "@/modules/websites/schemas";
 
 export const instant = false;
 
@@ -39,7 +39,7 @@ async function BusinessWebsiteContent({
     .limit(1);
   if (!row) notFound();
 
-  const content = restaurantContentSchema.safeParse(row.business.content);
+  const content = parseAnyWebsiteContent(row.business.content);
   if (!content.success) {
     throw new Error(`Invalid website content for business "${businessId}".`);
   }

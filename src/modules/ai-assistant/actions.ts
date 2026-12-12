@@ -6,8 +6,15 @@ import { db } from "@/db";
 import { business } from "@/db/schema";
 import type { AppLocale } from "@/i18n/routing";
 import { isPluginActiveOnSite, listBusinessPlugins } from "@/modules/plugins";
+import {
+  isTourSiteContent,
+  tourSiteContentSchema,
+} from "@/modules/tours/schemas";
 import { restaurantContentSchema } from "@/modules/websites/schemas";
-import { generateContextReply } from "./context-reply";
+import {
+  generateContextReply,
+  generateTourContextReply,
+} from "./context-reply";
 
 const askAssistantSchema = z.object({
   businessId: z.string().min(1),
@@ -55,6 +62,23 @@ export async function askBusinessAssistantAction(input: {
 
   const rawContent =
     mode === "draft" ? target.content : target.publishedContent;
+
+  if (isTourSiteContent(rawContent)) {
+    const tourParsed = tourSiteContentSchema.safeParse(rawContent);
+    if (!tourParsed.success) {
+      return { ok: false, error: "invalid_content" };
+    }
+    const { reply } = generateTourContextReply(
+      tourParsed.data,
+      parsed.data.locale,
+      parsed.data.message
+    );
+    return {
+      ok: true,
+      data: { reply, mode: "demo_context" },
+    };
+  }
+
   const contentParsed = restaurantContentSchema.safeParse(rawContent);
   if (!contentParsed.success) {
     return { ok: false, error: "invalid_content" };

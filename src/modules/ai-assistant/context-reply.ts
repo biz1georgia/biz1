@@ -1,4 +1,5 @@
 import type { AppLocale } from "@/i18n/routing";
+import type { TourSiteContent } from "@/modules/tours/schemas";
 import type { RestaurantContent } from "@/modules/websites/schemas";
 
 const DEFAULT_BLOCKED_WORDS = [
@@ -273,4 +274,109 @@ export function generateContextReply(
         : `შემიძლია გიპასუხოთ ${copy.name}-ს მენიუზე, ფასებზე, საათებზე (${copy.hours}), მისამართსა და დაჯავშნაზე.`;
 
   return { reply: fallback, moderated: false };
+}
+
+export function generateTourContextReply(
+  content: TourSiteContent,
+  siteLocale: AppLocale,
+  rawMessage: string
+): { reply: string; moderated: boolean } {
+  const q = rawMessage.trim().toLowerCase();
+  const lang = detectReplyLocale(q, siteLocale);
+
+  if (DEFAULT_BLOCKED_WORDS.some((word) => q.includes(word))) {
+    const warn =
+      lang === "en"
+        ? "Please keep the conversation polite."
+        : lang === "ru"
+          ? "Пожалуйста, соблюдайте вежливый тон."
+          : "გთხოვთ დაიცვათ ზრდილობიანი ტონი.";
+    return { reply: warn, moderated: true };
+  }
+
+  const copy = content.languages[lang] ?? content.languages.ka;
+  const activeVehicles = content.vehicles.filter((v) => v.active);
+  const activeTours = content.tours.filter((t) => t.active);
+  const cur = content.shared.currency;
+  const phones = content.shared.phones.join(", ");
+
+  if (
+    ["car", "van", "sprinter", "bus", "vehicle", "driver", "seat", "მანქან", "მძღოლ", "ადგილი", "მიკროავტობუს", "машин", "водител", "авто", "мест"].some((k) =>
+      q.includes(k)
+    )
+  ) {
+    const list = activeVehicles
+      .map(
+        (v) =>
+          `• ${v.name} (${v.seats} seats, ${v.driverName}) — ${v.pricePerDay}${cur}/day`
+      )
+      .join("\n");
+    const intro =
+      lang === "en"
+        ? "Our fleet with private drivers:"
+        : lang === "ru"
+          ? "Наш автопарк с водителями:"
+          : "ჩვენი ავტოპარკი მძღოლებით:";
+    return { reply: `${intro}\n${list}`, moderated: false };
+  }
+
+  if (
+    ["tour", "price", "kazbegi", "kakheti", "svaneti", "martvili", "trip", "ტურ", "ფას", "ყაზბეგ", "კახეთ", "სვანეთ", "მარტვილ", "тур", "цен", "казбег", "кахет"].some((k) =>
+      q.includes(k)
+    )
+  ) {
+    const list = activeTours
+      .map(
+        (t) =>
+          `• ${t.title[lang] || t.title.ka} (${t.durationDays}d) — ${t.pricePerVehicle}${cur}`
+      )
+      .join("\n");
+    const intro =
+      lang === "en"
+        ? "Available guided tours (car & driver included):"
+        : lang === "ru"
+          ? "Доступные туры (авто и водитель включены):"
+          : "ხელმისაწვდომი ტურები (მანქანით და მძღოლით):";
+    return { reply: `${intro}\n${list}`, moderated: false };
+  }
+
+  if (
+    ["book", "reserv", "contact", "phone", "whatsapp", "ჯავშ", "დაჯავშ", "ტელეფონ", "კონტაქტ", "брон", "контакт", "телефон"].some((k) =>
+      q.includes(k)
+    )
+  ) {
+    if (lang === "en") {
+      return {
+        reply: `You can book either Car + Driver Only or a Guided Tour directly in the Booking section on this page with live vehicle availability. Contact: ${phones}.`,
+        moderated: false,
+      };
+    }
+    if (lang === "ru") {
+      return {
+        reply: `Вы можете забронировать только авто с водителем или готовый тур в разделе бронирования на сайте (с проверкой свободных машин). Телефон: ${phones}.`,
+        moderated: false,
+      };
+    }
+    return {
+      reply: `შეგიძლიათ დაჯავშნოთ როგორც მხოლოდ მანქანა მძღოლით, ისე სრული ტური პირდაპირ ამ გვერდის დაჯავშნის სექციიდან (თავისუფალი მანქანების რეალურ დროში შემოწმებით). კონტაქტი: ${phones}.`,
+      moderated: false,
+    };
+  }
+
+  if (lang === "en") {
+    return {
+      reply: `Welcome to ${copy.brandShort}! We have ${activeVehicles.length} vehicles with drivers and ${activeTours.length} guided tours. Ask me about our fleet, tour prices, or how to book.`,
+      moderated: false,
+    };
+  }
+  if (lang === "ru") {
+    return {
+      reply: `Добро пожаловать в ${copy.brandShort}! У нас ${activeVehicles.length} авто с водителями и ${activeTours.length} туров. Спросите о машинах, ценах на туры или бронировании.`,
+      moderated: false,
+    };
+  }
+  return {
+    reply: `გამარჯობა! კეთილი იყოს თქვენი მობრძანება ${copy.brandShort}-ში. გვყავს ${activeVehicles.length} მანქანა მძღოლით და ${activeTours.length} ტური. მკითხეთ მანქანებზე, ტურებზე, ფასებზე ან დაჯავშნაზე.`,
+    moderated: false,
+  };
 }

@@ -28,13 +28,15 @@ import { Label } from "@/components/ui/label";
 import { useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { RequestTrialDialog } from "@/modules/plugins/components/RequestTrialDialog";
+import { TourContentEditor } from "@/modules/tours/components/TourContentEditor";
+import { isTourSiteContent } from "@/modules/tours/schemas";
 import { deleteBusinessAction, saveBusinessWebsiteAction } from "../actions";
-import type { OwnedBusinessDetail } from "../queries";
 import {
-  restaurantContentSchema,
-  websiteSlugSchema,
-  type RestaurantContent,
-} from "../schemas";
+  parseAnyWebsiteContent,
+  type AnyWebsiteContent,
+} from "../content-union";
+import type { OwnedBusinessDetail } from "../queries";
+import { websiteSlugSchema } from "../schemas";
 import {
   buildDraftSubdomainUrl,
   buildSubdomainUrl,
@@ -49,9 +51,9 @@ interface TenantWebsiteEditorProps {
 const AUTO_SAVE_DELAY_MS = 1500;
 
 function buildPayload(
-  content: RestaurantContent,
+  content: AnyWebsiteContent,
   phonesInput: string
-): RestaurantContent {
+): AnyWebsiteContent {
   const phones = phonesInput
     .split(",")
     .map((p) => p.trim())
@@ -59,7 +61,7 @@ function buildPayload(
   return {
     ...content,
     shared: { ...content.shared, phones },
-  };
+  } as AnyWebsiteContent;
 }
 
 export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
@@ -77,7 +79,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
     business.hasUnpublishedChanges
   );
   const [previewToken, setPreviewToken] = useState(business.previewToken);
-  const [content, setContent] = useState<RestaurantContent>(business.content);
+  const [content, setContent] = useState<AnyWebsiteContent>(business.content);
   const [phonesInput, setPhonesInput] = useState(
     business.content.shared.phones.join(", ")
   );
@@ -106,7 +108,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
   const persistDraft = useCallback(
     async (
       targetSlug: string,
-      payload: RestaurantContent,
+      payload: AnyWebsiteContent,
       options?: { silent?: boolean }
     ): Promise<{ slug: string; previewToken: string } | null> => {
       const parsedSlug = websiteSlugSchema.safeParse(targetSlug);
@@ -128,7 +130,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
         return null;
       }
 
-      const validated = restaurantContentSchema.safeParse(payload);
+      const validated = parseAnyWebsiteContent(payload);
       if (!validated.success) {
         if (!options?.silent) {
           toast.error(t("errors.generic"));
@@ -260,7 +262,7 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
     }
 
     const payload = buildPayload(content, phonesInput);
-    const validated = restaurantContentSchema.safeParse(payload);
+    const validated = parseAnyWebsiteContent(payload);
     if (!validated.success) {
       toast.error(t("errors.generic"));
       return;
@@ -477,16 +479,36 @@ export function TenantWebsiteEditor({ business }: TenantWebsiteEditorProps) {
         </CardContent>
       </Card>
 
-      {/* Shared Content Editor */}
-      <RestaurantContentEditor
-        slug={committedSlug}
-        editLocale={editLocale}
-        onEditLocaleChange={setEditLocale}
-        content={content}
-        onContentChange={setContent}
-        phonesInput={phonesInput}
-        onPhonesInputChange={setPhonesInput}
-      />
+      {/* Polymorphic Content Editor */}
+      {isTourSiteContent(content) ? (
+        <TourContentEditor
+          businessId={business.id}
+          editLocale={editLocale}
+          onEditLocaleChange={setEditLocale}
+          content={content}
+          onContentChange={(updater) =>
+            setContent((prev) =>
+              isTourSiteContent(prev) ? updater(prev) : prev
+            )
+          }
+          phonesInput={phonesInput}
+          onPhonesInputChange={setPhonesInput}
+        />
+      ) : (
+        <RestaurantContentEditor
+          slug={committedSlug}
+          editLocale={editLocale}
+          onEditLocaleChange={setEditLocale}
+          content={content}
+          onContentChange={(updater) =>
+            setContent((prev) =>
+              isTourSiteContent(prev) ? prev : updater(prev)
+            )
+          }
+          phonesInput={phonesInput}
+          onPhonesInputChange={setPhonesInput}
+        />
+      )}
 
       <RequestTrialDialog
         open={trialDialogOpen}

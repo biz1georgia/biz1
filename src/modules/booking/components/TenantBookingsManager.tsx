@@ -19,6 +19,7 @@ import type { BusinessBookingRecord } from "../queries";
 interface TenantBookingsManagerProps {
   businessId: string;
   initialBookings: BusinessBookingRecord[];
+  canManage?: boolean;
 }
 
 function escapeCsvCell(value: string): string {
@@ -31,6 +32,7 @@ function escapeCsvCell(value: string): string {
 export function TenantBookingsManager({
   businessId,
   initialBookings,
+  canManage = true,
 }: TenantBookingsManagerProps) {
   const t = useTranslations("Booking");
   const [bookings, setBookings] =
@@ -167,34 +169,36 @@ export function TenantBookingsManager({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {b.status !== "confirmed" && (
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      disabled={isPending}
-                      onClick={() => handleStatusChange(b.id, "confirmed")}
-                      className="gap-1"
-                    >
-                      <CheckIcon className="size-3" />
-                      <span>{t("confirmButton")}</span>
-                    </Button>
-                  )}
-                  {b.status !== "cancelled" && (
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      disabled={isPending}
-                      onClick={() => handleStatusChange(b.id, "cancelled")}
-                      className="gap-1 text-destructive"
-                    >
-                      <XIcon className="size-3" />
-                      <span>{t("cancelButton")}</span>
-                    </Button>
-                  )}
-                </div>
+                {canManage && (
+                  <div className="flex items-center gap-2">
+                    {b.status !== "confirmed" && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        disabled={isPending}
+                        onClick={() => handleStatusChange(b.id, "confirmed")}
+                        className="gap-1"
+                      >
+                        <CheckIcon className="size-3" />
+                        <span>{t("confirmButton")}</span>
+                      </Button>
+                    )}
+                    {b.status !== "cancelled" && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        disabled={isPending}
+                        onClick={() => handleStatusChange(b.id, "cancelled")}
+                        className="gap-1 text-destructive"
+                      >
+                        <XIcon className="size-3" />
+                        <span>{t("cancelButton")}</span>
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>

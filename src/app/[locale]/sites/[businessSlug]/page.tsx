@@ -3,11 +3,15 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing, type AppLocale } from "@/i18n/routing";
+import { getHostSession } from "@/modules/access/session";
 import { AiChatWidget } from "@/modules/ai-assistant/components/AiChatWidget";
 import { RestaurantBookingSection } from "@/modules/booking/components/RestaurantBookingSection";
 import { isPluginActiveOnSite, listBusinessPlugins } from "@/modules/plugins";
+import { TourSite } from "@/modules/tours/components/TourSite";
+import { listOccupiedVehicleSlots } from "@/modules/tours/queries";
+import { isTourSiteContent } from "@/modules/tours/schemas";
 import {
   DRAFT_PREVIEW_COOKIE,
   DRAFT_SUBDOMAIN_SUFFIX,
@@ -15,6 +19,7 @@ import {
   getPublishedWebsiteBySlug,
 } from "@/modules/websites";
 import { RestaurantSite } from "@/modules/websites/components/RestaurantSite";
+import { WebsiteHeader } from "@/modules/websites/components/WebsiteHeader";
 
 export const instant = false;
 
@@ -29,6 +34,14 @@ export async function generateMetadata({
 
   const site = await getPublishedWebsiteBySlug(businessSlug);
   if (!site) return {};
+
+  if (isTourSiteContent(site.content)) {
+    const copy = site.content.languages[locale] ?? site.content.languages.ka;
+    return {
+      title: copy.title,
+      description: copy.subtitle,
+    };
+  }
 
   const copy = site.content.languages[locale] ?? site.content.languages.ka;
   return {
@@ -60,6 +73,45 @@ async function BusinessSiteContent({
       Boolean(bookingPlugin) && isPluginActiveOnSite(bookingPlugin!, "draft");
     const showAi =
       Boolean(aiPlugin) && isPluginActiveOnSite(aiPlugin!, "draft");
+
+    if (isTourSiteContent(site.content)) {
+      const [tTour, copy] = [
+        await getTranslations({ locale, namespace: "TourSite" }),
+        site.content.languages[locale] ?? site.content.languages.ka,
+      ];
+
+      return (
+        <>
+          <WebsiteHeader
+            brandShort={copy.brandShort}
+            labels={{
+              spaces: tTour("navFleet"),
+              menu: tTour("navTours"),
+              contact: tTour("navContact"),
+            }}
+          />
+          <TourSite
+            businessId={site.id}
+            content={site.content}
+            locale={locale}
+            occupiedSlots={[]}
+            showBooking={showBooking}
+            isDraftPreview
+            floatingSlot={
+              showAi ? (
+                <AiChatWidget
+                  businessId={site.id}
+                  brandName={copy.brandShort}
+                  locale={locale}
+                  isDraftPreview
+                />
+              ) : undefined
+            }
+          />
+        </>
+      );
+    }
+
     const copy = site.content.languages[locale] ?? site.content.languages.ka;
     const zones = copy.spaces
       .filter((s) => s.key !== "exterior")
@@ -106,6 +158,41 @@ async function BusinessSiteContent({
   const showBooking =
     Boolean(bookingPlugin) && isPluginActiveOnSite(bookingPlugin!, "live");
   const showAi = Boolean(aiPlugin) && isPluginActiveOnSite(aiPlugin!, "live");
+
+  if (isTourSiteContent(site.content)) {
+    const [occupiedSlots, session] = await Promise.all([
+      showBooking ? listOccupiedVehicleSlots(site.id) : Promise.resolve([]),
+      getHostSession(),
+    ]);
+    const copy = site.content.languages[locale] ?? site.content.languages.ka;
+    const isSignedInHere = Boolean(
+      session &&
+        session.context.type === "business" &&
+        session.context.businessId === site.id
+    );
+
+    return (
+      <TourSite
+        businessId={site.id}
+        content={site.content}
+        locale={locale}
+        occupiedSlots={occupiedSlots}
+        showBooking={showBooking}
+        defaultGuestName={isSignedInHere ? (session?.user.name ?? "") : ""}
+        isSignedIn={isSignedInHere}
+        floatingSlot={
+          showAi ? (
+            <AiChatWidget
+              businessId={site.id}
+              brandName={copy.brandShort}
+              locale={locale}
+            />
+          ) : undefined
+        }
+      />
+    );
+  }
+
   const copy = site.content.languages[locale] ?? site.content.languages.ka;
   const zones = copy.spaces
     .filter((s) => s.key !== "exterior")

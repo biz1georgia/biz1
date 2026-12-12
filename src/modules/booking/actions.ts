@@ -5,7 +5,11 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { business, businessBooking } from "@/db/schema";
-import { getTenantAccess } from "@/modules/access/access";
+import {
+  getBusinessStaffAccess,
+  getTenantAccess,
+} from "@/modules/access/access";
+import { getHostSession } from "@/modules/access/session";
 import { isPluginActiveOnSite, listBusinessPlugins } from "@/modules/plugins";
 import {
   createBookingSchema,
@@ -45,13 +49,24 @@ export async function createPublicBookingAction(
     return { ok: false, error: "plugin_disabled" };
   }
 
+  const currentSession = await getHostSession();
+  const customerUserId =
+    currentSession &&
+    currentSession.context.type === "business" &&
+    currentSession.context.businessId === target.id
+      ? currentSession.user.id
+      : null;
+
   const id = randomUUID();
   await db.insert(businessBooking).values({
     id,
     businessId: target.id,
+    userId: customerUserId,
+    bookingType: "standard",
     guestName: parsed.data.guestName,
     guestPhone: parsed.data.guestPhone,
     bookingDate: parsed.data.bookingDate,
+    endDate: parsed.data.bookingDate,
     bookingTime: parsed.data.bookingTime,
     guestsCount: parsed.data.guestsCount,
     zone: parsed.data.zone,
@@ -74,10 +89,16 @@ export async function updateBookingStatusAction(input: {
     return { ok: false, error: "invalid_input" };
   }
 
-  const access = await getTenantAccess("business:update", {
-    businessId: parsed.data.businessId,
-  });
-  if (!access) {
+  const [tenantAccess, staffAccess] = await Promise.all([
+    getTenantAccess("business:update", {
+      businessId: parsed.data.businessId,
+    }),
+    getBusinessStaffAccess("booking:manage"),
+  ]);
+  const authorized =
+    Boolean(tenantAccess) ||
+    Boolean(staffAccess && staffAccess.businessId === parsed.data.businessId);
+  if (!authorized) {
     return { ok: false, error: "unauthorized" };
   }
 
@@ -92,6 +113,7 @@ export async function updateBookingStatusAction(input: {
     );
 
   revalidatePath(`/dashboard/b/${parsed.data.businessId}/booking`);
+  revalidatePath("/", "layout");
 
   return { ok: true, data: { status: parsed.data.status } };
 }

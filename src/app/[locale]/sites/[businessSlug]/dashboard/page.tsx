@@ -1,3 +1,6 @@
+import { eq } from "drizzle-orm";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -6,11 +9,24 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { db } from "@/db";
+import { business } from "@/db/schema";
+import {
+  getBusinessStaffAccess,
+  getMyBusinessMembership,
+} from "@/modules/access/access";
 import { JoinBusinessButton } from "@/modules/access/components/JoinBusinessButton";
-import { getMyBusinessMembership } from "@/modules/access/access";
 import { requireAuth } from "@/modules/auth";
+import { TenantBookingsManager } from "@/modules/booking/components/TenantBookingsManager";
+import { listBusinessBookings } from "@/modules/booking/queries";
+import { CustomerBookingsList } from "@/modules/tours/components/CustomerBookingsList";
+import { TourBookingsManager } from "@/modules/tours/components/TourBookingsManager";
+import {
+  listBusinessBookingsRich,
+  listMyCustomerBookings,
+} from "@/modules/tours/queries";
+import { isTourSiteContent } from "@/modules/tours/schemas";
+import { parseAnyWebsiteContent } from "@/modules/websites/content-union";
 
 export const instant = false;
 
@@ -26,6 +42,45 @@ export default async function BusinessDashboardPage({
     getTranslations({ locale, namespace: "BusinessDashboard" }),
   ]);
   if (current.context.type !== "business" || !membership) notFound();
+
+  const [staffReadAccess, staffManageAccess, businessRows, myBookings] =
+    await Promise.all([
+      membership.staff
+        ? getBusinessStaffAccess("booking:read")
+        : Promise.resolve(null),
+      membership.staff
+        ? getBusinessStaffAccess("booking:manage")
+        : Promise.resolve(null),
+      db
+        .select({
+          businessTypeId: business.businessTypeId,
+          content: business.content,
+          publishedContent: business.publishedContent,
+        })
+        .from(business)
+        .where(eq(business.id, membership.businessId))
+        .limit(1),
+      listMyCustomerBookings(membership.businessId, current.user.id),
+    ]);
+
+  const bizRow = businessRows[0];
+  const parsedContent = bizRow
+    ? parseAnyWebsiteContent(bizRow.publishedContent ?? bizRow.content)
+    : null;
+  const tourVehicles =
+    parsedContent?.success && isTourSiteContent(parsedContent.data)
+      ? parsedContent.data.vehicles
+      : [];
+  const isPrivateTours = bizRow?.businessTypeId === "private-tours";
+
+  const canViewStaffBookings = Boolean(staffReadAccess || staffManageAccess);
+  const canManageStaffBookings = Boolean(staffManageAccess);
+
+  const [staffRichBookings, staffStandardBookings] = canViewStaffBookings
+    ? isPrivateTours
+      ? [await listBusinessBookingsRich(membership.businessId), []]
+      : [[], await listBusinessBookings(membership.businessId)]
+    : [[], []];
 
   return (
     <div className="flex flex-col gap-6">
@@ -92,7 +147,7 @@ export default async function BusinessDashboardPage({
           </Card>
         )}
 
-        {membership.customerStatus === null && (
+        {membership.customerStatus === null && !membership.staff && (
           <Card>
             <CardHeader>
               <CardTitle>{t("joinTitle")}</CardTitle>
@@ -104,6 +159,34 @@ export default async function BusinessDashboardPage({
           </Card>
         )}
       </div>
+
+      {/* Business Staff Incoming Bookings & Fleet Schedule */}
+      {canViewStaffBookings && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            {t("staffBookingsHeading")}
+          </h2>
+          {isPrivateTours ? (
+            <TourBookingsManager
+              businessId={membership.businessId}
+              vehicles={tourVehicles}
+              initialBookings={staffRichBookings}
+              canManage={canManageStaffBookings}
+            />
+          ) : (
+            <TenantBookingsManager
+              businessId={membership.businessId}
+              initialBookings={staffStandardBookings}
+              canManage={canManageStaffBookings}
+            />
+          )}
+        </section>
+      )}
+
+      {/* Customer's Own Bookings (shown to customers or anyone who has booked) */}
+      {(membership.customerStatus === "active" ||
+        !canViewStaffBookings ||
+        myBookings.length > 0) && <CustomerBookingsList bookings={myBookings} />}
     </div>
   );
 }

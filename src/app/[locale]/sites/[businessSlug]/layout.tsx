@@ -31,11 +31,13 @@ async function BusinessSiteGlobalLayout({
     notFound();
   }
 
-  const [t, requestHeaders] = await Promise.all([
+  const [t, tTour, requestHeaders] = await Promise.all([
     getTranslations({ locale, namespace: "RestaurantSite" }),
+    getTranslations({ locale, namespace: "TourSite" }),
     headers(),
   ]);
   const copy = site.content.languages[locale];
+  const isToursSite = site.businessTypeId === "private-tours";
   const host = requestHeaders.get("host")?.split(":")[0].toLowerCase();
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim().toLowerCase();
   const isBusinessSubdomain =
@@ -55,9 +57,9 @@ async function BusinessSiteGlobalLayout({
       <WebsiteHeader
         brandShort={copy.brandShort}
         labels={{
-          spaces: t("navSpaces"),
-          menu: t("navMenu"),
-          contact: t("navContact"),
+          spaces: isToursSite ? tTour("navFleet") : t("navSpaces"),
+          menu: isToursSite ? tTour("navTours") : t("navMenu"),
+          contact: isToursSite ? tTour("navContact") : t("navContact"),
         }}
         authHref={
           !canAuthenticate || isBusinessSubdomain

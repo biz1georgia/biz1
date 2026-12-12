@@ -1,6 +1,9 @@
 import type { LocalizedText } from "@/db/schema";
 import type { TemplateKind } from "@/modules/plugins/registry";
+import type { TourSiteContent } from "@/modules/tours/schemas";
 import type { RestaurantContent } from "@/modules/websites/schemas";
+
+export type WebsiteContentPayload = RestaurantContent | TourSiteContent;
 
 export interface WebsiteTemplateDefinition {
   key: string;
@@ -8,7 +11,7 @@ export interface WebsiteTemplateDefinition {
   name: LocalizedText;
   description: LocalizedText;
   themePreset: string;
-  defaultContent: RestaurantContent;
+  defaultContent: WebsiteContentPayload;
 }
 
 export interface ServiceTemplateDefinition {
