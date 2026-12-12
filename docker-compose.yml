@@ -1,6 +1,7 @@
 services:
   minio:
-    image: minio/minio:latest
+    # Community-maintained drop-in MinIO fork (MinIO removed official minio/minio images from Docker Hub)
+    image: pgsty/silo:latest
     container_name: biz1-minio
     restart: unless-stopped
     ports:
