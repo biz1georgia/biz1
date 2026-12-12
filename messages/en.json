@@ -837,6 +837,7 @@
     "hoursLabel": "Working Hours",
     "addressLabel": "Base City / Address",
     "uploadPhoto": "Upload Photo",
+    "replacePhoto": "Click to Replace",
     "uploading": "Optimizing (AVIF + WebP)...",
     "imageUrlPlaceholder": "Or paste image URL (https://...)",
     "addUrlButton": "Add URL",
@@ -850,7 +851,8 @@
       "unauthorized": "You are not authorized to upload media for this business.",
       "missing_business_id": "Missing business reference.",
       "missing_file": "Please choose an image file.",
-      "storage_unavailable": "Local MinIO storage is unavailable. Run `docker compose up -d minio` or paste an image URL."
+      "missing_s3_config": "S3 / MinIO environment variables are missing in .env.local.",
+      "storage_unavailable": "Media storage is currently unavailable. Please make sure local MinIO is running."
     }
   }
 }

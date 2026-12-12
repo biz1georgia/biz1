@@ -3,14 +3,26 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { uploadObjectToS3 } from "./s3";
-import type { UploadedMediaImage } from "./types";
+import type { MediaPurpose, UploadedMediaImage } from "./types";
 
-const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_DIMENSION = 1600;
 const ALLOWED_FORMATS = new Set(["jpeg", "png", "webp", "avif", "heif"]);
 
+function sanitizeSegment(value: string, fallback: string): string {
+  const cleaned = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return cleaned || fallback;
+}
+
 export async function processAndUploadBusinessImage(params: {
-  businessId: string;
+  businessSlug: string;
+  purpose: MediaPurpose;
+  entityId?: string;
   buffer: Buffer;
 }): Promise<UploadedMediaImage> {
   if (params.buffer.byteLength === 0) {
@@ -46,10 +58,17 @@ export async function processAndUploadBusinessImage(params: {
       .toBuffer({ resolveWithObject: true }),
   ]);
 
-  const safeBusinessId = params.businessId.replace(/[^a-zA-Z0-9_-]/g, "");
+  const safeSlug = sanitizeSegment(params.businessSlug, "business");
+  const safeEntity = params.entityId
+    ? sanitizeSegment(params.entityId, "")
+    : "";
   const fileId = randomUUID();
-  const avifKey = `businesses/${safeBusinessId}/${fileId}.avif`;
-  const webpKey = `businesses/${safeBusinessId}/${fileId}.webp`;
+  const folderPath = safeEntity
+    ? `${safeSlug}/${params.purpose}/${safeEntity}`
+    : `${safeSlug}/${params.purpose}`;
+  const pathPrefix = `${folderPath}/${fileId}`;
+  const avifKey = `${pathPrefix}.avif`;
+  const webpKey = `${pathPrefix}.webp`;
 
   const [avifUrl, webpUrl] = await Promise.all([
     uploadObjectToS3({
@@ -67,6 +86,7 @@ export async function processAndUploadBusinessImage(params: {
   return {
     avifUrl,
     webpUrl,
+    pathPrefix,
     width: avifOut.info.width,
     height: avifOut.info.height,
     avifBytes: avifOut.data.byteLength,

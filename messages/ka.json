@@ -837,6 +837,7 @@
     "hoursLabel": "სამუშაო საათები",
     "addressLabel": "ქალაქი / მისამართი",
     "uploadPhoto": "ფოტოს ატვირთვა",
+    "replacePhoto": "შეცვლა",
     "uploading": "კონვერტაცია (AVIF + WebP)...",
     "imageUrlPlaceholder": "ან ჩასვით სურათის URL (https://...)",
     "addUrlButton": "URL-ის დამატება",
@@ -850,7 +851,8 @@
       "unauthorized": "ამ ბიზნესზე ფოტოს ატვირთვის უფლება არ გაქვთ.",
       "missing_business_id": "ბიზნესის იდენტიფიკატორი აკლია.",
       "missing_file": "აირჩიეთ სურათის ფაილი.",
-      "storage_unavailable": "ლოკალური MinIO საცავი გაშვებული არ არის. გაუშვით `docker compose up -d minio` ან გამოიყენეთ სურათის URL."
+      "missing_s3_config": ".env.local-ში აკლია S3 / MinIO გარემოს ცვლადები.",
+      "storage_unavailable": "მედია საცავი დროებით მიუწვდომელია. დარწმუნდით, რომ ლოკალური MinIO გაშვებულია."
     }
   }
 }

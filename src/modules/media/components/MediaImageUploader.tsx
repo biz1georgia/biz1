@@ -1,12 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlusIcon, Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
+import {
+  ImagePlusIcon,
+  Loader2Icon,
+  Trash2Icon,
+  UploadIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ResponsivePicture } from "@/components/ui/responsive-picture";
+import type { MediaPurpose } from "../types";
 
 export interface MediaGalleryItem {
   url: string;
@@ -15,6 +21,8 @@ export interface MediaGalleryItem {
 
 interface MediaImageUploaderProps {
   businessId: string;
+  purpose: MediaPurpose;
+  entityId?: string;
   images: MediaGalleryItem[];
   onChange: (nextImages: MediaGalleryItem[]) => void;
   maxImages?: number;
@@ -22,14 +30,24 @@ interface MediaImageUploaderProps {
 
 export function MediaImageUploader({
   businessId,
+  purpose,
+  entityId,
   images,
   onChange,
   maxImages = 8,
 }: MediaImageUploaderProps) {
   const t = useTranslations("TourEditor");
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [urlInput, setUrlInput] = useState("");
-  const [uploading, setUploading] = useState(false);
+  const replaceIndexRef = useRef<number | null>(null);
+  const [uploadingSlot, setUploadingSlot] = useState<number | "new" | null>(
+    null
+  );
+
+  const openFilePicker = (replaceIndex: number | null) => {
+    if (uploadingSlot !== null) return;
+    replaceIndexRef.current = replaceIndex;
+    fileInputRef.current?.click();
+  };
 
   const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -38,10 +56,16 @@ export function MediaImageUploader({
     event.target.value = "";
     if (!file) return;
 
-    setUploading(true);
+    const targetIndex = replaceIndexRef.current;
+    setUploadingSlot(targetIndex === null ? "new" : targetIndex);
+
     try {
       const formData = new FormData();
       formData.set("businessId", businessId);
+      formData.set("purpose", purpose);
+      if (entityId) {
+        formData.set("entityId", entityId);
+      }
       formData.set("file", file);
 
       const response = await fetch("/api/uploads/business-media", {
@@ -62,45 +86,60 @@ export function MediaImageUploader({
         return;
       }
 
-      onChange([
-        ...images,
-        { url: data.image.webpUrl, avifUrl: data.image.avifUrl },
-      ]);
+      const uploadedItem: MediaGalleryItem = {
+        url: data.image.webpUrl,
+        avifUrl: data.image.avifUrl,
+      };
+
+      if (targetIndex !== null && targetIndex >= 0 && targetIndex < images.length) {
+        onChange(
+          images.map((item, idx) => (idx === targetIndex ? uploadedItem : item))
+        );
+      } else {
+        onChange([...images, uploadedItem]);
+      }
+
       toast.success(t("imageUploaded"));
     } catch {
       toast.error(t("uploadErrors.storage_unavailable"));
     } finally {
-      setUploading(false);
+      setUploadingSlot(null);
+      replaceIndexRef.current = null;
     }
-  };
-
-  const handleAddUrl = () => {
-    const trimmed = urlInput.trim();
-    if (!trimmed) return;
-    try {
-      new URL(trimmed);
-    } catch {
-      toast.error(t("uploadErrors.invalid_url"));
-      return;
-    }
-    onChange([...images, { url: trimmed }]);
-    setUrlInput("");
   };
 
   const handleRemove = (index: number) => {
     onChange(images.filter((_, i) => i !== index));
   };
 
+  const isSingleCover = maxImages === 1;
   const canAddMore = images.length < maxImages;
 
   return (
-    <div className="flex flex-col gap-3">
-      {images.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {images.map((img, idx) => (
+    <div className="flex flex-col gap-2">
+      <Input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/avif"
+        onChange={handleFileChange}
+        className="sr-only"
+      />
+
+      <div
+        className={
+          isSingleCover
+            ? "grid max-w-md grid-cols-1"
+            : "grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+        }
+      >
+        {images.map((img, idx) => {
+          const isSlotUploading = uploadingSlot === idx;
+          return (
             <div
               key={`${img.url}-${idx}`}
-              className="group relative aspect-4/3 overflow-hidden rounded-lg border border-border bg-muted"
+              className={`group relative overflow-hidden rounded-lg border border-border bg-muted ${
+                isSingleCover ? "aspect-16/9" : "aspect-4/3"
+              }`}
             >
               <ResponsivePicture
                 src={img.url}
@@ -108,67 +147,73 @@ export function MediaImageUploader({
                 alt={`Media ${idx + 1}`}
                 className="h-full w-full object-cover"
               />
+
+              {/* Direct click-on-photo trigger to replace/upload */}
               <Button
                 type="button"
-                variant="destructive"
-                size="icon-xs"
-                aria-label={t("removeImage")}
-                onClick={() => handleRemove(idx)}
-                className="absolute top-1.5 right-1.5 opacity-90 shadow-sm"
+                variant="ghost"
+                disabled={uploadingSlot !== null}
+                onClick={() => openFilePicker(idx)}
+                aria-label={t("replacePhoto")}
+                className={`absolute inset-0 h-full w-full rounded-none bg-black/55 text-white transition-opacity hover:bg-black/60 hover:text-white ${
+                  isSlotUploading
+                    ? "opacity-100"
+                    : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                }`}
               >
-                <Trash2Icon className="size-3" />
+                <span className="flex flex-col items-center gap-1 text-xs font-medium">
+                  {isSlotUploading ? (
+                    <Loader2Icon className="size-5 animate-spin" />
+                  ) : (
+                    <UploadIcon className="size-5" />
+                  )}
+                  <span>
+                    {isSlotUploading ? t("uploading") : t("replacePhoto")}
+                  </span>
+                </span>
               </Button>
-            </div>
-          ))}
-        </div>
-      )}
 
-      {canAddMore && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/avif"
-            onChange={handleFileChange}
-            className="sr-only"
-          />
+              {!isSingleCover && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="icon-xs"
+                  aria-label={t("removeImage")}
+                  disabled={uploadingSlot !== null}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    handleRemove(idx);
+                  }}
+                  className="absolute top-1.5 right-1.5 z-10 opacity-90 shadow-sm"
+                >
+                  <Trash2Icon className="size-3" />
+                </Button>
+              )}
+            </div>
+          );
+        })}
+
+        {canAddMore && (
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            disabled={uploading}
-            onClick={() => fileInputRef.current?.click()}
-            className="gap-1.5"
+            disabled={uploadingSlot !== null}
+            onClick={() => openFilePicker(null)}
+            className={`h-auto w-full flex-col gap-1.5 border-dashed text-muted-foreground hover:text-foreground ${
+              isSingleCover ? "aspect-16/9" : "aspect-4/3"
+            }`}
           >
-            {uploading ? (
-              <Loader2Icon className="size-3.5 animate-spin" />
+            {uploadingSlot === "new" ? (
+              <Loader2Icon className="size-5 animate-spin" />
             ) : (
-              <ImagePlusIcon className="size-3.5" />
+              <ImagePlusIcon className="size-5" />
             )}
-            <span>{uploading ? t("uploading") : t("uploadPhoto")}</span>
+            <span className="text-xs font-medium">
+              {uploadingSlot === "new" ? t("uploading") : t("uploadPhoto")}
+            </span>
           </Button>
-
-          <div className="flex min-w-52 flex-1 items-center gap-1.5">
-            <Input
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              placeholder={t("imageUrlPlaceholder")}
-              className="h-8 text-xs"
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleAddUrl}
-              disabled={!urlInput.trim()}
-              className="gap-1"
-            >
-              <PlusIcon className="size-3.5" />
-              <span>{t("addUrlButton")}</span>
-            </Button>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

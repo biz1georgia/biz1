@@ -17,6 +17,7 @@ import {
   getTenantAccess,
 } from "@/modules/access/access";
 import { createDefaultRoles } from "@/modules/access/templates";
+import { provisionBusinessMediaFolders } from "@/modules/media/s3";
 import {
   canPublishPlugin,
   DEFAULT_BUSINESS_PLUGINS,
@@ -144,7 +145,7 @@ export async function createBusinessAction(input: {
           | "slug_taken"
           | "template_not_found";
       }
-    | { ok: true; id: string; slug: string };
+    | { ok: true; id: string; slug: string; businessTypeId: string };
   try {
     const platformDefaults = await getTenantDefaultsSettings();
 
@@ -253,7 +254,12 @@ export async function createBusinessAction(input: {
         })
       );
 
-      return { ok: true as const, id: newId, slug: parsed.data.slug };
+      return {
+        ok: true as const,
+        id: newId,
+        slug: parsed.data.slug,
+        businessTypeId: template.businessTypeId,
+      };
     });
   } catch (error) {
     if (isBusinessSlugUniqueViolation(error)) {
@@ -265,6 +271,11 @@ export async function createBusinessAction(input: {
   if (!outcome.ok) {
     return { ok: false, error: outcome.error };
   }
+
+  await provisionBusinessMediaFolders({
+    slug: outcome.slug,
+    businessTypeId: outcome.businessTypeId,
+  });
 
   revalidatePath("/", "layout");
 
@@ -309,6 +320,8 @@ export async function saveBusinessWebsiteAction(input: {
   const ownedRows = await db
     .select({
       id: business.id,
+      slug: business.slug,
+      businessTypeId: business.businessTypeId,
       status: business.status,
       publishedContent: business.publishedContent,
     })
@@ -458,6 +471,13 @@ export async function saveBusinessWebsiteAction(input: {
       return { ok: false, error: "slug_taken" };
     }
     throw error;
+  }
+
+  if (owned.slug !== parsed.data.slug) {
+    await provisionBusinessMediaFolders({
+      slug: parsed.data.slug,
+      businessTypeId: owned.businessTypeId,
+    });
   }
 
   const previewToken = createDraftPreviewToken({

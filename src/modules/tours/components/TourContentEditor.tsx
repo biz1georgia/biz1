@@ -281,6 +281,7 @@ export function TourContentEditor({
                 <Label>{t("heroImageLabel")}</Label>
                 <MediaImageUploader
                   businessId={businessId}
+                  purpose="hero"
                   images={
                     content.shared.heroImage.url
                       ? [content.shared.heroImage]
@@ -537,6 +538,8 @@ export function TourContentEditor({
                   <Label className="text-xs">{t("vehiclePhotosLabel")}</Label>
                   <MediaImageUploader
                     businessId={businessId}
+                    purpose="vehicles"
+                    entityId={vehicle.id}
                     images={vehicle.images}
                     onChange={(nextImages) =>
                       updateVehicle(vehicle.id, { images: nextImages })
@@ -831,6 +834,8 @@ export function TourContentEditor({
                   <Label className="text-xs">{t("tourPhotosLabel")}</Label>
                   <MediaImageUploader
                     businessId={businessId}
+                    purpose="tours"
+                    entityId={tour.id}
                     images={tour.images}
                     onChange={(nextImages) =>
                       updateTour(tour.id, { images: nextImages })

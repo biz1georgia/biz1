@@ -837,6 +837,7 @@
     "hoursLabel": "Часы работы",
     "addressLabel": "Базовый город / адрес",
     "uploadPhoto": "Загрузить фото",
+    "replacePhoto": "Заменить фото",
     "uploading": "Конвертация (AVIF + WebP)...",
     "imageUrlPlaceholder": "Или вставьте URL фото (https://...)",
     "addUrlButton": "Добавить URL",
@@ -850,7 +851,8 @@
       "unauthorized": "У вас нет прав для загрузки медиа в этот бизнес.",
       "missing_business_id": "Не указан бизнес.",
       "missing_file": "Выберите файл изображения.",
-      "storage_unavailable": "Локальное хранилище MinIO недоступно. Запустите `docker compose up -d minio` или вставьте URL фото."
+      "missing_s3_config": "В .env.local отсутствуют переменные окружения S3 / MinIO.",
+      "storage_unavailable": "Хранилище медиа временно недоступно. Убедитесь, что локальный MinIO запущен."
     }
   }
 }
