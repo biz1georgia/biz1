@@ -73,6 +73,7 @@ export async function RestaurantSite({
           labels={{
             spaces: t("navSpaces"),
             menu: t("navMenu"),
+            booking: bookingSlot ? t("navBooking") : undefined,
             contact: t("navContact"),
           }}
         />

@@ -669,6 +669,7 @@
   "TourSite": {
     "navFleet": "Fleet",
     "navTours": "Tours",
+    "navBooking": "Booking",
     "navContact": "Contact",
     "draftPreviewBanner": "Draft Preview — changes are visible only to you until published.",
     "heroCtaTours": "Book a Tour",

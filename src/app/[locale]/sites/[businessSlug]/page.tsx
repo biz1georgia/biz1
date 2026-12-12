@@ -87,6 +87,7 @@ async function BusinessSiteContent({
             labels={{
               spaces: tTour("navFleet"),
               menu: tTour("navTours"),
+              booking: showBooking ? tTour("navBooking") : undefined,
               contact: tTour("navContact"),
             }}
           />

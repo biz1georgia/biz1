@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { UserMenu } from "@/components/global-header/UserMenu";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { getRootProtocol } from "@/modules/auth/host";
+import { isPluginActiveOnSite, listBusinessPlugins } from "@/modules/plugins";
 import {
   DRAFT_SUBDOMAIN_SUFFIX,
   getBusinessWebsiteHeaderBySlug,
@@ -32,13 +33,17 @@ async function BusinessSiteGlobalLayout({
     notFound();
   }
 
-  const [t, tTour, requestHeaders] = await Promise.all([
+  const [t, tTour, requestHeaders, plugins] = await Promise.all([
     getTranslations({ locale, namespace: "RestaurantSite" }),
     getTranslations({ locale, namespace: "TourSite" }),
     headers(),
+    listBusinessPlugins(site.id),
   ]);
   const copy = site.content.languages[locale];
   const isToursSite = site.businessTypeId === "private-tours";
+  const bookingPlugin = plugins.find((p) => p.pluginKey === "booking");
+  const showBooking =
+    Boolean(bookingPlugin) && isPluginActiveOnSite(bookingPlugin!, "live");
   const host = requestHeaders.get("host")?.split(":")[0].toLowerCase();
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim().toLowerCase();
   const isBusinessSubdomain =
@@ -63,6 +68,11 @@ async function BusinessSiteGlobalLayout({
         labels={{
           spaces: isToursSite ? tTour("navFleet") : t("navSpaces"),
           menu: isToursSite ? tTour("navTours") : t("navMenu"),
+          booking: showBooking
+            ? isToursSite
+              ? tTour("navBooking")
+              : t("navBooking")
+            : undefined,
           contact: isToursSite ? tTour("navContact") : t("navContact"),
         }}
         authHref={

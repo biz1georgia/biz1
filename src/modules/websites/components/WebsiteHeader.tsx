@@ -8,6 +8,7 @@ interface WebsiteHeaderProps {
   labels?: {
     spaces: string;
     menu: string;
+    booking?: string;
     contact: string;
   };
   authHref?: string;
@@ -40,7 +41,7 @@ export function WebsiteHeader({
         </a>
 
         {labels && (
-          <nav aria-label="Restaurant navigation" className="hidden md:block">
+          <nav aria-label="Site navigation" className="hidden md:block">
             <ul className="flex items-center gap-1">
               <li>
                 <a
@@ -58,6 +59,16 @@ export function WebsiteHeader({
                   {labels.menu}
                 </a>
               </li>
+              {labels.booking && (
+                <li>
+                  <a
+                    href={sectionHref("booking")}
+                    className={buttonVariants({ variant: "ghost", size: "sm" })}
+                  >
+                    {labels.booking}
+                  </a>
+                </li>
+              )}
               <li>
                 <a
                   href={sectionHref("contact")}
@@ -71,6 +82,18 @@ export function WebsiteHeader({
         )}
 
         <div className="flex items-center gap-1.5">
+          {labels?.booking && (
+            <a
+              href={sectionHref("booking")}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className: "md:hidden",
+              })}
+            >
+              {labels.booking}
+            </a>
+          )}
           {authContent ??
             (authHref && authLabel ? (
               <a

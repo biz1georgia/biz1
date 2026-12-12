@@ -669,6 +669,7 @@
   "TourSite": {
     "navFleet": "Автопарк",
     "navTours": "Туры",
+    "navBooking": "Бронирование",
     "navContact": "Контакты",
     "draftPreviewBanner": "Предпросмотр черновика — изменения видны только вам до публикации.",
     "heroCtaTours": "Забронировать тур",
