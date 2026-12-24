@@ -16,3 +16,9 @@ export function getBusinessTypeCatalog(
 ): BusinessTypeCatalogEntry | undefined {
   return TEMPLATE_CATALOG.find((entry) => entry.id === businessTypeId);
 }
+
+export function getWebsiteTemplate(businessTypeId: string, templateKey: string) {
+  return getBusinessTypeCatalog(businessTypeId)?.websiteTemplates.find(
+    (template) => template.key === templateKey
+  );
+}

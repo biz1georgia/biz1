@@ -34,8 +34,9 @@ export interface ResolvedWebsite {
   tenantId: string;
   slug: string;
   businessTypeId: string;
+  templateKey: string;
   isTemplate: boolean;
-  themePreset: string;
+  themeKey: string;
   content: AnyWebsiteContent;
 }
 
@@ -57,7 +58,9 @@ export interface BusinessWebsiteHeader {
   id: string;
   slug: string;
   businessTypeId: string;
+  templateKey: string;
   isTemplate: boolean;
+  themeKey: string;
   content: AnyWebsiteContent;
 }
 
@@ -72,7 +75,9 @@ export async function getBusinessWebsiteHeaderBySlug(
       id: business.id,
       slug: business.slug,
       businessTypeId: business.businessTypeId,
+      templateKey: business.templateKey,
       isTemplate: business.isTemplate,
+      themeKey: business.themePreset,
       content: business.content,
     })
     .from(business)
@@ -94,7 +99,9 @@ export async function getBusinessWebsiteHeaderBySlug(
     id: row.id,
     slug: row.slug,
     businessTypeId: row.businessTypeId,
+    templateKey: row.templateKey,
     isTemplate: row.isTemplate,
+    themeKey: row.themeKey,
     content: parsed.data,
   };
 }
@@ -133,8 +140,9 @@ export async function getPublishedWebsiteBySlug(
     tenantId: row.tenantId,
     slug: row.slug,
     businessTypeId: row.businessTypeId,
+    templateKey: row.templateKey,
     isTemplate: row.isTemplate,
-    themePreset: row.themePreset,
+    themeKey: row.themePreset,
     content: parsed.data,
   };
 }
@@ -187,8 +195,9 @@ export async function getDraftWebsiteBySlug(
     tenantId: row.tenantId,
     slug: row.slug,
     businessTypeId: row.businessTypeId,
+    templateKey: row.templateKey,
     isTemplate: row.isTemplate,
-    themePreset: row.themePreset,
+    themeKey: row.themePreset,
     content: parsed.data,
   };
 }
@@ -218,8 +227,9 @@ export async function getTemplateByBusinessType(
     tenantId: row.tenantId,
     slug: row.slug,
     businessTypeId: row.businessTypeId,
+    templateKey: row.templateKey,
     isTemplate: row.isTemplate,
-    themePreset: row.themePreset,
+    themeKey: row.themePreset,
     content: parsed.data,
   };
 }
@@ -258,7 +268,7 @@ export async function listBusinessTypesWithTemplates(): Promise<
         templateName:
           templateNameMap.get(`${row.businessTypeId}:${row.templateKey}`) ?? null,
         isTemplate: row.isTemplate,
-        themePreset: row.themePreset,
+        themeKey: row.themePreset,
         content: parsed.data,
       });
       templatesByType.set(row.businessTypeId, list);
@@ -286,7 +296,7 @@ export interface AdminTenantBusiness {
   isTemplate: boolean;
   status: "draft" | "published";
   hasUnpublishedChanges: boolean;
-  themePreset: string;
+  themeKey: string;
   createdAt: string;
   usersCount: number;
 }
@@ -341,7 +351,7 @@ export async function listTenantsWithBusinesses(): Promise<
         row.status === "published" &&
         JSON.stringify(row.content) !==
           JSON.stringify(row.publishedContent ?? null),
-      themePreset: row.themePreset,
+      themeKey: row.themePreset,
       createdAt: row.createdAt.toISOString(),
       usersCount: 0,
     });
@@ -598,12 +608,13 @@ export async function getTenantBusinessById(
     tenantId: row.business.tenantId,
     slug: row.business.slug,
     businessTypeId: row.business.businessTypeId,
+    templateKey: row.business.templateKey,
     businessTypeName: row.businessTypeName,
     isTemplate: row.business.isTemplate,
     status: row.business.status,
     hasUnpublishedChanges,
     previewToken,
-    themePreset: row.business.themePreset,
+    themeKey: row.business.themePreset,
     content: parsed.data,
   };
 }

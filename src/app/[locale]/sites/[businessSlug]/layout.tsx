@@ -11,6 +11,7 @@ import {
   DRAFT_SUBDOMAIN_SUFFIX,
   getBusinessWebsiteHeaderBySlug,
 } from "@/modules/websites";
+import { SiteThemeRoot } from "@/modules/themes";
 import { WebsiteHeader } from "@/modules/websites/components/WebsiteHeader";
 
 export const instant = false;
@@ -24,13 +25,21 @@ async function BusinessSiteGlobalLayout({
   businessSlug: string;
   children: ReactNode;
 }) {
-  if (businessSlug.endsWith(DRAFT_SUBDOMAIN_SUFFIX)) {
-    return children;
-  }
-
-  const site = await getBusinessWebsiteHeaderBySlug(businessSlug);
+  const isDraftHost = businessSlug.endsWith(DRAFT_SUBDOMAIN_SUFFIX);
+  const resolvedSlug = isDraftHost
+    ? businessSlug.slice(0, -DRAFT_SUBDOMAIN_SUFFIX.length)
+    : businessSlug;
+  const site = await getBusinessWebsiteHeaderBySlug(resolvedSlug);
   if (!site) {
     notFound();
+  }
+
+  if (isDraftHost) {
+    return (
+      <SiteThemeRoot templateKey={site.templateKey} themeKey={site.themeKey}>
+        {children}
+      </SiteThemeRoot>
+    );
   }
 
   const [t, tTour, requestHeaders, plugins] = await Promise.all([
@@ -62,7 +71,7 @@ async function BusinessSiteGlobalLayout({
   const canAuthenticate = !site.isTemplate;
 
   return (
-    <>
+    <SiteThemeRoot templateKey={site.templateKey} themeKey={site.themeKey}>
       <WebsiteHeader
         brandShort={copy.brandShort}
         labels={{
@@ -94,7 +103,7 @@ async function BusinessSiteGlobalLayout({
         sectionHrefBase={publicSiteHref}
       />
       <div className="flex flex-1 flex-col">{children}</div>
-    </>
+    </SiteThemeRoot>
   );
 }
 

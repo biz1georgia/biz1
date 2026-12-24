@@ -24,6 +24,8 @@ import {
 } from "@/modules/plugins";
 import { getTenantDefaultsSettings } from "@/modules/platform-admin/queries";
 import { resolveTenantQuotas } from "@/modules/platform-admin/schemas";
+import { isThemeAllowed } from "@/modules/themes";
+import { getWebsiteTemplate } from "@/modules/templates";
 import {
   anyWebsiteContentSchema,
   type AnyWebsiteContent,
@@ -42,12 +44,24 @@ const updateTemplateInputSchema = z.object({
   content: anyWebsiteContentSchema,
 });
 
-const createBusinessInputSchema = z.object({
-  tenantId: nonEmptyStringSchema,
-  businessTypeId: nonEmptyStringSchema,
-  templateKey: nonEmptyStringSchema.optional(),
-  slug: websiteSlugSchema,
-});
+const createBusinessInputSchema = z
+  .object({
+    tenantId: nonEmptyStringSchema,
+    businessTypeId: nonEmptyStringSchema,
+    templateKey: nonEmptyStringSchema.optional(),
+    themeKey: z.string().trim().min(1).max(64).optional(),
+    slug: websiteSlugSchema,
+  })
+  .superRefine((data, ctx) => {
+    if (!data.themeKey) return;
+    if (!data.templateKey || !isThemeAllowed(data.templateKey, data.themeKey)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["themeKey"],
+        message: "theme_not_allowed",
+      });
+    }
+  });
 
 const saveBusinessInputSchema = z.object({
   businessId: nonEmptyStringSchema,
@@ -116,6 +130,7 @@ export async function createBusinessAction(input: {
   tenantId: string;
   businessTypeId: string;
   templateKey?: string;
+  themeKey?: string;
   slug: string;
 }): Promise<WebsiteActionResult<{ id: string; slug: string }>> {
   const parsed = createBusinessInputSchema.safeParse(input);
@@ -143,7 +158,8 @@ export async function createBusinessAction(input: {
           | "tenant_not_found"
           | "draft_quota_exceeded"
           | "slug_taken"
-          | "template_not_found";
+          | "template_not_found"
+          | "theme_not_allowed";
       }
     | { ok: true; id: string; slug: string; businessTypeId: string };
   try {
@@ -208,6 +224,18 @@ export async function createBusinessAction(input: {
         return { ok: false as const, error: "template_not_found" };
       }
 
+      const definition = getWebsiteTemplate(
+        template.businessTypeId,
+        template.templateKey
+      );
+      const themeKey =
+        parsed.data.themeKey ??
+        definition?.defaultThemeKey ??
+        template.themePreset;
+      if (!isThemeAllowed(template.templateKey, themeKey)) {
+        return { ok: false as const, error: "theme_not_allowed" };
+      }
+
       const newId = generateRandomString(24);
       await tx.insert(business).values({
         id: newId,
@@ -217,7 +245,7 @@ export async function createBusinessAction(input: {
         slug: parsed.data.slug,
         isTemplate: false,
         status: "draft",
-        themePreset: template.themePreset,
+        themePreset: themeKey,
         content: template.content,
       });
       await createDefaultRoles(tx, {

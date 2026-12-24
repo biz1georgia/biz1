@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/global-header/LanguageSwitcher";
-import { ThemeToggle } from "@/components/global-header/ThemeToggle";
 import { buttonVariants } from "@/components/ui/button";
 import { WebsiteHomeButton } from "./WebsiteHomeButton";
 
@@ -109,7 +108,6 @@ export function WebsiteHeader({
               </a>
             ) : null)}
           <LanguageSwitcher />
-          <ThemeToggle />
         </div>
       </div>
     </header>

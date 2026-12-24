@@ -61,7 +61,8 @@ async function BusinessWebsiteContent({
       slug: row.business.slug,
       userId: current.user.id,
     }),
-    themePreset: row.business.themePreset,
+    templateKey: row.business.templateKey,
+    themeKey: row.business.themePreset,
     content: content.data,
   };
 

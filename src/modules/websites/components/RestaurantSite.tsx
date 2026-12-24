@@ -82,10 +82,10 @@ export async function RestaurantSite({
       <main className="flex flex-1 flex-col">
         {/* Viewport 1: Hero + 4 Spaces */}
         <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
-          <section className="border-b border-border bg-card/60 py-8 sm:py-10">
+          <section className="site-section border-b border-border bg-card/60">
             <div className="mx-auto flex max-w-3xl flex-col items-center gap-3.5 px-4 text-center sm:px-6">
               <Badge variant="secondary">{copy.badge}</Badge>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              <h1 className="site-heading text-3xl font-bold sm:text-4xl">
                 {copy.name}
               </h1>
               <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -137,7 +137,7 @@ export async function RestaurantSite({
 
           <section
             id="spaces"
-            className="flex flex-1 scroll-mt-14 items-center py-6 sm:py-8"
+            className="site-section flex flex-1 scroll-mt-14 items-center"
           >
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 sm:px-6">
               <h2 className="text-center text-lg font-semibold tracking-tight sm:text-xl">
@@ -150,7 +150,7 @@ export async function RestaurantSite({
                     size="sm"
                     className="overflow-hidden pt-0"
                   >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+                    <div className="site-image-frame relative aspect-[4/3] w-full overflow-hidden bg-muted">
                       <Image
                         src={shared.spaceImages[space.key]}
                         alt={space.title}
@@ -175,10 +175,10 @@ export async function RestaurantSite({
         {/* Viewport 2: Menu Catalog */}
         <section
           id="menu"
-          className="min-h-[calc(100dvh-3.5rem)] scroll-mt-14 py-12"
+          className="site-section min-h-[calc(100dvh-3.5rem)] scroll-mt-14"
         >
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 sm:px-6">
-            <h2 className="text-2xl font-semibold tracking-tight">
+            <h2 className="site-heading text-2xl font-semibold">
               {t("menuTitle")}
             </h2>
             <MenuCatalog
@@ -197,7 +197,7 @@ export async function RestaurantSite({
             <Separator />
             <section
               id="booking"
-              className="flex min-h-[calc(100dvh-3.5rem)] scroll-mt-14 items-center bg-muted/30 py-12"
+              className="site-section flex min-h-[calc(100dvh-3.5rem)] scroll-mt-14 items-center bg-muted/30"
             >
               <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
                 {bookingSlot}
@@ -211,12 +211,12 @@ export async function RestaurantSite({
         {/* Viewport 4: Contact & OpenStreetMap Showcase */}
         <section
           id="contact"
-          className="flex min-h-[calc(100dvh-3.5rem)] scroll-mt-14 items-center py-12"
+          className="site-section flex min-h-[calc(100dvh-3.5rem)] scroll-mt-14 items-center"
         >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <Card className="overflow-hidden">
               <CardContent className="grid gap-6 p-5 md:grid-cols-[1.15fr_1fr] md:items-center md:p-6">
-                <div className="relative h-80 w-full overflow-hidden rounded-xl border border-border bg-muted">
+                <div className="site-image-frame relative h-80 w-full overflow-hidden border border-border bg-muted">
                   <iframe
                     src={osmEmbedUrl}
                     title={copy.name}
@@ -239,7 +239,7 @@ export async function RestaurantSite({
                 </div>
 
                 <div className="flex flex-col gap-4">
-                  <h2 className="text-2xl font-semibold tracking-tight">
+                  <h2 className="site-heading text-2xl font-semibold">
                     {t("contactTitle")}
                   </h2>
 

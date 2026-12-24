@@ -19,6 +19,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AppLocale } from "@/i18n/routing";
+import { themeLabel } from "@/modules/themes";
 import type { AdminTenantSummary } from "../queries";
 
 interface AdminTenantsExplorerProps {
@@ -163,8 +164,8 @@ export function AdminTenantsExplorer({ tenants }: AdminTenantsExplorerProps) {
                                         <span className="text-xs text-muted-foreground">
                                           {t("website.theme")}
                                         </span>
-                                        <span className="font-mono text-xs text-foreground">
-                                          {biz.themePreset}
+                                        <span className="text-xs font-medium text-foreground">
+                                          {themeLabel(biz.themeKey, locale)}
                                         </span>
                                       </div>
 

@@ -15,6 +15,7 @@ export const studioLuxeSalonTemplate: WebsiteTemplateDefinition = {
     en: "Beauty salon template with service price list, studio spaces, booking, and map.",
     ru: "Шаблон салона красоты с прайс-листом, зонами студии, записью и картой.",
   },
-  themePreset: "salon-luxe",
+  themes: ["salon-luxe"],
+  defaultThemeKey: "salon-luxe",
   defaultContent: studioLuxeContent as RestaurantContent,
 };

@@ -15,6 +15,7 @@ export const alpineVoyageTemplate: WebsiteTemplateDefinition = {
     en: "Private chauffeur fleet showcase, guided tour packages, and real-time vehicle availability booking.",
     ru: "Автопарк с водителем, авторские туры и умное бронирование с календарём занятости машин.",
   },
-  themePreset: "tours-alpine",
+  themes: ["tours-alpine"],
+  defaultThemeKey: "tours-alpine",
   defaultContent: alpineVoyageContent as unknown as TourSiteContent,
 };

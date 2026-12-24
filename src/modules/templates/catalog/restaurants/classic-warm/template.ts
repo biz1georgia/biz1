@@ -14,6 +14,7 @@ export const classicWarmRestaurantTemplate: WebsiteTemplateDefinition = {
     en: "4-section restaurant template with spaces gallery, QR menu, booking, and map.",
     ru: "4-секционный шаблон ресторана с залами, QR-меню, бронированием и картой.",
   },
-  themePreset: "restaurant-warm",
+  themes: ["restaurant-warm", "ink"],
+  defaultThemeKey: "restaurant-warm",
   defaultContent: DEMO_RESTAURANT_CONTENT,
 };

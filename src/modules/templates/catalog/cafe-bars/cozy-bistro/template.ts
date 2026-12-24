@@ -15,6 +15,7 @@ export const cozyBistroCafeTemplate: WebsiteTemplateDefinition = {
     en: "Cafe & bar template with drinks menu, lounge spaces, booking, and map.",
     ru: "Шаблон кафе-бара с картой напитков, лаунж-зонами, бронью и картой.",
   },
-  themePreset: "cafe-bistro",
+  themes: ["cafe-bistro"],
+  defaultThemeKey: "cafe-bistro",
   defaultContent: cozyBistroContent as RestaurantContent,
 };

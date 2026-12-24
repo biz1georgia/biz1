@@ -10,7 +10,8 @@ export interface WebsiteTemplateDefinition {
   demoSlug: string;
   name: LocalizedText;
   description: LocalizedText;
-  themePreset: string;
+  themes: readonly string[];
+  defaultThemeKey: string;
   defaultContent: WebsiteContentPayload;
 }
 

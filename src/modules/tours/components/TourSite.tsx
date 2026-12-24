@@ -127,7 +127,7 @@ export function TourSite({
   return (
     <div id="top" className="flex flex-1 flex-col bg-background text-foreground">
       {isDraftPreview && (
-        <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-700 dark:text-amber-300">
+        <div className="border-b border-border bg-muted px-4 py-2 text-center text-xs font-medium text-foreground">
           {t("draftPreviewBanner")}
         </div>
       )}
@@ -140,7 +140,7 @@ export function TourSite({
             avifSrc={content.shared.heroImage.avifUrl}
             alt={copy.title}
             loading="eager"
-            className="h-full w-full object-cover"
+            className="site-image-frame h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-linear-to-b from-black/70 via-black/60 to-black/80" />
         </div>
@@ -154,7 +154,7 @@ export function TourSite({
               {copy.heroBadge}
             </Badge>
           )}
-          <h1 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">
+          <h1 className="site-heading max-w-3xl text-3xl font-bold sm:text-5xl">
             {copy.title}
           </h1>
           <p className="max-w-2xl text-base text-white/85 sm:text-lg">
@@ -233,7 +233,7 @@ export function TourSite({
                       src={mainImg.url}
                       avifSrc={mainImg.avifUrl}
                       alt={vehicle.name}
-                      className="h-full w-full object-cover"
+                      className="site-image-frame h-full w-full object-cover"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -403,7 +403,7 @@ export function TourSite({
                       src={cover.url}
                       avifSrc={cover.avifUrl}
                       alt={tour.title[locale] || tour.title.ka}
-                      className="h-full w-full object-cover"
+                      className="site-image-frame h-full w-full object-cover"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-muted-foreground">
